@@ -1,3 +1,9 @@
+## 1.0.151 — Verify native package installation identity
+
+- Require the installed package to match the exact built DEB version and amd64 architecture before reporting success; require its registered runtime or documentation resource to exist and be package-owned.
+- Retain current-version skips only when the expected package-owned resource is present. Existing package recovery applies to post-install verification failures.
+- Add exact identity regression cases; no changes to BOOT, scheduling, filesystem implementations or release prerequisites.
+
 ## 1.0.150 — Integrate published NILFS2 runtime
 
 - Promote independently qualified NILFS2 v0.1.0 to a native provider, retaining its PDF manual and bounded clean-checkpoint read-only capabilities.
