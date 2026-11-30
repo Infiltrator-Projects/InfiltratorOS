@@ -9,7 +9,9 @@ cd "$ROOT"
 # The OS dispatcher itself must not invoke Python.
 ! grep -Fq '"/usr/bin/python3"' packaging/native-component-worker.cpp
 ! grep -Fq 'execute({"python3"' packaging/native-component-worker.cpp
-sh -n packaging/ensure-native-icons.sh packaging/ensure-native-fonts.sh debian/postinst
+for script in packaging/ensure-native-icons.sh packaging/ensure-native-fonts.sh debian/preinst debian/postinst debian/prerm debian/postrm; do
+    sh -n "$script"
+done
 grep -Fq 'fc-cache -f "$FONT_DIR"' packaging/ensure-native-fonts.sh
 ! grep -Fq 'fc-cache -f "$FONT_DIR" >/dev/null 2>&1 || true' packaging/ensure-native-fonts.sh
 grep -Fq 'infiltratr_theme_resolve(' packaging/native-install-progress.c
