@@ -1,3 +1,10 @@
+## 1.0.152 — Harden current-package identity and resume independent OS integration
+
+- Require amd64 architecture for the current-package shortcut, retaining the existing version and package-owned resource checks; cover wrong and missing architecture in regression cases.
+- Check shell syntax independently for every staged maintainer script and each script in the explicit regression harness.
+- Reconcile package metadata and architecture/validation documentation with the actual 104-job catalogue, delegated BOOT deployment and build-once publication workflow.
+- Add the independent OS integration roadmap. No changes to scheduler, filesystem modules, BOOT, kernel or release prerequisites.
+
 ## 1.0.151 — Verify native package installation identity
 
 - Require the installed package to match the exact built DEB version and amd64 architecture before reporting success; require its registered runtime or documentation resource to exist and be package-owned.
