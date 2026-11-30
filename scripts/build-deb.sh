@@ -240,7 +240,9 @@ __INFILTRATOROS_BOOTSTRAP_BEGIN__
 BOOTSTRAP_MARKER
 base64 -w 76 "$WORK/bootstrap.tar.gz" >> "$PKGROOT/DEBIAN/preinst"
 printf '%s\n' '__INFILTRATOROS_BOOTSTRAP_END__' >> "$PKGROOT/DEBIAN/preinst"
-sh -n "$PKGROOT/DEBIAN/preinst" "$PKGROOT/DEBIAN/postrm"
+for script in preinst postrm prerm; do
+    sh -n "$PKGROOT/DEBIAN/$script"
+done
 sh "$PKGROOT/DEBIAN/preinst" --verify-bootstrap-bundle
 
 # The package contains one maintainer-script-driven installation transaction.
