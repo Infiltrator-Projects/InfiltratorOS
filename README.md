@@ -10,12 +10,14 @@ The active source version is defined by [VERSION](VERSION). For published binari
 
 ## Bottom-up development checkpoint
 
+The current package is the Linux-hosted integration baseline. See the [independent OS roadmap](docs/INDEPENDENT_OS_ROADMAP.md) for the ordered transition to a standalone bootable system and the evidence required at each step.
+
 
 ## What is installed
 
 | Component | Current orchestration |
 | --- | --- |
-| BOOT | InfiltratorOS downloads BOOT's latest published `boot-<version>-native-installer.run` from [BOOT](https://github.com/Infiltrator-Projects/Boot), checks the GitHub release asset's SHA-256 and size, then runs it with **no arguments**. BOOT itself builds locally, installs only under `/EFI/InfiltratorOS/BOOT` on the EFI System Partition and manages its own UEFI firmware entry. InfiltratorOS verifies the installed EFI image, EFI driver inventory and first-priority firmware entry, including the Secure Boot Shim path; it does not install a second BOOT package or run a separate firmware installer. BOOT releases are published as stable GitHub releases; separate physical hardware boot qualification remains outstanding. |
+| BOOT | InfiltratorOS downloads BOOT's latest published `boot-<version>-native-installer.run` from [BOOT](https://github.com/Infiltrator-Projects/Boot), checks the GitHub release asset's SHA-256 and size, then runs it with **no arguments**. BOOT itself builds locally, installs only under `/EFI/InfiltratorOS/BOOT` on the EFI System Partition and manages its own UEFI firmware entry. InfiltratorOS reads BOOT's embedded SBAT release identity for the current-version shortcut and relies on BOOT's own native installer for deployment; it does not independently verify the EFI driver inventory, NVRAM priority or Secure Boot trust, install a second BOOT package or run a separate firmware installer. BOOT releases are published as stable GitHub releases; separate physical hardware boot qualification remains outstanding. |
 | Kernel | The independent InfiltratorOS Kernel is a separate project. BOOT installation is not contingent on compiling or installing that kernel; the distribution kernel and existing GRUB installation remain independent. Kernel installation and physical boot qualification require their own workflow. |
 | Applications | Five independent installers: [System Monitor](https://github.com/Infiltrator-Projects/System-Monitor), [Calculator](https://github.com/Infiltrator-Projects/Calculator), [Calendar](https://github.com/Infiltrator-Projects/Calendar), [Files](https://github.com/Infiltrator-Projects/Files) and [Defragmenter](https://github.com/Infiltrator-Projects/Defragmenter) |
 | Time capabilities | 31 independently released calendars and 23 clocks, specified by [the temporal catalogue](packaging/temporal-resources.json) |
@@ -25,7 +27,7 @@ The established installation jobs consist of five applications, 54 temporal prov
 
 InfiltratorOS verifies each downloaded native installer before execution. The worker checks the built DEB package identity and architecture, and checks the installed package against the exact built version and required package-owned resource. Native filesystem provider packages own the hosted `.so` and illustrated PDF. Separate transitional kernel or firmware adapters are not installed by the OS filesystem package pathway. Current installed releases may be reused; this is not independent proof of native compilation, source revision, module integrity or Common V2 functionality. Installation success is not evidence of filesystem operation or physical firmware qualification.
 
-InfiltratorOS keeps only a local component inventory. Each selected worker resolves its repository's current published native RUN directly from GitHub, verifies the published SHA-256, and invokes it. No central release cache, API credentials or hard-coded release versions are used. Current installed versions may be skipped if their required package-owned resource is present. Failed components are reported independently.
+InfiltratorOS keeps only a local component inventory. Each selected worker resolves its repository's current published native RUN directly from GitHub, verifies the published SHA-256, and invokes it. No central release cache, API credentials or hard-coded release versions are used. Current installed versions may be skipped if their amd64 architecture and required package-owned resource match. Failed components are reported independently.
 
 ## Current system layout
 
