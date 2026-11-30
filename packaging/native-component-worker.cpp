@@ -1303,7 +1303,7 @@ static Strings build_dependency_packages(const Entry &e) {
         packages.push_back("e2fsprogs");
     if (e.id == "fat12" || e.id == "fat16" || e.id == "fat32")
         packages.push_back("dosfstools");
-    if (e.id == "minix") packages.push_back("util-linux");
+    if (e.id == "minix3") packages.push_back("util-linux");
     if (e.id == "ntfs")
         packages.insert(packages.end(), {"autoconf", "automake", "libtool", "libgcrypt20-dev"});
     return packages;

@@ -30,7 +30,7 @@
   {
     "id": "xfs",
     "name": "XFS",
-    "repository": "Filesystem-XFS",
+    "repository": "Filesystem-XFS5",
     "package": "infiltrator-filesystem-xfs",
     "resource": "/System/Filesystems/XFS.so"
   },
@@ -77,11 +77,11 @@
     "resource": "/System/Filesystems/HFSPLUS.so"
   },
   {
-    "id": "minix",
-    "name": "MINIX",
-    "repository": "Filesystem-Minix",
-    "package": "infiltrator-filesystem-minix",
-    "resource": "/System/Filesystems/MINIX.so"
+    "id": "minix3",
+    "name": "MINIX3",
+    "repository": "Filesystem-Minix3",
+    "package": "infiltrator-filesystem-minix3",
+    "resource": "/System/Filesystems/MINIX3.so"
   },
   {
     "id": "ufs2",
@@ -107,7 +107,7 @@
   {
     "id": "swap",
     "name": "SWAP",
-    "repository": "Filesystem-Swap",
+    "repository": "Filesystem-Swap1",
     "package": "infiltrator-filesystem-swap",
     "resource": "/System/Filesystems/SWAP.so"
   },
@@ -160,7 +160,7 @@
   {
     "id": "fosfat",
     "name": "Fosfat",
-    "repository": "Filesystem-Fosfat",
+    "repository": "Filesystem-FOS",
     "package": "infiltrator-filesystem-fosfat",
     "resource": "/System/Filesystems/FOSFAT.so",
     "qualification": "read-only; only advertised Common V2 capabilities supported"
@@ -200,7 +200,7 @@
   {
     "id": "sysv",
     "name": "SysV",
-    "repository": "Filesystem-SysV",
+    "repository": "Filesystem-SysV-R4",
     "package": "infiltrator-filesystem-sysv",
     "resource": "/System/Filesystems/SYSV.so",
     "qualification": "read-only; only advertised Common V2 capabilities supported"

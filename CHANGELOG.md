@@ -1,3 +1,9 @@
+## 1.0.153 — Reconcile renamed filesystem release identities
+
+- Use canonical repository paths for XFS5, Swap1, FOS, System V Release 4 and MINIX3. The strict latest-release redirect and asset checks cannot resolve old repository paths reliably.
+- Preserve the published XFS, Swap, FOSFAT and SYSV package/module identities. Select the separately released MINIX3 identity and preserve its build prerequisites; do not delete the previously installed combined MINIX package automatically.
+- Add native release-path and package/module identity regressions using the observed release names. Keep the 104-job selection and existing publication policy; new variant projects require separate integration evidence.
+
 ## 1.0.152 — Harden current-package identity and resume independent OS integration
 
 - Require amd64 architecture for the current-package shortcut, retaining the existing version and package-owned resource checks; cover wrong and missing architecture in regression cases.

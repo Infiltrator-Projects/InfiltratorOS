@@ -227,6 +227,42 @@ int main(int argc, char **argv) {
         check(temporal.size() == 54, "temporal cardinality");
         check(established.size() == 5, "established cardinality");
         check(additional.size() == 39, "additional cardinality");
+        // Repository renames do not necessarily change published package identities.
+        // MINIX3 is different: the released provider has its own slug and module.
+        struct RenamedProvider {
+            const char *id, *repo, *package, *resource, *tag, *asset;
+        };
+        for (const auto &expected : std::vector<RenamedProvider>{
+            {"xfs", "Filesystem-XFS5", "infiltrator-filesystem-xfs",
+             "/System/Filesystems/XFS.so", "v1.0.20", "filesystem-xfs-1.0.20-native-installer.run"},
+            {"swap", "Filesystem-Swap1", "infiltrator-filesystem-swap",
+             "/System/Filesystems/SWAP.so", "v1.0.16", "filesystem-swap-1.0.16-native-installer.run"},
+            {"fosfat", "Filesystem-FOS", "infiltrator-filesystem-fosfat",
+             "/System/Filesystems/FOSFAT.so", "v0.1.0", "filesystem-fosfat-0.1.0-native-installer.run"},
+            {"sysv", "Filesystem-SysV-R4", "infiltrator-filesystem-sysv",
+             "/System/Filesystems/SYSV.so", "v1.0.0", "filesystem-sysv-1.0.0-native-installer.run"},
+            {"minix3", "Filesystem-Minix3", "infiltrator-filesystem-minix3",
+             "/System/Filesystems/MINIX3.so", "v1.0.0", "filesystem-minix3-1.0.0-native-installer.run"}
+        }) {
+            const auto it = std::find_if(additional.begin(), additional.end(),
+                [&](const Entry &entry) { return entry.id == expected.id; });
+            check(it != additional.end() && it->repo == expected.repo &&
+                  it->package == expected.package && it->resource == expected.resource,
+                  "renamed repository matches its published provider identity");
+            const std::string base = std::string("/Infiltrator-Projects/") + expected.repo;
+            const std::string path = base + "/releases/download/" + expected.tag + "/" + expected.asset;
+            const std::string page = "<a href=\"" + path + "\">RUN</a><clipboard-copy value=\"sha256:" +
+                std::string(64, 'a') + "\" aria-label=\"Copy to clipboard digest for " +
+                expected.asset + "\"></clipboard-copy>";
+            const std::string prefix = "https://github.com" + base + "/releases/tag/";
+            check(verified_redirect_tag(prefix, 302, prefix + expected.tag) == expected.tag &&
+                  native_asset(*it, expected.tag, page).url == "https://github.com" + path,
+                  "canonical repository redirect and exact published native RUN name");
+            check(infiltrator_native::queue_candidate(it->slug()), "renamed provider remains scheduled");
+        }
+        check(std::none_of(additional.begin(), additional.end(), [](const Entry &entry) {
+            return entry.id == "minix";
+        }), "obsolete combined MINIX identity is not selected");
         const std::set<std::string> documentation_ids{"bcachefs", "vmfs6"};
         std::set<std::string> observed_documentation;
         for (const auto &entry : additional) {
