@@ -12,8 +12,8 @@ Description: InfiltratorOS branding and native application integration
  initramfs, and replaces distribution System Monitor and Calculator packages
  with Infiltrator builds compiled aggressively for the local CPU.
  .
- BOOT is compiled locally by its independent native installer after the
- selected filesystem providers complete. It installs its EFI executable and
+ BOOT is compiled locally by its independent native installer after
+ component selection and before the parallel provider and application queue. It installs its EFI executable and
  transitional firmware drivers in the fixed BOOT directory, using Shim when
  Secure Boot is enabled. GRUB remains an independent fallback. The separate
  InfiltratorOS kernel is not installed by this integration package.
@@ -40,11 +40,10 @@ Description: InfiltratorOS branding and native application integration
  .
  Five established filesystem modules are installed by their own
  checksum-verified CPU-native source packages, with distinct FAT12.so,
- FAT16.so, FAT32.so, OFS.so and exFAT.so ownership under /System/Filesystems. Up to 18 other independent
- filesystem modules may be installed when their native releases qualify.
- Kernel modules and EFI drivers remain independently published, optional
- provider artifacts. System-package mode installs each CPU-native SO and its
- illustrated PDF; it does not automatically build or stage kernel modules.
+ FAT16.so, FAT32.so, OFS.so and exFAT.so ownership under /System/Filesystems. The additional catalogue selects 37 runtime
+ filesystem providers and two documentation-only projects. System-package
+ mode installs each runtime SO and its illustrated PDF; documentation-only
+ packages install their PDF. It does not stage kernel or firmware adapters.
  .
  All five applications and independent provider source builds are eligible; concurrency is determined by CPU,
  memory and storage limits. Package transactions are serialised.
