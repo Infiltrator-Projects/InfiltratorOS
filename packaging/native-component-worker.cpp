@@ -581,12 +581,23 @@ static bool installed_boot_matches(const std::string &version) {
     }
     return false;
 }
+// A dpkg status/version alone does not prove the required component exists.
+static bool package_resource_present(const Entry &entry) {
+    std::error_code error;
+    if (!fs::is_regular_file(entry.resource, error) || error) return false;
+    const auto owned = lines(output({"/usr/bin/dpkg-query", "-L", entry.package}));
+    return std::find(owned.begin(), owned.end(), entry.resource) != owned.end();
+}
+static bool exact_installed_identity(const std::string &record, const std::string &version) {
+    return !version.empty() && tabs(record) == Strings{"install ok installed", version, "amd64"};
+}
 static Asset release(const Entry &entry) {
     const auto tag=live_latest_tag(entry.repo);
     const auto version=tag.substr(1);
     const bool current = entry.kind == "application" && entry.id == "boot"
         ? installed_boot_matches(version)
-        : installed_package_matches(pkg_query(entry.package, "${Status}\t${Version}"), version);
+        : installed_package_matches(pkg_query(entry.package, "${Status}\t${Version}"), version) &&
+          package_resource_present(entry);
     if (current) return {version, "", "", 0, true};
     const std::string base="https://github.com/Infiltrator-Projects/"+entry.repo;
     return native_asset(entry,tag,fetch(base+"/releases/expanded_assets/"+tag));
@@ -1376,10 +1387,16 @@ static int run_selected_builds(const std::vector<Entry> &chosen, const fs::path 
         build_packages(jobs, statuses, failures, release, [&](Job &job) {
             Status status(statuses, job.entry.slug());
             status.write("running", 85, "Installing native package", "Serial package transaction");
+            const auto expected_version = output({"/usr/bin/dpkg-deb", "-f", job.package.string(), "Version"});
+            if (expected_version.empty())
+                throw std::runtime_error("Component-built DEB has no version");
             replace_deb_with_recovery(job.entry, job.package, statuses,
                 [&] {
-                    if (pkg_query(job.entry.package, "${Status}") != "install ok installed")
-                        throw std::runtime_error("Package manager did not report successful installation");
+                    if (!exact_installed_identity(pkg_query(job.entry.package,
+                            "${Status}\t${Version}\t${Architecture}"), expected_version))
+                        throw std::runtime_error("Installed package identity differs from component-built DEB");
+                    if (!package_resource_present(job.entry))
+                        throw std::runtime_error("Required package-owned resource missing: " + job.entry.resource);
                 });
             status.write("complete", 100, "Native installation complete", "Verified installed package");
             completed.insert(job.entry.slug());
