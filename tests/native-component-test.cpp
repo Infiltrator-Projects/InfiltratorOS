@@ -207,6 +207,13 @@ int main(int argc, char **argv) {
               !installed_package_matches("install ok unpacked\t1.2.3", "1.2.3") &&
               !installed_package_matches("", "1.2.3"),
               "Different, incomplete and absent versions are not skipped");
+        check(exact_installed_identity("install ok installed\t1.2.3+native1\tamd64", "1.2.3+native1"),
+              "Installed package matches exact built version and architecture");
+        check(!exact_installed_identity("install ok installed\t1.2.3\tamd64", "1.2.3+native1") &&
+              !exact_installed_identity("install ok installed\t1.2.3+native1\tarm64", "1.2.3+native1") &&
+              !exact_installed_identity("install ok unpacked\t1.2.3+native1\tamd64", "1.2.3+native1") &&
+              !exact_installed_identity("", ""),
+              "Wrong version, architecture and incomplete installation fail verification");
         const std::string sbat = "sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\n"
             "boot,1,Infiltrator-Projects,boot,0.1.697,https://github.com/Infiltrator-Projects/Boot\n";
         check(boot_release_matches(sbat, "0.1.697") &&
