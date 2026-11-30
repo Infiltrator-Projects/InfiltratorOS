@@ -540,7 +540,8 @@ static Asset native_asset(const Entry &entry, const std::string &tag,
 // not separate upstream versions. Do not depend on a cached attestation.
 static bool installed_package_matches(const std::string &record, const std::string &version) {
     const auto fields = tabs(record);
-    if (version.empty() || fields.size() != 2 || fields[0] != "install ok installed")
+    if (version.empty() || fields.size() != 3 || fields[0] != "install ok installed" ||
+        fields[2] != "amd64")
         return false;
     const auto &installed = fields[1];
     if (installed == version || installed == version + "+native1") return true;
@@ -596,7 +597,7 @@ static Asset release(const Entry &entry) {
     const auto version=tag.substr(1);
     const bool current = entry.kind == "application" && entry.id == "boot"
         ? installed_boot_matches(version)
-        : installed_package_matches(pkg_query(entry.package, "${Status}\t${Version}"), version) &&
+        : installed_package_matches(pkg_query(entry.package, "${Status}\t${Version}\t${Architecture}"), version) &&
           package_resource_present(entry);
     if (current) return {version, "", "", 0, true};
     const std::string base="https://github.com/Infiltrator-Projects/"+entry.repo;
