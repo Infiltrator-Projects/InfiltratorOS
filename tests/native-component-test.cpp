@@ -196,17 +196,19 @@ int main(int argc, char **argv) {
             check(waitpid(-1, &status, WNOHANG) == -1 && errno == ECHILD,
                   "Oversized capture left an unreaped child");
         }
-        check(installed_package_matches("install ok installed\t1.2.3", "1.2.3"),
+        check(installed_package_matches("install ok installed\t1.2.3\tamd64", "1.2.3"),
               "Current generic release is skipped");
-        check(installed_package_matches("install ok installed\t1.2.3+native1", "1.2.3"),
+        check(installed_package_matches("install ok installed\t1.2.3+native1\tamd64", "1.2.3"),
               "Current native release is skipped");
-        check(installed_package_matches("install ok installed\t1.2.3+nativepgo12", "1.2.3"),
+        check(installed_package_matches("install ok installed\t1.2.3+nativepgo12\tamd64", "1.2.3"),
               "Current PGO release is skipped");
-        check(!installed_package_matches("install ok installed\t1.2.30+native1", "1.2.3") &&
-              !installed_package_matches("install ok installed\t1.2.2+native1", "1.2.3") &&
-              !installed_package_matches("install ok unpacked\t1.2.3", "1.2.3") &&
+        check(!installed_package_matches("install ok installed\t1.2.30+native1\tamd64", "1.2.3") &&
+              !installed_package_matches("install ok installed\t1.2.2+native1\tamd64", "1.2.3") &&
+              !installed_package_matches("install ok unpacked\t1.2.3\tamd64", "1.2.3") &&
+              !installed_package_matches("install ok installed\t1.2.3\tarm64", "1.2.3") &&
+              !installed_package_matches("install ok installed\t1.2.3", "1.2.3") &&
               !installed_package_matches("", "1.2.3"),
-              "Different, incomplete and absent versions are not skipped");
+              "Different, incomplete, wrong-architecture and absent packages are not skipped");
         check(exact_installed_identity("install ok installed\t1.2.3+native1\tamd64", "1.2.3+native1"),
               "Installed package matches exact built version and architecture");
         check(!exact_installed_identity("install ok installed\t1.2.3\tamd64", "1.2.3+native1") &&
