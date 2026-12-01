@@ -70,6 +70,8 @@ int main(void)
     puts("INDEPENDENT_ROOT_RESOURCES_PASS");
     char *network[] = {"network", NULL};
     run_service("/System/Commands/Qualification/network", network);
+    char *lifecycle[] = {"service-test", NULL};
+    run_service("/System/Commands/Qualification/service-test", lifecycle);
     char *service[] = {"boot-state", NULL};
     run_service("/System/Commands/Qualification/boot-state", service);
     sync();

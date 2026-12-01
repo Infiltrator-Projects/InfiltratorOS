@@ -8,6 +8,7 @@ on:
       - 'independent/**'
       - 'tests/independent-root.sh'
       - 'tests/independent-network-oracle.c'
+      - 'tests/independent-service-test.c'
       - '.github/workflows/independent-root.yml'
 permissions:
   contents: read
@@ -60,7 +61,7 @@ jobs:
           make O="$obj" KERNELRELEASE=0.1.9 -j "$(nproc)" bzImage > "$evidence/kernel-build.log" 2>&1 || { grep -nE 'error:|fatal:|No rule to make target' "$evidence/kernel-build.log" | head -n 40 || true; tail -n 120 "$evidence/kernel-build.log"; exit 1; }
           test -s "$obj/arch/x86/boot/bzImage"
           grep -Fxq '#define UTS_RELEASE "0.1.9"' "$obj/include/generated/utsrelease.h"
-      - name: Verify published resources, network exchange and two disposable disk boots
+      - name: Verify resources, network, service lifecycle and two disposable disk boots
         shell: bash
         run: |
           set -euo pipefail
