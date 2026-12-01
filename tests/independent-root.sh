@@ -33,6 +33,8 @@ grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$work/service-host.log"
 cc -std=c11 -O2 -static -Wall -Wextra -Werror \
     "$source/independent/service-supervisor.c" "$source/tests/independent-identity-test.c" \
     -o "$root/System/Commands/Qualification/identity-test"
+cc -std=c11 -O2 -static -Wall -Wextra -Werror \
+    "$source/independent/device.c" -o "$root/System/Commands/Qualification/device"
 install -m 0755 "$(command -v busybox)" "$root/System/Commands/Qualification/busybox"
 (cd "$root" && find System/Resources/Fonts System/Resources/Icons -type f -print0 |
     LC_ALL=C sort -z | xargs -0 -r sha256sum > System/Resources/qualification.sha256)
@@ -85,6 +87,27 @@ boot() (
     if grep -q INDEPENDENT_ROOT_FAIL "$normalized" ||
         ! grep -Fxq 'INDEPENDENT_ROOT_PID1_PASS kernel=0.1.9' "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_RESOURCES_PASS "$normalized" ||
+        ! grep -Eq '^INDEPENDENT_ROOT_DEVICE nvme0n1p2 [0-9]+:[0-9]+
+        ! grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$normalized" ||
+        ! grep -Fxq INDEPENDENT_ROOT_PID1_RESTART_PASS "$normalized" ||
+        ! grep -Fxq INDEPENDENT_ROOT_PID1_ORPHAN_PASS "$normalized" ||
+        ! grep -Fxq INDEPENDENT_ROOT_RESTRICTED_SERVICE_PASS "$normalized" ||
+        ! grep -Fxq "$marker" "$normalized" ||
+        ! grep -Fxq INDEPENDENT_ROOT_CLEAN_SHUTDOWN_PASS "$normalized"; then
+        tail -n 100 "$normalized" >&2
+        return 1
+    fi
+    dd if="$work/disk.img" of="$work/readback.img" bs=1M skip=65 count=128 status=none
+    e2fsck -fn "$work/readback.img" > "$work/fsck-$number.log" 2>&1
+    debugfs -R 'cat /System/State/boot-count' "$work/readback.img" \
+        > "$work/state-$number.txt" 2> "$work/debugfs-$number.log"
+    grep -Fxq "$number" "$work/state-$number.txt"
+)
+boot 1 INDEPENDENT_ROOT_FIRST_WRITE_PASS
+boot 2 INDEPENDENT_ROOT_PERSISTENCE_PASS
+sha256sum "$work/disk.img" > "$work/final-disk.sha256"
+echo INDEPENDENT_ROOT_TWO_UEFI_BOOTS_PASS | tee "$work/result.txt"
+ "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_NETWORK_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_PID1_RESTART_PASS "$normalized" ||

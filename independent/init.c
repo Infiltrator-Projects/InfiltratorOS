@@ -92,6 +92,8 @@ int main(void)
         "/System/Resources/qualification.sha256", NULL};
     run_service("/System/Commands/Qualification/busybox", verify);
     puts("INDEPENDENT_ROOT_RESOURCES_PASS");
+    char *device[] = {"device", NULL};
+    run_service("/System/Commands/Qualification/device", device);
     char *network[] = {"network", NULL};
     run_service("/System/Commands/Qualification/network", network);
     char *lifecycle[] = {"service-test", NULL};
