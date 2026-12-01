@@ -21,8 +21,10 @@ static int transfer(int fd, char *buf, size_t size, int sending)
     return 0;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    int configure = argc == 2 && !strcmp(argv[1], "--configure");
+    if (argc != 1 && !configure) return 2;
     // Obtain an actual lease from QEMU's DHCP server. No static guest IP
     // is applied. The host validates the expected independent lease values.
     alarm(45);
@@ -34,6 +36,16 @@ int main(void)
     if (!inet_ntop(AF_INET, &lease.address, ip, sizeof ip) ||
         !inet_ntop(AF_INET, &lease.router, router, sizeof router) ||
         !inet_ntop(AF_INET, &lease.dns, dns, sizeof dns)) return 1;
+    if (configure) {
+        // The runtime directory is a private, newly mounted root-owned tmpfs.
+        FILE *file = fopen("/run/network-lease", "wx");
+        if (!file) { perror("record network lease"); return 1; }
+        int failed = fprintf(file, "address=%s gateway=%s dns=%s\n", ip, router, dns) < 0;
+        if (fclose(file)) failed = 1;
+        if (failed) { (void)unlink("/run/network-lease"); return 1; }
+        printf("INFILTRATOR_NETWORK_READY address=%s gateway=%s dns=%s\n", ip, router, dns);
+        return 0;
+    }
     printf("INDEPENDENT_ROOT_DHCP_PASS address=%s gateway=%s dns=%s\n", ip, router, dns);
     int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd < 0) return 1;

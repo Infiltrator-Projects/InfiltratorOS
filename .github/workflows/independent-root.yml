@@ -12,6 +12,9 @@ on:
       - 'tests/independent-identity-test.c'
       - 'tests/independent-manager-test.c'
       - 'tests/independent-dhcp-test.c'
+      - 'tests/independent-state-test.c'
+      - 'tests/independent-development.sh'
+      - 'scripts/build-independent-development.sh'
       - '.github/workflows/independent-root.yml'
 permissions:
   contents: read
@@ -36,9 +39,10 @@ jobs:
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends build-essential bc bison flex libelf-dev libssl-dev libncurses-dev cpio rsync kmod busybox-static qemu-system-x86 ovmf dosfstools mtools e2fsprogs gdisk curl
+          sudo apt-get install -y --no-install-recommends build-essential bc bison flex libelf-dev libssl-dev libncurses-dev cpio rsync kmod busybox-static qemu-system-x86 ovmf dosfstools mtools e2fsprogs gdisk curl fakeroot
           mkdir -p "$RUNNER_TEMP/independent-root"
           bash -n tests/independent-root.sh
+          bash -n scripts/build-independent-development.sh tests/independent-development.sh
       - name: Execute native service tests before the kernel build
         run: |
           set -eu
@@ -57,6 +61,10 @@ jobs:
           grep -Fxq 'cwd: /' "$RUNNER_TEMP/independent-root/console-host.log"
           grep -Fxq 'error command: unknown command or invalid arguments' "$RUNNER_TEMP/independent-root/console-host.log"
           grep -Fxq INDEPENDENT_ROOT_CONSOLE_EXIT "$RUNNER_TEMP/independent-root/console-host.log"
+          cc -std=c11 -O2 -static -Wall -Wextra -Werror independent/system-state.c tests/independent-state-test.c -o "$RUNNER_TEMP/state-test"
+          "$RUNNER_TEMP/state-test" > "$RUNNER_TEMP/independent-root/system-state.log"
+          grep -Fxq INDEPENDENT_SYSTEM_STATE_PASS "$RUNNER_TEMP/independent-root/system-state.log"
+          cc -std=c11 -O2 -static -Wall -Wextra -Werror independent/system-init.c independent/system-state.c independent/service-supervisor.c -o "$RUNNER_TEMP/system-init"
       - name: Build the exact released Kernel source with a dedicated trial configuration
         shell: bash
         working-directory: kernel-source
@@ -91,6 +99,19 @@ jobs:
           curl -fsSL --retry 3 -o "$deb" https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.153/infiltratoros_1.0.153_amd64.deb
           printf '%s  %s\n' 21202d2bbf87f38e7629d78398b9bd54339544e44055384a48315bdbdd3d4c33 "$deb" | sha256sum -c -
           bash tests/independent-root.sh "$RUNNER_TEMP/kernel-objects/arch/x86/boot/bzImage" "$deb" "$evidence"
+          bash scripts/build-independent-development.sh "$RUNNER_TEMP/kernel-objects/arch/x86/boot/bzImage" "$deb" "$RUNNER_TEMP/development-image"
+          bash tests/independent-development.sh "$RUNNER_TEMP/development-image/development.img" "$evidence"
+          (cd "$RUNNER_TEMP/development-image" && sha256sum -c development.img.sha256)
+          cp "$RUNNER_TEMP/development-image/"*.log "$RUNNER_TEMP/development-image/development-inputs.sha256" "$evidence"
+      - name: Publish the independently booted pristine development disk as a CI artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: infiltratoros-development-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/development-image/development.img
+            ${{ runner.temp }}/development-image/development.img.sha256
+          if-no-files-found: error
+          retention-days: 30
       - name: Preserve qualification evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
