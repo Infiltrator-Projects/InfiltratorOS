@@ -26,6 +26,8 @@ Build a reproducible isolated root image from explicitly owned packages and nati
 
 Evidence: isolated boot without the host root, functional services, clean shutdown/reboot and repeatable image construction.
 
+The first executable disk-root development trial is documented in [independent root qualification](../independent/README.md). Its GitHub-hosted QEMU/OVMF evidence is separate from package publication and must pass before the milestone can be marked qualified.
+
 ## 5. Desktop, Setup and release
 
 Integrate native applications and resources into the independent graphical session. Setup owns interactive OS installation and recovery. Qualify an installable image on blank virtual disks before physical deployment, including explicit destination selection, failure recovery and preservation of unrelated disks. Do not label a package or release an independent OS until the boot, root and service evidence exists.
