@@ -9,6 +9,7 @@ on:
       - 'tests/independent-root.sh'
       - 'tests/independent-network-oracle.c'
       - 'tests/independent-service-test.c'
+      - 'tests/independent-identity-test.c'
       - '.github/workflows/independent-root.yml'
 permissions:
   contents: read
@@ -42,6 +43,7 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror independent/service-supervisor.c tests/independent-service-test.c -o "$RUNNER_TEMP/service-test"
           "$RUNNER_TEMP/service-test" > "$RUNNER_TEMP/independent-root/service-early.log"
           grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$RUNNER_TEMP/independent-root/service-early.log"
+          cc -std=c11 -O2 -static -Wall -Wextra -Werror independent/service-supervisor.c tests/independent-identity-test.c -o "$RUNNER_TEMP/identity-test"
       - name: Build the exact released Kernel source with a dedicated trial configuration
         shell: bash
         working-directory: kernel-source

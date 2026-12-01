@@ -30,6 +30,9 @@ cc -std=c11 -O2 -static -Wall -Wextra -Werror \
     -o "$root/System/Commands/Qualification/service-test"
 "$root/System/Commands/Qualification/service-test" > "$work/service-host.log"
 grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$work/service-host.log"
+cc -std=c11 -O2 -static -Wall -Wextra -Werror \
+    "$source/independent/service-supervisor.c" "$source/tests/independent-identity-test.c" \
+    -o "$root/System/Commands/Qualification/identity-test"
 install -m 0755 "$(command -v busybox)" "$root/System/Commands/Qualification/busybox"
 (cd "$root" && find System/Resources/Fonts System/Resources/Icons -type f -print0 |
     LC_ALL=C sort -z | xargs -0 -r sha256sum > System/Resources/qualification.sha256)
@@ -86,6 +89,7 @@ boot() (
         ! grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_PID1_RESTART_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_PID1_ORPHAN_PASS "$normalized" ||
+        ! grep -Fxq INDEPENDENT_ROOT_RESTRICTED_SERVICE_PASS "$normalized" ||
         ! grep -Fxq "$marker" "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_CLEAN_SHUTDOWN_PASS "$normalized"; then
         tail -n 100 "$normalized" >&2

@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native direct-child lifecycle primitives for the independent Linux-derived
-// root. Policy (restart budgets, dependencies, privileges and process groups)
+// root. Policy (dependency scheduling, identity assignment and process groups)
 // belongs to the eventual service manager, not these mechanism-level calls.
-#define _POSIX_C_SOURCE 200809L
+#define _GNU_SOURCE
 #include "service-supervisor.h"
 #include <errno.h>
+#include <grp.h>
+#include <sys/prctl.h>
 #include <signal.h>
 #include <stdint.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
-int service_start(struct service_process *service, const char *path,
-                  char *const arguments[], int output_fd)
+static int start_child(struct service_process *service, const char *path,
+                       char *const arguments[], int output_fd,
+                       int restricted, uid_t uid, gid_t gid)
 {
     if (!service || service->pid || !path || path[0] != '/' || !arguments) {
         errno = EINVAL; return -1;
@@ -24,11 +27,36 @@ int service_start(struct service_process *service, const char *path,
             if (dup2(output_fd, STDOUT_FILENO) < 0) _exit(126);
             close(output_fd);
         }
+        // Clear supplementary groups while privileged, drop all three IDs,
+        // then prohibit privilege gain through a later exec (including setuid
+        // executables and file capabilities). Never execute after failure.
+        if (restricted &&
+            (setgroups(0, NULL) || setresgid(gid, gid, gid) ||
+             setresuid(uid, uid, uid) ||
+             prctl(PR_SET_NO_NEW_PRIVS, 1L, 0L, 0L, 0L)))
+            _exit(126);
         execv(path, arguments);
         _exit(127);
     }
     service->pid = child;
     return 0;
+}
+
+int service_start(struct service_process *service, const char *path,
+                  char *const arguments[], int output_fd)
+{
+    return start_child(service, path, arguments, output_fd, 0, 0, 0);
+}
+
+int service_start_as(struct service_process *service, const char *path,
+                     char *const arguments[], int output_fd, uid_t uid, gid_t gid)
+{
+    // This API is for a privileged manager launching an unprivileged task.
+    // Sentinel IDs would leave credentials unchanged and are never accepted.
+    if (geteuid() != 0 || !uid || !gid || uid == (uid_t)-1 || gid == (gid_t)-1) {
+        errno = EINVAL; return -1;
+    }
+    return start_child(service, path, arguments, output_fd, 1, uid, gid);
 }
 
 static int64_t monotonic_ms(void)

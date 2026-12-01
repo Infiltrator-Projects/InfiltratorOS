@@ -105,6 +105,8 @@ int main(void)
     char *orphan[] = {"service-test", "orphan", NULL};
     run_service("/System/Commands/Qualification/service-test", orphan);
     verify_adopted_child();
+    char *restricted[] = {"identity-test", NULL};
+    run_service("/System/Commands/Qualification/identity-test", restricted);
     char *service[] = {"boot-state", NULL};
     run_service("/System/Commands/Qualification/boot-state", service);
     sync();
