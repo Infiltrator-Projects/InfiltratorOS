@@ -11,6 +11,7 @@ on:
       - 'tests/independent-service-test.c'
       - 'tests/independent-identity-test.c'
       - 'tests/independent-manager-test.c'
+      - 'tests/independent-dhcp-test.c'
       - '.github/workflows/independent-root.yml'
 permissions:
   contents: read
@@ -48,6 +49,9 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror independent/service-manager.c tests/independent-manager-test.c -o "$RUNNER_TEMP/manager-test"
           "$RUNNER_TEMP/manager-test" > "$RUNNER_TEMP/independent-root/manager-early.log"
           grep -Fxq INDEPENDENT_ROOT_CONCURRENT_SERVICES_PASS "$RUNNER_TEMP/independent-root/manager-early.log"
+          cc -std=c11 -O2 -Wall -Wextra -Werror independent/dhcp.c tests/independent-dhcp-test.c -o "$RUNNER_TEMP/dhcp-test"
+          "$RUNNER_TEMP/dhcp-test" > "$RUNNER_TEMP/independent-root/dhcp-wire.log"
+          grep -Fxq INDEPENDENT_DHCP_WIRE_PASS "$RUNNER_TEMP/independent-root/dhcp-wire.log"
       - name: Build the exact released Kernel source with a dedicated trial configuration
         shell: bash
         working-directory: kernel-source

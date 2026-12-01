@@ -1,24 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Isolated QEMU network qualification service; not a general network manager.
+// Native initial DHCP acquisition and isolated QEMU TCP qualification.
 #define _DEFAULT_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
-#include <net/if.h>
+#include "dhcp.h"
 #include <stdio.h>
 #include <string.h>
-#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <unistd.h>
-
-static int address(int fd, unsigned long request, const char *ip)
-{
-    struct ifreq interface = {0};
-    struct sockaddr_in value = { .sin_family = AF_INET };
-    memcpy(interface.ifr_name, "eth0", sizeof "eth0");
-    if (inet_pton(AF_INET, ip, &value.sin_addr) != 1) return -1;
-    memcpy(&interface.ifr_addr, &value, sizeof value);
-    return ioctl(fd, request, &interface);
-}
 
 static int transfer(int fd, char *buf, size_t size, int sending)
 {
@@ -34,24 +23,23 @@ static int transfer(int fd, char *buf, size_t size, int sending)
 
 int main(void)
 {
-    // The qualification VM has one emulated Ethernet NIC and no udev renaming.
-    // Addresses are QEMU's isolated user-network defaults, not host settings.
-    alarm(25);
+    // Obtain an actual lease from QEMU's DHCP server. No static guest IP
+    // is applied. The host validates the expected independent lease values.
+    alarm(45);
+    struct dhcp_lease lease;
+    if (dhcp_acquire("eth0", &lease)) {
+        perror("acquire DHCP lease"); return 1;
+    }
+    char ip[INET_ADDRSTRLEN], router[INET_ADDRSTRLEN], dns[INET_ADDRSTRLEN];
+    if (!inet_ntop(AF_INET, &lease.address, ip, sizeof ip) ||
+        !inet_ntop(AF_INET, &lease.router, router, sizeof router) ||
+        !inet_ntop(AF_INET, &lease.dns, dns, sizeof dns)) return 1;
+    printf("INDEPENDENT_ROOT_DHCP_PASS address=%s gateway=%s dns=%s\n", ip, router, dns);
     int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd < 0) return 1;
-    struct ifreq interface = {0};
-    memcpy(interface.ifr_name, "eth0", sizeof "eth0");
-    if (address(fd, SIOCSIFADDR, "10.0.2.15") ||
-        address(fd, SIOCSIFNETMASK, "255.255.255.0") ||
-        ioctl(fd, SIOCGIFFLAGS, &interface)) {
-        perror("configure qualification NIC"); return 1;
-    }
-    interface.ifr_flags |= IFF_UP;
-    if (ioctl(fd, SIOCSIFFLAGS, &interface)) {
-        perror("enable qualification NIC"); return 1;
-    }
-    struct sockaddr_in peer = { .sin_family = AF_INET, .sin_port = htons(45783) };
-    if (inet_pton(AF_INET, "10.0.2.2", &peer.sin_addr) != 1) return 1;
+    // The separate loopback oracle is reachable through QEMU's DHCP router.
+    struct sockaddr_in peer = { .sin_family = AF_INET, .sin_port = htons(45783),
+        .sin_addr.s_addr = lease.router };
     // A newly enabled NIC may take a moment to establish carrier.
     int connected = 0;
     for (int attempt = 0; attempt < 15; ++attempt) {

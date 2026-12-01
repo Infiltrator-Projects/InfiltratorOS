@@ -23,7 +23,7 @@ cc -std=c11 -O2 -static -Wall -Wextra -Werror \
 cc -std=c11 -O2 -static -Wall -Wextra -Werror \
     "$source/independent/boot-state.c" -o "$root/System/Commands/Qualification/boot-state"
 cc -std=c11 -O2 -static -Wall -Wextra -Werror \
-    "$source/independent/network.c" -o "$root/System/Commands/Qualification/network"
+    "$source/independent/network.c" "$source/independent/dhcp.c" -o "$root/System/Commands/Qualification/network"
 cc -std=c11 -O2 -Wall -Wextra -Werror \
     "$source/tests/independent-network-oracle.c" -o "$work/network-oracle"
 cc -std=c11 -O2 -static -Wall -Wextra -Werror \
@@ -94,6 +94,7 @@ boot() (
         ! grep -Fxq 'INDEPENDENT_ROOT_PID1_PASS kernel=0.1.9' "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_RESOURCES_PASS "$normalized" ||
         ! grep -Eq '^INDEPENDENT_ROOT_DEVICE nvme0n1p2 [0-9]+:[0-9]+$' "$normalized" ||
+        ! grep -Fxq 'INDEPENDENT_ROOT_DHCP_PASS address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3' "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_NETWORK_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_CONCURRENT_SERVICES_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$normalized" ||
