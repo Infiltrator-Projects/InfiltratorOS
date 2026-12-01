@@ -73,10 +73,14 @@ int dhcp_decode(const unsigned char *packet, size_t size, uint32_t transaction,
     if ((type != DHCP_OFFER && type != DHCP_ACK) || !unicast(result.address)) return 0;
     if (type == DHCP_ACK) {
         uint32_t mask = ntohl(result.mask), inverted = ~mask;
-        if (seen != 63 || !mask || (inverted & (inverted + 1U)) ||
-            !unicast(result.router) || !unicast(result.dns) || !result.seconds ||
-            (result.address & result.mask) != (result.router & result.mask) ||
-            result.address == result.router ||
+        // Router and DNS are optional DHCP options. An isolated subnet can
+        // legitimately supply neither; do not invent routes or resolvers.
+        if ((seen & 57) != 57 || !mask || (inverted & (inverted + 1U)) ||
+            !result.seconds ||
+            ((seen & 2) && (!unicast(result.router) ||
+                (result.address & result.mask) != (result.router & result.mask) ||
+                result.address == result.router)) ||
+            ((seen & 4) && !unicast(result.dns)) ||
             (inverted && ((ntohl(result.address) & inverted) == 0 ||
                           (ntohl(result.address) & inverted) == inverted))) return 0;
     }
@@ -176,6 +180,8 @@ static int install_lease(int fd, const char *interface, const struct dhcp_lease 
 {
     if (address_ioctl(fd, interface, SIOCSIFADDR, lease->address) ||
         address_ioctl(fd, interface, SIOCSIFNETMASK, lease->mask)) return -1;
+    // An address-only lease must not install a default route.
+    if (!lease->router) return 0;
     struct rtentry route = {0};
     struct sockaddr_in any = { .sin_family = AF_INET };
     struct sockaddr_in gateway = { .sin_family = AF_INET, .sin_addr.s_addr = lease->router };

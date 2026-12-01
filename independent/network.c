@@ -47,6 +47,12 @@ int main(int argc, char **argv)
         return 0;
     }
     printf("INDEPENDENT_ROOT_DHCP_PASS address=%s gateway=%s dns=%s\n", ip, router, dns);
+    // This mode specifically tests a routed TCP exchange; an address-only
+    // lease is valid in configure mode, but cannot satisfy this test.
+    if (!lease.router || !lease.dns) {
+        fputs("TCP qualification requires advertised gateway and DNS\n", stderr);
+        return 1;
+    }
     int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd < 0) return 1;
     // The separate loopback oracle is reachable through QEMU's DHCP router.

@@ -34,5 +34,24 @@ int main(void)
     size_t end=236+sizeof options-1;
     packet[end]=53;packet[end+1]=1;packet[end+2]=5;packet[end+3]=255;
     assert(!dhcp_decode(packet,sizeof packet,xid,mac,&lease));
+    // QEMU restricted networking omits both optional parameters. Also
+    // exercise each omission separately and reject a present invalid value.
+    const unsigned char isolated[] = {99,130,83,99,53,1,5,54,4,10,0,2,2,
+        1,4,255,255,255,0,51,4,0,0,0x0e,0x10,255};
+    memset(packet+236,0,sizeof packet-236);
+    memcpy(packet+236,isolated,sizeof isolated);
+    assert(dhcp_decode(packet,sizeof packet,xid,mac,&lease)==5);
+    assert(lease.address==inet_addr("10.0.2.15") && !lease.router && !lease.dns);
+    const unsigned char router_only[] = {3,4,10,0,2,2,255};
+    size_t i=236+sizeof isolated-1;
+    memcpy(packet+i,router_only,sizeof router_only);
+    assert(dhcp_decode(packet,sizeof packet,xid,mac,&lease)==5);
+    assert(lease.router==inet_addr("10.0.2.2") && !lease.dns);
+    const unsigned char dns_only[] = {6,4,10,0,2,3,255};
+    memcpy(packet+i,dns_only,sizeof dns_only);
+    assert(dhcp_decode(packet,sizeof packet,xid,mac,&lease)==5);
+    assert(!lease.router && lease.dns==inet_addr("10.0.2.3"));
+    memset(packet+i+2,0,4);
+    assert(!dhcp_decode(packet,sizeof packet,xid,mac,&lease));
     puts("INDEPENDENT_DHCP_WIRE_PASS");
 }

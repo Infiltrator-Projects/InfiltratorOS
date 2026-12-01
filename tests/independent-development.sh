@@ -46,7 +46,10 @@ boot() (
     printf '%s\n' 'cat /System/State/boot-count' >&"$console_fd"
     await_text 'end file'
     printf '%s\n' 'cat /run/network-lease' >&"$console_fd"
+    await_text 'address=10.0.2.15 gateway=0.0.0.0 dns=0.0.0.0'
     await_text 'file: /run/network-lease'
+    printf '%s\n' 'cat /proc/net/route' >&"$console_fd"
+    await_text 'file: /proc/net/route'
     printf '%s\n' exit >&"$console_fd"
     exec {console_fd}>&-
     if ! wait "$qemu_pid"; then
@@ -59,13 +62,19 @@ boot() (
     local normalized="$work/development-normalized-$number.log"
     ! grep -Fq INFILTRATOR_SYSTEM_FAILURE "$normalized"
     grep -Fxq "INFILTRATOR_SYSTEM_READY kernel=0.1.9 boot=$number" "$normalized"
-    grep -Fxq 'INFILTRATOR_NETWORK_READY address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3' "$normalized"
+    grep -Fxq 'INFILTRATOR_NETWORK_READY address=10.0.2.15 gateway=0.0.0.0 dns=0.0.0.0' "$normalized"
     grep -Fxq 'uid: 65534 gid: 65534' "$normalized"
     grep -Fxq 'entry: Fonts' "$normalized"
     grep -Fxq 'entry: Icons' "$normalized"
     grep -Fxq 'INFILTRATOR_SYSTEM_SHUTDOWN' "$normalized"
     awk -v expected="$number" '$0=="file: /System/State/boot-count" {if (getline > 0 && $0==expected) found=1} END {exit !found}' "$normalized"
-    awk '$0=="file: /run/network-lease" {if (getline > 0 && $0=="address=10.0.2.15 gateway=10.0.2.2 dns=10.0.2.3") found=1} END {exit !found}' "$normalized"
+    awk '$0=="file: /run/network-lease" {if (getline > 0 && $0=="address=10.0.2.15 gateway=0.0.0.0 dns=0.0.0.0") found=1} END {exit !found}' "$normalized"
+    # Require the connected subnet and no default route, not merely a marker.
+    awk '$0=="file: /proc/net/route" {reading=1; next}
+        reading && $0=="end file" {reading=0}
+        reading && $1=="eth0" {if ($2=="00000000") bad=1;
+            if ($2=="0002000A" && $3=="00000000" && $8=="00FFFFFF") subnet=1}
+        END {exit !(subnet && !bad)}' "$normalized"
     dd if="$work/development-test.img" of="$work/development-readback.img" bs=1M skip=65 count=128 status=none
     e2fsck -fn "$work/development-readback.img" > "$work/development-fsck-$number.log" 2>&1
     debugfs -R 'cat /System/State/boot-count' "$work/development-readback.img" \
