@@ -68,6 +68,8 @@ int main(void)
         "/System/Resources/qualification.sha256", NULL};
     run_service("/System/Commands/Qualification/busybox", verify);
     puts("INDEPENDENT_ROOT_RESOURCES_PASS");
+    char *network[] = {"network", NULL};
+    run_service("/System/Commands/Qualification/network", network);
     char *service[] = {"boot-state", NULL};
     run_service("/System/Commands/Qualification/boot-state", service);
     sync();
