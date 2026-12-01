@@ -52,6 +52,11 @@ jobs:
           cc -std=c11 -O2 -Wall -Wextra -Werror independent/dhcp.c tests/independent-dhcp-test.c -o "$RUNNER_TEMP/dhcp-test"
           "$RUNNER_TEMP/dhcp-test" > "$RUNNER_TEMP/independent-root/dhcp-wire.log"
           grep -Fxq INDEPENDENT_DHCP_WIRE_PASS "$RUNNER_TEMP/independent-root/dhcp-wire.log"
+          cc -std=c11 -O2 -static -Wall -Wextra -Werror independent/console.c -o "$RUNNER_TEMP/native-console"
+          printf '%s\n' 'cd /' 'pwd' 'unrecognised-command' 'exit' | "$RUNNER_TEMP/native-console" --qualification > "$RUNNER_TEMP/independent-root/console-host.log"
+          grep -Fxq 'cwd: /' "$RUNNER_TEMP/independent-root/console-host.log"
+          grep -Fxq 'error command: unknown command or invalid arguments' "$RUNNER_TEMP/independent-root/console-host.log"
+          grep -Fxq INDEPENDENT_ROOT_CONSOLE_EXIT "$RUNNER_TEMP/independent-root/console-host.log"
       - name: Build the exact released Kernel source with a dedicated trial configuration
         shell: bash
         working-directory: kernel-source

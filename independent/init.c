@@ -113,6 +113,19 @@ int main(void)
     run_service("/System/Commands/Qualification/manager-test", concurrent);
     char *service[] = {"boot-state", NULL};
     run_service("/System/Commands/Qualification/boot-state", service);
+    // The qualification console is deliberately unprivileged and has no
+    // credential prompt or root shell. The firmware test driver must send
+    // real commands and explicitly exit before PID 1 can shut down.
+    struct service_process session = {0};
+    char *console_args[] = {"console", "--qualification", NULL};
+    int session_status;
+    if (service_start_as(&session, "/System/Commands/Console/console",
+                         console_args, -1, 65534, 65534) ||
+        service_wait(&session, 60000, &session_status) != 1 ||
+        !WIFEXITED(session_status) || WEXITSTATUS(session_status)) {
+        if (session.pid) (void)service_stop(&session, 1000, &session_status);
+        halt_failure("restricted interactive console session");
+    }
     sync();
     if (mount(NULL, "/", NULL, MS_REMOUNT | MS_RDONLY, NULL) != 0)
         halt_failure("clean root remount");
