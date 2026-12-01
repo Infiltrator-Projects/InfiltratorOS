@@ -33,6 +33,10 @@ static int denied(const char *path, int flags)
 
 static int child_test(void)
 {
+    // The parent intentionally retains a root-only descriptor without
+    // CLOEXEC. Credential dropping alone must not preserve that access.
+    errno = 0;
+    if (fcntl(99, F_GETFD) != -1 || errno != EBADF) return 8;
     uid_t r, e, s;
     gid_t gr, ge, gs;
     if (getresuid(&r, &e, &s) || getresgid(&gr, &ge, &gs) ||
@@ -77,6 +81,11 @@ int main(int argc, char **argv)
     int status;
     char *args[] = {"identity-test", "child", NULL};
     const char *program = "/System/Commands/Qualification/identity-test";
+    errno = 0;
+    if (fcntl(99, F_GETFD) != -1 || errno != EBADF) return 1;
+    fd = open(PROTECTED, O_RDONLY);
+    if (fd < 0 || dup2(fd, 99) != 99 || fcntl(99, F_SETFD, 0)) return 1;
+    if (fd != 99 && close(fd)) return 1;
     // Root IDs must be rejected without creating a process.
     if (service_start_as(&service, program, args, -1, 0, SERVICE_GID) != -1 ||
         service.pid ||
@@ -84,6 +93,7 @@ int main(int argc, char **argv)
         service.pid ||
         service_start_as(&service, program, args, -1, SERVICE_UID, SERVICE_GID))
         return 1;
+    if (close(99)) return 1;
     if (service_wait(&service, 5000, &status) != 1) {
         if (service.pid > 0) (void)service_stop(&service, 1000, &status);
         return 1;

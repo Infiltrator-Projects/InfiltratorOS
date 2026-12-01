@@ -22,6 +22,12 @@ static void stop_handler(int signal_number)
 static int fixture(const char *mode)
 {
     if (!strcmp(mode, "crash")) return 23;
+    if (!strcmp(mode, "descriptor-isolation")) {
+        // The parent deliberately leaves fd 99 open without CLOEXEC.
+        // The child must have lost it, not merely lost path permission.
+        errno = 0;
+        return fcntl(99, F_GETFD) == -1 && errno == EBADF ? 0 : 124;
+    }
     if (!strcmp(mode, "restart-once")) {
         // /run is fresh tmpfs on each guest boot. First invocation fails
         // after creating the marker; second succeeds only if it exists.
@@ -93,6 +99,21 @@ int main(int argc, char **argv)
         service_stop(&child, 100, &status) != 1 ||
         !WIFSIGNALED(status) || WTERMSIG(status) != SIGKILL || child.pid)
         goto fail;
+    // Test the real exec boundary with an intentionally inherited fd.
+    // Preserve any pre-existing descriptor rather than clobbering it.
+    errno = 0;
+    if (fcntl(99, F_GETFD) != -1 || errno != EBADF) goto fail;
+    int private_fd = open("/dev/null", O_RDONLY);
+    if (private_fd < 0) goto fail;
+    if (dup2(private_fd, 99) != 99 || fcntl(99, F_SETFD, 0)) {
+        close(private_fd); goto fail;
+    }
+    if (private_fd != 99) close(private_fd);
+    char *isolation[] = {"service-test", "descriptor-isolation", NULL};
+    int isolation_start = service_start(&child, "/proc/self/exe", isolation, -1);
+    if (close(99) || isolation_start ||
+        service_wait(&child, 5000, &status) != 1 ||
+        !WIFEXITED(status) || WEXITSTATUS(status) || child.pid) goto fail;
     // Exec failure is observed through the child exit status.
     char *missing[] = {"missing", NULL};
     if (service_start(&child, "/System/Commands/Qualification/nonexistent-test-service",

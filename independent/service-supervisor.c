@@ -5,6 +5,7 @@
 #define _GNU_SOURCE
 #include "service-supervisor.h"
 #include <errno.h>
+#include <fcntl.h>
 #include <grp.h>
 #include <sys/prctl.h>
 #include <signal.h>
@@ -23,10 +24,18 @@ static int start_child(struct service_process *service, const char *path,
     pid_t child = fork();
     if (child < 0) return -1;
     if (!child) {
-        if (output_fd >= 0 && output_fd != STDOUT_FILENO) {
-            if (dup2(output_fd, STDOUT_FILENO) < 0) _exit(126);
-            close(output_fd);
+        // Redirection must not close stdin or stderr when either is the
+        // selected output source. In the same-descriptor case dup2 is a
+        // no-op, so explicitly clear close-on-exec on stdout.
+        if (output_fd >= 0) {
+            if (output_fd != STDOUT_FILENO &&
+                dup2(output_fd, STDOUT_FILENO) < 0) _exit(126);
+            if (fcntl(STDOUT_FILENO, F_SETFD, 0) < 0) _exit(126);
         }
+        // An inherited open descriptor can bypass path permissions even
+        // after dropping credentials. Only the three designated standard
+        // streams may cross this exec boundary. Fail closed on error.
+        if (close_range(3, ~0U, 0)) _exit(126);
         // Clear supplementary groups while privileged, drop all three IDs,
         // then prohibit privilege gain through a later exec (including setuid
         // executables and file capabilities). Never execute after failure.

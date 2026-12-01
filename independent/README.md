@@ -22,3 +22,7 @@ The image builder `scripts/build-independent-development.sh` assembles an indepe
 ### Restricted development networking
 
 Run 46566873875 exposed a real DHCP compatibility defect: the restricted QEMU network supplies a subnet lease without router or DNS options. The client must accept a valid address-only lease and avoid creating a default route. Zero gateway/DNS values in the restricted image explicitly mean absent options; the separate unrestricted TCP qualification still requires both options and a real host exchange. The updated two-boot development test checks the connected kernel route and the absence of a default route. Qualification remains pending until the corrected workflow passes.
+
+### Service-launch descriptor isolation
+
+The direct-child launcher now closes every descriptor above stderr after explicit stdout redirection and before any privilege change or exec. Native lifecycle and restricted guest identity tests deliberately open descriptor 99 without close-on-exec and require that the exec'd child sees EBADF. The guest test uses an actual root-only file so the test covers inherited privileged access as well as ordinary descriptor leakage. Qualification remains pending for the new commit; this is not a general service sandbox.
