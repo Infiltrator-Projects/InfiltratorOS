@@ -10,7 +10,8 @@ work=$(realpath "$3")
 [[ ! -e "$work/disk.img" ]] || { echo "Refusing to overwrite existing trial" >&2; exit 1; }
 source=$(cd "$(dirname "$0")/.." && pwd)
 root="$work/root"
-mkdir -p "$root"/{dev,proc,sys,run,Programs,Temporary,Volumes,System/State,System/Commands/Init,System/Commands/Qualification,System/Resources}
+mkdir -p "$root"/{dev,proc,sys,run,tmp,Programs,Temporary,Volumes,System/State,System/Commands/Init,System/Commands/Qualification,System/Resources}
+chmod 1777 "$root/tmp"
 dpkg-deb -x "$deb" "$work/package"
 for kind in Fonts Icons; do
     cp -a "$work/package/System/Resources/$kind" "$root/System/Resources/"
@@ -35,6 +36,11 @@ cc -std=c11 -O2 -static -Wall -Wextra -Werror \
     -o "$root/System/Commands/Qualification/identity-test"
 cc -std=c11 -O2 -static -Wall -Wextra -Werror \
     "$source/independent/device.c" -o "$root/System/Commands/Qualification/device"
+cc -std=c11 -O2 -static -Wall -Wextra -Werror \
+    "$source/independent/service-manager.c" "$source/tests/independent-manager-test.c" \
+    -o "$root/System/Commands/Qualification/manager-test"
+"$root/System/Commands/Qualification/manager-test" > "$work/manager-host.log"
+grep -Fxq INDEPENDENT_ROOT_CONCURRENT_SERVICES_PASS "$work/manager-host.log"
 install -m 0755 "$(command -v busybox)" "$root/System/Commands/Qualification/busybox"
 (cd "$root" && find System/Resources/Fonts System/Resources/Icons -type f -print0 |
     LC_ALL=C sort -z | xargs -0 -r sha256sum > System/Resources/qualification.sha256)
@@ -89,6 +95,7 @@ boot() (
         ! grep -Fxq INDEPENDENT_ROOT_RESOURCES_PASS "$normalized" ||
         ! grep -Eq '^INDEPENDENT_ROOT_DEVICE nvme0n1p2 [0-9]+:[0-9]+$' "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_NETWORK_PASS "$normalized" ||
+        ! grep -Fxq INDEPENDENT_ROOT_CONCURRENT_SERVICES_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_PID1_RESTART_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_PID1_ORPHAN_PASS "$normalized" ||

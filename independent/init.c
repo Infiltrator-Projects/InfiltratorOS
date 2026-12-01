@@ -109,6 +109,8 @@ int main(void)
     verify_adopted_child();
     char *restricted[] = {"identity-test", NULL};
     run_service("/System/Commands/Qualification/identity-test", restricted);
+    char *concurrent[] = {"manager-test", NULL};
+    run_service("/System/Commands/Qualification/manager-test", concurrent);
     char *service[] = {"boot-state", NULL};
     run_service("/System/Commands/Qualification/boot-state", service);
     sync();
