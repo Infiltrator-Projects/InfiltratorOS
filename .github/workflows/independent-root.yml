@@ -36,6 +36,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential bc bison flex libelf-dev libssl-dev libncurses-dev cpio rsync kmod busybox-static qemu-system-x86 ovmf dosfstools mtools e2fsprogs gdisk curl
           mkdir -p "$RUNNER_TEMP/independent-root"
           bash -n tests/independent-root.sh
+      - name: Execute native service tests before the kernel build
+        run: |
+          set -eu
+          cc -std=c11 -O2 -Wall -Wextra -Werror independent/service-supervisor.c tests/independent-service-test.c -o "$RUNNER_TEMP/service-test"
+          "$RUNNER_TEMP/service-test" > "$RUNNER_TEMP/independent-root/service-early.log"
+          grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$RUNNER_TEMP/independent-root/service-early.log"
       - name: Build the exact released Kernel source with a dedicated trial configuration
         shell: bash
         working-directory: kernel-source

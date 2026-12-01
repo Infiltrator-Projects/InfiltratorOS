@@ -17,4 +17,10 @@ int service_wait(struct service_process *service, unsigned timeout_ms, int *stat
 // Request SIGTERM, then escalate to SIGKILL after the grace period. The raw
 // wait status distinguishes a cooperative shutdown from forced termination.
 int service_stop(struct service_process *service, unsigned grace_ms, int *status);
+// Execute a finite service with a bounded, explicitly opted-in retry budget.
+// Only normal nonzero exits other than launcher failures (126/127) qualify
+// for retry. Timeouts and signals fail, and a timed-out child is terminated.
+// Return 0 only for a successful exit, -1 for every other outcome.
+int service_run(const char *path, char *const arguments[], unsigned timeout_ms,
+                unsigned retries, unsigned *attempts);
 #endif

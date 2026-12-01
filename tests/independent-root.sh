@@ -18,7 +18,7 @@ for kind in Fonts Icons; do
 done
 # No Mint root, no Debian maintainer scripts, no distribution init.
 cc -std=c11 -O2 -static -Wall -Wextra -Werror \
-    "$source/independent/init.c" -o "$root/System/Commands/Init/init"
+    "$source/independent/init.c" "$source/independent/service-supervisor.c" -o "$root/System/Commands/Init/init"
 cc -std=c11 -O2 -static -Wall -Wextra -Werror \
     "$source/independent/boot-state.c" -o "$root/System/Commands/Qualification/boot-state"
 cc -std=c11 -O2 -static -Wall -Wextra -Werror \
@@ -84,6 +84,8 @@ boot() (
         ! grep -Fxq INDEPENDENT_ROOT_RESOURCES_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_NETWORK_PASS "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS "$normalized" ||
+        ! grep -Fxq INDEPENDENT_ROOT_PID1_RESTART_PASS "$normalized" ||
+        ! grep -Fxq INDEPENDENT_ROOT_PID1_ORPHAN_PASS "$normalized" ||
         ! grep -Fxq "$marker" "$normalized" ||
         ! grep -Fxq INDEPENDENT_ROOT_CLEAN_SHUTDOWN_PASS "$normalized"; then
         tail -n 100 "$normalized" >&2

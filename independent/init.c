@@ -14,6 +14,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <string.h>
+#include <time.h>
+#include "service-supervisor.h"
 
 static void halt_failure(const char *message)
 {
@@ -31,17 +33,39 @@ static void require_mount(const char *source, const char *target, const char *ty
 
 static void run_service(const char *program, char *const arguments[])
 {
-    pid_t child = fork();
-    if (child < 0) halt_failure("fork");
-    if (child == 0) {
-        execv(program, arguments);
-        _exit(127);
-    }
-    int status;
-    pid_t result;
-    do { result = waitpid(child, &status, 0); } while (result < 0 && errno == EINTR);
-    if (result != child || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+    unsigned attempts;
+    // Existing one-shot boot tasks are not safe to retry blindly: each has
+    // one execution budget, including persistent disk-state mutation.
+    if (service_run(program, arguments, 60000, 0, &attempts) || attempts != 1)
         halt_failure(program);
+}
+
+// Only call at a quiescent boundary, when no direct service handle is owned.
+// A deliberately orphaned grandchild must have been adopted by this PID 1,
+// exit with its independently specified status, and leave no zombies.
+static void verify_adopted_child(void)
+{
+    int status, seen = 0;
+    for (unsigned tick = 0; tick < 500; ++tick) {
+        pid_t pid = waitpid(-1, &status, WNOHANG);
+        if (pid > 0) {
+            if (seen || !WIFEXITED(status) || WEXITSTATUS(status) != 37)
+                halt_failure("unexpected adopted child exit");
+            seen = 1;
+            continue;
+        }
+        if (pid < 0) {
+            if (errno == EINTR) continue;
+            if (errno == ECHILD && seen) {
+                puts("INDEPENDENT_ROOT_PID1_ORPHAN_PASS");
+                return;
+            }
+            halt_failure("missing adopted child");
+        }
+        struct timespec delay = { .tv_nsec = 10000000L };
+        (void)nanosleep(&delay, NULL);
+    }
+    halt_failure("adopted child timeout");
 }
 
 int main(void)
@@ -72,6 +96,15 @@ int main(void)
     run_service("/System/Commands/Qualification/network", network);
     char *lifecycle[] = {"service-test", NULL};
     run_service("/System/Commands/Qualification/service-test", lifecycle);
+    char *restart[] = {"service-test", "restart-once", NULL};
+    unsigned attempts;
+    if (service_run("/System/Commands/Qualification/service-test", restart,
+                    5000, 1, &attempts) || attempts != 2)
+        halt_failure("bounded PID 1 restart");
+    puts("INDEPENDENT_ROOT_PID1_RESTART_PASS");
+    char *orphan[] = {"service-test", "orphan", NULL};
+    run_service("/System/Commands/Qualification/service-test", orphan);
+    verify_adopted_child();
     char *service[] = {"boot-state", NULL};
     run_service("/System/Commands/Qualification/boot-state", service);
     sync();

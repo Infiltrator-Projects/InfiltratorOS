@@ -11,6 +11,7 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <time.h>
 
 static void stop_handler(int signal_number)
 {
@@ -21,6 +22,26 @@ static void stop_handler(int signal_number)
 static int fixture(const char *mode)
 {
     if (!strcmp(mode, "crash")) return 23;
+    if (!strcmp(mode, "restart-once")) {
+        // /run is fresh tmpfs on each guest boot. First invocation fails
+        // after creating the marker; second succeeds only if it exists.
+        int fd = open("/run/infiltrator-qualification-restart",
+                      O_WRONLY | O_CREAT | O_EXCL, 0600);
+        if (fd >= 0) return close(fd) == 0 ? 23 : 125;
+        return errno == EEXIST ? 0 : 125;
+    }
+    if (!strcmp(mode, "orphan")) {
+        if (getppid() != 1) return 125;
+        pid_t child = fork();
+        if (child < 0) return 125;
+        if (child > 0) return 0;
+        for (unsigned tick = 0; tick < 400; ++tick) {
+            if (getppid() == 1) _exit(37);
+            struct timespec delay = { .tv_nsec = 10000000L };
+            (void)nanosleep(&delay, NULL);
+        }
+        _exit(125);
+    }
     struct sigaction action = {0};
     action.sa_handler = !strcmp(mode, "ignore") ? SIG_IGN : stop_handler;
     if (sigemptyset(&action.sa_mask) || sigaction(SIGTERM, &action, NULL)) return 1;
@@ -79,9 +100,20 @@ int main(int argc, char **argv)
         service_wait(&child, 5000, &status) != 1 ||
         !WIFEXITED(status) || WEXITSTATUS(status) != 127 || child.pid)
         goto fail;
+    unsigned attempts;
+    if (service_run("/proc/self/exe", crash, 5000, 2, &attempts) != -1 ||
+        attempts != 3 ||
+        service_run("/System/Commands/Qualification/nonexistent-test-service",
+                    missing, 5000, 2, &attempts) != -1 || attempts != 1)
+        goto fail;
+    char *hang[] = {"service-test", "ignore", NULL};
+    // An uncooperative fixture writes a readiness byte; the timeout must
+    // not trigger a second execution even with an explicit retry budget.
+    if (service_run("/proc/self/exe", hang, 100, 2, &attempts) != -1 ||
+        attempts != 1 || errno != ETIMEDOUT) goto fail;
     errno = 0;
     if (waitpid(-1, &status, WNOHANG) != -1 || errno != ECHILD) goto fail;
-    puts("INDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS");
+    puts("\nINDEPENDENT_ROOT_SERVICE_LIFECYCLE_PASS");
     return 0;
 fail:
     if (child.pid > 0) {

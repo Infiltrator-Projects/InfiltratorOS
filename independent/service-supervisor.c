@@ -69,3 +69,30 @@ int service_stop(struct service_process *service, unsigned grace_ms, int *status
     if (kill(service->pid, SIGKILL) && errno != ESRCH) return -1;
     return service_wait(service, 5000, status);
 }
+
+int service_run(const char *path, char *const arguments[], unsigned timeout_ms,
+                unsigned retries, unsigned *attempts)
+{
+    if (!attempts || !timeout_ms || retries > 16) {
+        errno = EINVAL; return -1;
+    }
+    *attempts = 0;
+    for (;;) {
+        struct service_process child = {0};
+        int status;
+        if (service_start(&child, path, arguments, -1)) return -1;
+        ++*attempts;
+        int result = service_wait(&child, timeout_ms, &status);
+        if (result != 1) {
+            int saved = result == 0 ? ETIMEDOUT : errno;
+            if (child.pid > 0) (void)service_stop(&child, 1000, &status);
+            errno = saved;
+            return -1;
+        }
+        if (WIFEXITED(status) && WEXITSTATUS(status) == 0) return 0;
+        if (!WIFEXITED(status) || WEXITSTATUS(status) >= 126 ||
+            *attempts > retries) {
+            errno = EIO; return -1;
+        }
+    }
+}
