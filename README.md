@@ -10,7 +10,7 @@ The active source version is defined by [VERSION](VERSION). For published binari
 
 ## Bottom-up development checkpoint
 
-The current package is the Linux-hosted integration baseline. See the [independent OS roadmap](docs/INDEPENDENT_OS_ROADMAP.md) for the ordered transition to a standalone bootable system and the evidence required at each step.
+This repository currently implements only the Linux-hosted upgrader. Standalone operating system experiments are outside the current implementation scope. The current package is the Linux-hosted integration baseline. See the [independent OS roadmap](docs/INDEPENDENT_OS_ROADMAP.md) for the ordered transition to a standalone bootable system and the evidence required at each step.
 
 
 ## What is installed

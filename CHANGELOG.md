@@ -1,3 +1,9 @@
+## 1.0.154 — Restore upgrader-only scope
+
+- Remove the independent disk-root experiment, its development image builder, dedicated tests and QEMU qualification workflow.
+- Retain the existing Linux Mint/Debian upgrader implementation, component inventory, release pipeline and separate BOOT/kernel project ownership unchanged.
+- Clarify the current repository scope; preserve the long-term roadmap without the deleted trial reference.
+
 ## 1.0.153 — Reconcile renamed filesystem release identities
 
 - Use canonical repository paths for XFS5, Swap1, FOS, System V Release 4 and MINIX3. The strict latest-release redirect and asset checks cannot resolve old repository paths reliably.
