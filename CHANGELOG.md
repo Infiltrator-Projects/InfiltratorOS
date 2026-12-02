@@ -1,3 +1,10 @@
+## 1.0.155 — Repair renamed filesystem catalogue enumeration
+
+- Preserve the stable local job, package and native RUN identities for the renamed XFS5, Swap1, FOS and System V Release 4 repositories while retaining their canonical GitHub release paths.
+- Retain strict provider identity validation, add precise catalogue-entry failure diagnostics and negative regression cases.
+- Execute all three catalogue enumeration commands using the actual embedded workers during package assembly so a broken inventory cannot be published. No network or component installation is involved in this check.
+- No changes to the component selection, scheduler, BOOT deployment or host kernel policy.
+
 ## 1.0.154 — Restore upgrader-only scope
 
 - Remove the independent disk-root experiment, its development image builder, dedicated tests and QEMU qualification workflow.

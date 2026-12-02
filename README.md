@@ -61,7 +61,7 @@ sh scripts/install-local-deb.sh "dist/infiltratoros_$(cat VERSION)_amd64.deb"
 
 The helper stages a readable package without changing APT sandbox security or hiding real package-manager warnings. Fault-injection tests print a concise pass result; their full diagnostics are printed on failure or when `INFILTRATOROS_TEST_VERBOSE=1` is set.
 
-Publication builds the Debian package once and publishes the resulting assets automatically. The regression tests remain available for explicit execution; they are not release prerequisites. Actual installation testing is performed on the target machines.
+Publication builds the Debian package once, verifies that the embedded native workers can enumerate their sealed catalogues without touching the host or network, and publishes the resulting assets automatically. The regression tests remain available for explicit execution; they are not release prerequisites. Actual installation testing is performed on the target machines.
 
 ## Product direction and limits
 

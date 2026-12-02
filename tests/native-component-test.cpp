@@ -247,6 +247,7 @@ int main(int argc, char **argv) {
             const auto it = std::find_if(additional.begin(), additional.end(),
                 [&](const Entry &entry) { return entry.id == expected.id; });
             check(it != additional.end() && it->repo == expected.repo &&
+                  it->slug() == std::string("filesystem-") + expected.id &&
                   it->package == expected.package && it->resource == expected.resource,
                   "renamed repository matches its published provider identity");
             const std::string base = std::string("/Infiltrator-Projects/") + expected.repo;
@@ -259,6 +260,28 @@ int main(int argc, char **argv) {
                   native_asset(*it, expected.tag, page).url == "https://github.com" + path,
                   "canonical repository redirect and exact published native RUN name");
             check(infiltrator_native::queue_candidate(it->slug()), "renamed provider remains scheduled");
+        }
+        {
+            TempDir fixture(fs::temp_directory_path(), "native-catalogue-");
+            const auto file = fixture.path / "catalogue.json";
+            const std::string valid = R"([{"id":"xfs","name":"XFS","repository":"Filesystem-XFS5","package":"infiltrator-filesystem-xfs","resource":"/System/Filesystems/XFS.so"}])";
+            save(file, valid);
+            check(catalogue(file, 1).front().slug() == "filesystem-xfs", "renamed provider canonical slug");
+            auto invalid = valid;
+            invalid.replace(invalid.find("infiltrator-filesystem-xfs"), std::string("infiltrator-filesystem-xfs").size(),
+                            "infiltrator-filesystem-xfs5");
+            save(file, invalid);
+            rejects([&]() { (void)catalogue(file); }, "renamed provider wrong package identity");
+            invalid = valid;
+            invalid.replace(invalid.find("Filesystem-XFS5"), std::string("Filesystem-XFS5").size(),
+                            "Filesystem-Unknown");
+            save(file, invalid);
+            rejects([&]() { (void)catalogue(file); }, "unrelated repository alias");
+            invalid = valid;
+            invalid.replace(invalid.find("\"id\":\"xfs\""), std::string("\"id\":\"xfs\"").size(),
+                            "\"id\":\"other\"");
+            save(file, invalid);
+            rejects([&]() { (void)catalogue(file); }, "wrong provider id");
         }
         check(std::none_of(additional.begin(), additional.end(), [](const Entry &entry) {
             return entry.id == "minix";

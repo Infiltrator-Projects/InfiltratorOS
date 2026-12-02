@@ -40,6 +40,20 @@ if [ "${1:-}" = "--verify-installer-bundle" ]; then
         echo 'Invalid embedded InfiltratorOS native installer bundle.' >&2
         exit 1
     fi
+    # Exercise the exact packaged workers with their sealed catalogues.
+    # Enumeration only: no network, package transactions, BOOT or host writes.
+    "$inspect/install-temporal-resources" --catalogue > "$inspect/temporal.list"
+    "$inspect/install-filesystem-resources" --catalogue > "$inspect/established.list"
+    "$inspect/install-filesystem-resources" --catalogue-all > "$inspect/filesystems.list"
+    for list in temporal established filesystems; do
+        test -s "$inspect/$list.list"
+        sort "$inspect/$list.list" | uniq -d > "$inspect/$list.duplicates"
+        test ! -s "$inspect/$list.duplicates"
+    done
+    while IFS= read -r slug; do
+        grep -Fxq -- "$slug" "$inspect/filesystems.list"
+    done < "$inspect/established.list"
+    echo 'Embedded native worker catalogue enumeration passed.'
     exit 0
 fi
 

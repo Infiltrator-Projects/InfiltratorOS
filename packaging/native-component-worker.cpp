@@ -312,7 +312,17 @@ struct Document {
 
 struct Entry {
     std::string id, name, repo, package, resource, kind;
-    std::string slug() const { return lowercase(repo); }
+    // Repository identity is for release discovery. The local provider slug
+    // is stable across repository renames and determines RUN/package names,
+    // job selection, locks and status filenames. Preserve exact known aliases.
+    std::string slug() const {
+        const auto repository = lowercase(repo);
+        if (repository == "filesystem-xfs5") return "filesystem-xfs";
+        if (repository == "filesystem-swap1") return "filesystem-swap";
+        if (repository == "filesystem-fos") return "filesystem-fosfat";
+        if (repository == "filesystem-sysv-r4") return "filesystem-sysv";
+        return repository;
+    }
 };
 
 struct Asset {
@@ -426,9 +436,11 @@ std::vector<Entry> catalogue(const fs::path &path, size_t expected = 0) {
             e.kind = json_object_get_string(kind);
         if (!std::regex_match(e.repo, std::regex("[A-Za-z][A-Za-z0-9-]+")) ||
             !std::regex_match(e.slug(), std::regex("(?:calendar|clock|filesystem)-[a-z0-9-]+")) ||
+            e.id != e.slug().substr(e.slug().find('-') + 1) ||
             !ids.insert(e.slug()).second || e.package != "infiltrator-" + e.slug() ||
             e.resource.empty() || e.resource[0] != '/')
-            throw std::runtime_error("Untrusted native provider catalogue");
+            throw std::runtime_error("Untrusted native provider catalogue entry " + std::to_string(i + 1) +
+                                     " in " + path.string() + ": " + e.repo);
         result.push_back(std::move(e));
     }
     return result;
