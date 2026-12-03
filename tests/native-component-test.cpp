@@ -439,14 +439,14 @@ int main(int argc, char **argv) {
                 fs::create_directory(folder);
                 jobs.push_back({app, {}, run, folder, {}, true});
             }
-            // Inject only the network lookup. Each actual scheduler admission
-            // must precede its own lookup, which then runs the local RUN.
+            // Inject only the network lookup. Discovery must run before
+            // compiler admission, while other independent jobs may build.
             build_packages(jobs, logs, failures, [&](const Entry &entry) {
                 const auto status = read_file(logs / (entry.slug() + "-install.status"));
                 check(status.find("stage=Resolving independent installer\n") != std::string::npos,
-                      "lookup runs inside the admitted job");
-                check(read_file(logs / "smart-build-timings.log").find("started " + entry.slug() + ";") != std::string::npos,
-                      "scheduler reserves resources before lookup");
+                      "lookup runs in the independent discovery lane");
+                check(read_file(logs / "smart-build-timings.log").find("started " + entry.slug() + ";") == std::string::npos,
+                      "scheduler does not reserve compiler resources before lookup");
                 return asset;
             });
             check(failures.empty(), "all five application native build paths execute successfully");
@@ -457,7 +457,10 @@ int main(int argc, char **argv) {
             bool installation_called = false;
             build_packages(current_jobs, logs, failures, [](const Entry &) {
                 return Asset{"1.2.3", "", "", 0, true};
-            }, [&](Job &) { installation_called = true; });
+            }, [&](Job &) { installation_called = true; }, {}, [] {
+                throw std::runtime_error("Current component must not sample compilation resources");
+                return infiltrator_native::BuildResources{};
+            });
             check(failures.empty() && !installation_called &&
                   read_file(logs / "calculator-install.status").find("state=complete\n") != std::string::npos &&
                   read_file(logs / "smart-build-timings.log").find("skipped calculator") != std::string::npos,

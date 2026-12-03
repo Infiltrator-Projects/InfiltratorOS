@@ -1050,19 +1050,14 @@ static void build(Job &job, const fs::path &logs, const std::vector<int> &cpus) 
 static bool can_build(const Entry &e);
 void prepare_build_dependencies(const Entry &entry, Status &status);
 
-// Each resource reservation covers the whole independent job, starting with
-// release discovery. Only a missing prerequisite may need exclusive host
+// Compiler reservations cover downloads, prerequisites and actual builds.
+// Release discovery runs independently, including when resources are scarce.
+// Only a missing prerequisite may need exclusive host
 // package access; already prepared builds can run together. Prevent APT from
 // changing headers or libraries underneath any active compilation.
 static void admitted_build(Job &job, const fs::path &statuses,
                            const std::vector<int> &cpus, std::shared_mutex &host,
-                           std::mutex &host_admission,
-                           const std::function<Asset(const Entry &)> &resolve) {
-    if (job.resolve_remote) {
-        Status status(statuses, job.entry.slug());
-        status.write("running", 2, "Resolving independent installer", job.entry.repo);
-        job.asset = resolve(job.entry);
-    }
+                           std::mutex &host_admission) {
     if (job.asset.current) return;
     if (!job.asset.url.empty()) {
         Status(statuses, job.entry.slug()).write("running", 20, "Downloading native RUN", "SHA-256 release verification");
@@ -1098,7 +1093,8 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
                            std::map<std::string, std::string> &failures,
                            const std::function<Asset(const Entry &)> &resolve = release,
                            const std::function<void(Job &)> &install = {},
-                           const std::function<bool(const Job &)> &component_only = {}) {
+                           const std::function<bool(const Job &)> &component_only = {},
+                           const std::function<infiltrator_native::BuildResources()> &sample = {}) {
     using namespace infiltrator_native;
     std::ofstream timings(statuses / "smart-build-timings.log");
     if (!timings) throw std::runtime_error("Cannot open native build timing log");
@@ -1116,8 +1112,16 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
     std::shared_mutex host;
     std::mutex host_admission;
     std::vector<Active> active;
-    // One serial installation lane. Indices refer to admitted jobs, which
-    // never move when the scheduler reorders the unadmitted tail.
+    // A bounded independent discovery lane never consumes compilation slots.
+    // Keep job indices stable across discovery, compilation and installation.
+    struct Discovery {
+        std::size_t job;
+        std::future<Asset> result;
+    };
+    std::vector<Discovery> discovering;
+    std::vector<std::size_t> pending;
+    constexpr std::size_t discovery_limit = 4;
+    // One serial installation lane.
     struct Installation {
         std::size_t job;
         std::future<void> result;
@@ -1129,8 +1133,50 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
     std::optional<std::chrono::steady_clock::time_point> blocked;
     std::uint64_t disk_budget = 0, memory_budget = 0;
     bool have_disk_budget = false;
-    while (next < jobs.size() || !active.empty() || installing ||
-           next_install < ready.size()) {
+    while (next < jobs.size() || !discovering.empty() || !pending.empty() ||
+           !active.empty() || installing || next_install < ready.size()) {
+        auto resolved = [&](std::size_t job) {
+            const auto slug = jobs[job].entry.slug();
+            if (jobs[job].asset.current) {
+                Status(statuses, slug).write("complete", 100, "Already current",
+                    "Installed release " + jobs[job].asset.version + "; no action required");
+                timings << elapsed() << "ms skipped " << slug << std::endl;
+            } else {
+                Status(statuses, slug).write("queued", 10, "Waiting for build resources",
+                    "Release resolved; native build required");
+                pending.push_back(job);
+            }
+        };
+        for (auto it = discovering.begin(); it != discovering.end();) {
+            if (it->result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
+                ++it;
+                continue;
+            }
+            const auto job = it->job;
+            const auto slug = jobs[job].entry.slug();
+            try {
+                jobs[job].asset = it->result.get();
+                resolved(job);
+            } catch (const std::exception &error) {
+                failures[slug] = error.what();
+                Status(statuses, slug).write("failed", 100, "Release discovery failed", error.what());
+                timings << elapsed() << "ms discovery failed " << slug << ": " << error.what() << std::endl;
+            }
+            it = discovering.erase(it);
+        }
+        while (next < jobs.size() && discovering.size() < discovery_limit) {
+            const auto job = next++;
+            const auto &entry = jobs[job].entry;
+            if (!jobs[job].resolve_remote) {
+                resolved(job);
+                continue;
+            }
+            Status(statuses, entry.slug()).write("running", 2, "Resolving independent installer", entry.repo);
+            timings << elapsed() << "ms resolving " << entry.slug() << std::endl;
+            discovering.push_back({job, std::async(std::launch::async, [&, job] {
+                return resolve(jobs[job].entry);
+            })});
+        }
         for (auto it = active.begin(); it != active.end();) {
             if (it->result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) {
                 ++it;
@@ -1200,9 +1246,9 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
             });
             installing.emplace(Installation{job, std::move(result)});
         }
-        if (next < jobs.size()) {
-            auto resources = build_resources(allowed_build_cpus());
-            sample_build_activity(resources, statuses);
+        if (!pending.empty()) {
+            auto resources = sample ? sample() : build_resources(allowed_build_cpus());
+            if (!sample) sample_build_activity(resources, statuses);
             if (!have_disk_budget || active.empty()) {
                 disk_budget = resources.disk_mib;
                 memory_budget = resources.memory_mib;
@@ -1213,21 +1259,21 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
             std::vector<BuildReservation> reservations;
             for (const auto &job : active) reservations.push_back(job.resources);
             std::optional<BuildReservation> reservation;
-            std::size_t candidate = next;
+            std::size_t candidate = 0;
             // A temporarily blocked large job must not strand capacity for
-            // another independent build. Only pending entries are reordered.
-            for (; candidate < jobs.size(); ++candidate) {
-                const auto &entry = jobs[candidate].entry;
+            // another independent build. Only pending indices are reordered.
+            for (; candidate < pending.size(); ++candidate) {
+                const auto &entry = jobs[pending[candidate]].entry;
                 const auto kind = entry.kind == "application" ? BuildKind::files :
                     entry.id == "exfat" ? BuildKind::exfat : BuildKind::module;
-                reservation = reserve_build(resources, reservations, kind, jobs.size() - next);
+                reservation = reserve_build(resources, reservations, kind, pending.size());
                 if (reservation) break;
             }
             if (reservation) {
-                if (candidate != next) std::swap(jobs[next], jobs[candidate]);
-                const auto &entry = jobs[next].entry;
+                const auto job = pending[candidate];
+                pending.erase(pending.begin() + candidate);
+                const auto &entry = jobs[job].entry;
                 blocked.reset();
-                const auto job = next++;
                 const auto count = std::to_string(active.size() + 1);
                 const auto slots = std::max<std::size_t>(1, reservation->cpus.size());
                 Status(statuses, entry.slug()).write("running", 2, "Starting independent native job",
@@ -1238,30 +1284,38 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
                         << "; memory_budget_mib=" << resources.memory_mib
                          << "; disk_budget_mib=" << resources.disk_mib << std::endl;
                 auto result = std::async(std::launch::async, [&, job, cpus = reservation->cpus] {
-                    admitted_build(jobs[job], statuses, cpus, host, host_admission, resolve);
+                    admitted_build(jobs[job], statuses, cpus, host, host_admission);
                 });
                 active.push_back({job, std::move(*reservation), std::move(result)});
                 continue;
             }
         }
-        if (active.empty() && !installing && next_install == ready.size() && next < jobs.size()) {
+        if (active.empty() && !installing && next_install == ready.size() && !pending.empty()) {
             const auto now = std::chrono::steady_clock::now();
-            if (!blocked) blocked = now;
-            Status(statuses, jobs[next].entry.slug()).write("queued", 10,
-                "Waiting for build resources", "CPU, memory or temporary storage unavailable");
-            if (now - *blocked >= std::chrono::seconds(60)) {
-                const auto slug = jobs[next++].entry.slug();
-                failures[slug] = "Insufficient build resources after bounded wait";
-                Status(statuses, slug).write("failed", 100, "Native build not admitted", failures[slug]);
+            if (!blocked) {
+                blocked = now;
+                timings << elapsed() << "ms build admission blocked; release discovery continues" << std::endl;
+            }
+            // Finish independent discovery before failing the genuinely
+            // build-required backlog. Do not charge a minute per component.
+            if (next == jobs.size() && discovering.empty() &&
+                now - *blocked >= std::chrono::seconds(60)) {
+                for (const auto job : pending) {
+                    const auto slug = jobs[job].entry.slug();
+                    failures[slug] = "Insufficient build resources after bounded wait; release requires native build";
+                    Status(statuses, slug).write("failed", 100, "Native build not admitted", failures[slug]);
+                    timings << elapsed() << "ms admission failed " << slug << std::endl;
+                }
+                pending.clear();
                 blocked.reset();
                 continue;
             }
-            std::this_thread::sleep_for(std::chrono::seconds(1));
         } else {
             blocked.reset();
-            if (!active.empty() || installing || next_install < ready.size())
-                std::this_thread::sleep_for(std::chrono::milliseconds(50));
         }
+        if (!discovering.empty() || !active.empty() || installing ||
+            !pending.empty() || next_install < ready.size())
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
 }
 
@@ -1386,8 +1440,8 @@ static int run_selected_builds(const std::vector<Entry> &chosen, const fs::path 
         for (const auto &e : chosen) {
             Status status(statuses, e.slug());
             try {
-                // Queue local identities only. Network discovery and build
-                // prerequisites belong to the admitted job, not a global barrier.
+                // Queue local identities only. Independent release discovery
+                // precedes compiler admission without a global barrier.
                 Job job{e, {}, scratch.path / (e.slug() + ".run"), scratch.path / e.slug(), {}, true};
                 status.write("queued", 0, "Native job queued", "Awaiting resource admission");
                 fs::create_directory(job.folder);

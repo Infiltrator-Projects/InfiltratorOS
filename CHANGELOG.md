@@ -1,3 +1,10 @@
+## 1.0.156 — Decouple release discovery from compiler admission
+
+- Resolve installed and published versions in a bounded independent discovery lane, even while host I/O pressure prevents compilation. Already-current packages require no CPU, RAM or storage reservation for a compiler.
+- Keep the independent native build and serial package installation pipeline, including existing resource safeguards and BOOT ownership.
+- Report blocked admission and fail the build-required backlog after one bounded resource wait, rather than waiting a minute for each component.
+- Update scheduler regression assertions and verify the current-version shortcut never samples compiler resources. Existing package version identity policy is unchanged.
+
 ## 1.0.155 — Repair renamed filesystem catalogue enumeration
 
 - Preserve the stable local job, package and native RUN identities for the renamed XFS5, Swap1, FOS and System V Release 4 repositories while retaining their canonical GitHub release paths.
