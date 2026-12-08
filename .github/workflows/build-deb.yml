@@ -45,29 +45,7 @@ jobs:
           set -euo pipefail
           version=$(tr -d '\r\n' < VERSION)
           dpkg-deb --fsys-tarfile "dist/infiltratoros_${version}_amd64.deb" | tar -tvf - > "$RUNNER_TEMP/package-layout"
-          grep -E '^drwxrwxrwt[[:space:]]+root/root[[:space:]].*[[:space:]]\./Temporary/        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git fetch origin main --tags
-          test "$(git rev-parse origin/main)" = "$GITHUB_SHA" || exit 0
-          version=$(tr -d '\r\n' < VERSION)
-          tag="v$version"
-          existing=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
-          if [[ -n $existing && $existing != "$GITHUB_SHA" ]]; then
-            echo "$tag belongs to a previous commit; retaining it."
-            exit 0
-          fi
-          if gh release view "$tag" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/release-state" 2>/dev/null; then
-            if [[ "$(cat "$RUNNER_TEMP/release-state")" == true ]]; then
-              gh release upload "$tag" "dist/infiltratoros_${version}_amd64.deb" dist/SHA256SUMS.txt --clobber
-              gh release edit "$tag" --draft=false --latest
-            fi
-          else
-            gh release create "$tag" "dist/infiltratoros_${version}_amd64.deb" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "InfiltratorOS $version" --generate-notes
-          fi
- "$RUNNER_TEMP/package-layout"
+          grep -E '^drwxrwxrwt[[:space:]]+root/root[[:space:]].*[[:space:]]\./Temporary/$' "$RUNNER_TEMP/package-layout"
       - name: Publish build
         shell: bash
         env:
