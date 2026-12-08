@@ -70,6 +70,7 @@ mkdir -p \
     "$PKGROOT/Users" \
     "$PKGROOT/Volumes" \
     "$PKGROOT/Temporary"
+chmod 1777 "$PKGROOT/Temporary"
 stage='verifying artwork and fonts'
 test -f "$FONT_MANIFEST"
 (cd "$ROOT/assets/fonts" && sha256sum -c SHA256SUMS)

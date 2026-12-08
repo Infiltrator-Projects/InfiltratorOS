@@ -1,3 +1,9 @@
+## 1.0.157 — Restore shared native temporary storage permissions
+
+- Ship `/Temporary` as root:root mode `1777` and correct legacy `0755` permissions on install and upgrade.
+- Preserve existing protected installation files and reject symbolic links, foreign ownership and writable privileged staging directories.
+- No recursive permission changes, additional test harnesses or filesystem provider changes.
+
 ## 1.0.156 — Decouple release discovery from compiler admission
 
 - Resolve installed and published versions in a bounded independent discovery lane, even while host I/O pressure prevents compilation. Already-current packages require no CPU, RAM or storage reservation for a compiler.

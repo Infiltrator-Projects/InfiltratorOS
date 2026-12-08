@@ -1,10 +1,37 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Use the existing installation directory without ownership or mode changes.
+# The shared temporary root is sticky and writable by all users. Keep the
+# privileged installation directory installer-owned and non-writable by
+# other users; never follow symlinks or take over an untrusted directory.
 prepare_status_root() (
     root=$1
-    if [ -L "${root%/*}" ] || [ -L "$root" ] || ! mkdir -p -- "$root"; then
-        echo "InfiltratorOS: cannot use installation directory: $root" >&2
+    parent=${root%/*}
+    owner="$(id -u):$(id -g)"
+    fail() {
+        echo "InfiltratorOS: unsafe or inaccessible temporary directory: $1" >&2
         return 1
+    }
+    if [ -L "$parent" ]; then
+        fail "$parent"; return 1
+    fi
+    if [ ! -d "$parent" ]; then
+        mkdir -m 0755 -- "$parent" || return 1
+    fi
+    if [ -L "$parent" ] || [ "$(stat -c '%u:%g' -- "$parent")" != "$owner" ]; then
+        fail "$parent"; return 1
+    fi
+    chmod 1777 -- "$parent" || return 1
+    if [ -L "$root" ]; then
+        fail "$root"; return 1
+    fi
+    if [ ! -d "$root" ]; then
+        mkdir -m 0755 -- "$root" || return 1
+    fi
+    if [ -L "$root" ] || [ "$(stat -c '%u' -- "$root")" != "$(id -u)" ]; then
+        fail "$root"; return 1
+    fi
+    mode=$(stat -c '%a' -- "$root") || return 1
+    if [ "$((0$mode & 022))" -ne 0 ]; then
+        fail "$root"; return 1
     fi
 )
 
