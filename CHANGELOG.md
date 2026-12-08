@@ -1,3 +1,8 @@
+## 1.0.159 — Allow users to clear completed installation logs
+
+- Keep completed diagnostic archives in `/Temporary/InfiltratorOS/Logs`, with shared deletion permissions; migrate the previous archive without discarding it.
+- Preserve protected active installation state and coordination locks. Publish archives atomically from the protected workspace without trusting user-writable files.
+
 ## 1.0.158 — Dispose of completed installation workspaces safely
 
 - Keep temporary files in the individual installation workspace and archive only logs and status records before deleting completed work.

@@ -53,9 +53,33 @@ recover_abandoned_supervisor() (
     chmod 0644 "$temporary" && mv -fT -- "$temporary" "$summary"
 )
 
+
+# The protected parent prevents replacement of Logs itself. Users may
+# unlink any completed log inside it. Never consume files from this
+# untrusted directory as installer input or open them for root writes.
+prepare_disposable_logs() (
+    root=$1
+    logs="$root/Logs"
+    if [ ! -e "$logs" ] && [ ! -L "$logs" ]; then
+        mkdir -m 0755 -- "$logs" || return 1
+    fi
+    if [ -L "$logs" ] || [ ! -d "$logs" ] ||
+       [ "$(stat -c '%u' -- "$logs")" != "$(id -u)" ]; then
+        echo "InfiltratorOS: unsafe log directory: $logs" >&2
+        return 1
+    fi
+    chmod 0777 -- "$logs" || return 1
+    # Migrate the previous archive under the existing provision lock.
+    # A rename replaces a directory entry rather than following a symlink.
+    previous="$root/last-provision-logs.tar.gz"
+    if [ -f "$previous" ] && [ ! -L "$previous" ]; then
+        mv -fT -- "$previous" "$logs/last-provision-logs.tar.gz" || return 1
+    fi
+)
+
 # Called only after the dispatcher has reaped all workers and reported success.
 # Archive regular diagnostic files, not source trees, installers or rollback DEBs.
-# Keep the last successful archive name for existing readers.
+# Publish the completed archive into disposable, user-clearable storage.
 archive_completed_run() (
     root=$1
     stage=$2
@@ -73,5 +97,6 @@ archive_completed_run() (
         tar --null --no-recursion -czf "$archive" -T .archive-files
     ) || return 1
     chmod 0600 "$archive" || return 1
-    mv -fT -- "$archive" "$root/last-provision-logs.tar.gz" || return 1
+    prepare_disposable_logs "$root" || return 1
+    mv -fT -- "$archive" "$root/Logs/last-provision-logs.tar.gz" || return 1
 )

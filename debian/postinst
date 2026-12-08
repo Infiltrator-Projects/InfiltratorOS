@@ -88,6 +88,7 @@ if ! flock -n 9; then
     exit 0
 fi
 recover_abandoned_supervisor "$STATUS_ROOT"
+prepare_disposable_logs "$STATUS_ROOT" || echo "InfiltratorOS: disposable log directory unavailable; existing diagnostics retained." >&2
 
 # Assign a fresh run identity before any fallible setup; stale success from a
 # previous installation must never outlive a failed new bootstrap.
