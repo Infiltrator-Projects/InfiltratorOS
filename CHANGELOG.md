@@ -1,3 +1,9 @@
+## 1.0.158 — Dispose of completed installation workspaces safely
+
+- Keep temporary files in the individual installation workspace and archive only logs and status records before deleting completed work.
+- Preserve diagnostic data if archiving fails; retain failed or unresolved recovery workspaces and stable coordination locks.
+- No new test harnesses or provider changes.
+
 ## 1.0.157 — Restore shared native temporary storage permissions
 
 - Ship `/Temporary` as root:root mode `1777` and correct legacy `0755` permissions on install and upgrade.

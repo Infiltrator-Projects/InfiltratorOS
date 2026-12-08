@@ -88,8 +88,6 @@ if ! flock -n 9; then
     exit 0
 fi
 recover_abandoned_supervisor "$STATUS_ROOT"
-TMPDIR="$STATUS_ROOT"
-export TMPDIR
 
 # Assign a fresh run identity before any fallible setup; stale success from a
 # previous installation must never outlive a failed new bootstrap.
@@ -120,6 +118,11 @@ else
     # A configuration failure does not roll back unpacked package files.
     rm -rf -- "$stage/font-rollback" "$stage/bootstrap-fonts"
 fi
+TMPDIR="$stage"
+TMP="$stage"
+TEMP="$stage"
+export TMPDIR TMP TEMP
+
 publish_summary() {
     summary_state=$1
     summary_tmp="$STATUS_ROOT/.last-provision.$$.tmp"
@@ -217,21 +220,17 @@ mkdir -p "$stage/status"
     prune_failed_runs || :
     case "$outcome" in
             complete)
-                # Keep diagnostic logs, including build timings, after success.
-                # Do not keep temporary source trees or executed native RUNs.
-                archive_tmp="$STATUS_ROOT/.last-provision-logs.$$.tar.gz"
-                if (umask 077
-                    cd "$stage"
-                    tar -czf "$archive_tmp" status selected.list phase \
-                        dispatcher.log
-                ); then
-                    chmod 0600 "$archive_tmp"
-                    mv -f -- "$archive_tmp" "$STATUS_ROOT/last-provision-logs.tar.gz"
+                # Archive diagnostics before removing the completed runtime.
+                # Never discard logs when archive creation or publication fails.
+                if archive_completed_run "$STATUS_ROOT" "$stage"; then
+                    publish_summary complete
+                    if ! rm -rf -- "$stage"; then
+                        printf '%s\n' 'Completed installation; temporary cleanup failed.' >&2
+                    fi
                 else
-                    rm -f -- "$archive_tmp"
+                    printf '%s\n' 'Completed installation; log archive failed, runtime retained.' > "$stage/cleanup.log"
+                    publish_summary complete
                 fi
-                publish_summary complete
-                rm -rf -- "$stage"
                 exit 0
                 ;;
             *)

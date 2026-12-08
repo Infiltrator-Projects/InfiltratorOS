@@ -52,3 +52,26 @@ recover_abandoned_supervisor() (
     printf 'state=failed\nstage=%s\n' "$previous" > "$temporary" || return 1
     chmod 0644 "$temporary" && mv -fT -- "$temporary" "$summary"
 )
+
+# Called only after the dispatcher has reaped all workers and reported success.
+# Archive regular diagnostic files, not source trees, installers or rollback DEBs.
+# Keep the last successful archive name for existing readers.
+archive_completed_run() (
+    root=$1
+    stage=$2
+    [ "${stage%/*}" = "$root" ] && [ -d "$stage" ] && [ ! -L "$stage" ] || return 1
+    case "${stage##*/}" in native-worker.*) ;; *) return 1 ;; esac
+    [ -f "$stage/SUPERVISOR_REAPED" ] || return 1
+    archive=$(mktemp "$root/.provision-logs.XXXXXXXX") || return 1
+    trap 'rm -f -- "$archive"' EXIT
+    (
+        cd "$stage" || exit 1
+        # Only the known top-level diagnostics and immediate status records.
+        printf '%s\0' dispatcher.log selected.list phase > .archive-files || exit 1
+        find status -maxdepth 1 -type f \( -name '*.log' -o -name '*.status' \) \
+            -print0 >> .archive-files || exit 1
+        tar --null --no-recursion -czf "$archive" -T .archive-files
+    ) || return 1
+    chmod 0600 "$archive" || return 1
+    mv -fT -- "$archive" "$root/last-provision-logs.tar.gz" || return 1
+)
