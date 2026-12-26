@@ -4,11 +4,16 @@
 # virtio disk from the verified Mint Cinnamon live filesystem.
 set -euo pipefail
 [[ $EUID == 0 && $(hostname) == ios-vm && -d /sys/firmware/efi ]]
+trap 'echo "Failed at image validation line $LINENO" >&2' ERR
+lsblk -o NAME,SERIAL,SIZE,FSTYPE,MOUNTPOINT
 dev=$(readlink -e /dev/disk/by-id/virtio-ios-mint-target)
 iso=$(readlink -e /dev/disk/by-id/virtio-ios-mint-source)
-[[ $dev =~ ^/dev/vd[b-z]$ && -b $dev && -b $iso && $iso != "$dev" ]]
+[[ $dev =~ ^/dev/vd[a-z]$ && -b $dev && -b $iso && $iso != "$dev" ]]
 [[ $(blockdev --getsize64 "$dev") = 55834574848 && -z $(lsblk -nr -o FSTYPE "$dev" | tr -d '[:space:]') ]]
 [[ "$(findmnt -no SOURCE /)" != "$dev"* ]]
+[[ $(lsblk -dn -o SERIAL "$dev") == ios-mint-target && "$(lsblk -nr -o TYPE "$dev")" == disk ]]
+[[ $(blockdev --getro "$dev") == 0 && $(blockdev --getro "$iso") == 1 ]]
+test -z "$(wipefs --noheadings -o TYPE "$dev")"
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 trap 'echo "Failed at Mint bootstrap line $LINENO" >&2' ERR
 apt-get -o Acquire::Retries=3 -qq update
@@ -36,7 +41,7 @@ rm -f "$m/etc/resolv.conf"
 cp -L /run/systemd/resolve/resolv.conf "$m/etc/resolv.conf"
 # Use the distribution's Ubuntu base for the guest kernel and SSH.
 mkdir -p "$m/etc/apt/sources.list.d" "$m/etc/apt/original-sources"
-find "$m/etc/apt/sources.list.d" -type f -maxdepth 1 -exec mv -t "$m/etc/apt/original-sources" {} +
+find "$m/etc/apt/sources.list.d" -maxdepth 1 -type f -exec mv -t "$m/etc/apt/original-sources" {} +
 : > "$m/etc/apt/sources.list"
 cp /etc/apt/sources.list.d/ubuntu.sources "$m/etc/apt/sources.list.d/"
 cp /home/oscheck/.ssh/authorized_keys "$m/root/test.pub"
