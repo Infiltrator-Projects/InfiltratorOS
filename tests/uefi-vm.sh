@@ -159,8 +159,9 @@ install)
     sha256sum "$deb" > "$out/package.sha256"
     # Preinstall the portable builds from the public pool at the exact same
     # releases. A skip based only on the version would leave all three generic.
-    while IFS=$'\t' read -r pkg repo_name version file sha; do
+    while IFS=$'\t' read -r pkg repo_name version file sha run_name run_sha; do
         case "$pkg" in infiltrator-filesystem-bfs|infiltrator-filesystem-hfs|infiltrator-filesystem-minix3) ;; *) continue;; esac
+        [[ $sha =~ ^[0-9a-f]{64}$ && $run_sha =~ ^[0-9a-f]{64}$ && $run_name == *.run ]]
         download "https://infiltrator-projects.github.io/Infiltrator-Repository/pool/main/$file" "$file"
         echo "$sha  $file" | sha256sum -c -
         test "$(dpkg-deb -f "$file" Version)" = "$version"
