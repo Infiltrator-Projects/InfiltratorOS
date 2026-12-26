@@ -1,0 +1,122 @@
+name: InfiltratorOS 1.0.164 full UEFI VM
+on:
+  push:
+    branches: ['test/mint-1.0.164']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full-vm-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  install-and-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 230
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare host and verify Mint checksum list
+        run: bash tests/uefi-vm.sh start
+      - name: Download and verify Linux Mint 22.3 Cinnamon
+        run: bash tests/uefi-vm.sh media
+      - name: Boot temporary installation media under OVMF
+        run: bash tests/uefi-vm.sh bootstrap
+      - name: Install Linux Mint filesystem on an empty virtual disk
+        run: bash tests/uefi-vm.sh populate
+      - name: Cold boot the initial Mint disk without setup media
+        run: bash tests/uefi-vm.sh mintboot
+      - name: Check Mint desktop and firmware
+        run: bash tests/uefi-vm.sh desktop
+      - name: Reproduce 1.0.159 failure then upgrade 1.0.155 to 1.0.164 with all components
+        run: bash tests/uefi-vm.sh install
+      - name: Observe BOOT and component queue
+        id: first
+        run: bash tests/uefi-vm.sh watch 180
+      - name: Save first progress report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: first-${{ steps.first.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 4
+      - name: Monitor native builds and serial package installation
+        id: second
+        run: bash tests/uefi-vm.sh watch 420
+      - name: Save component progress report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: second-${{ steps.second.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 4
+      - name: Checkpoint 3 for native packages
+        id: step3
+        run: bash tests/uefi-vm.sh watch 300
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step3.outputs.progress, 'running')
+        with:
+          name: tick-3-${{ steps.step3.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 4 for native packages
+        id: step4
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step4.outputs.progress, 'running')
+        with:
+          name: tick-4-${{ steps.step4.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 5 for native packages
+        id: step5
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step5.outputs.progress, 'running')
+        with:
+          name: tick-5-${{ steps.step5.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 6 for native packages
+        id: step6
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step6.outputs.progress, 'running')
+        with:
+          name: tick-6-${{ steps.step6.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 7 for native packages
+        id: step7
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step7.outputs.progress, 'running')
+        with:
+          name: tick-7-${{ steps.step7.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 8 for native packages
+        id: step8
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step8.outputs.progress, 'running')
+        with:
+          name: tick-8-${{ steps.step8.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Wait for all selected workers to finish
+        run: bash tests/uefi-vm.sh watch 10200
+      - name: Audit all package identities and the EFI partition
+        run: bash tests/uefi-vm.sh audit
+      - name: Cold boot installed disk without seed media
+        run: bash tests/uefi-vm.sh reboot
+      - name: Verify boot entry, desktop, package state and all 104 results
+        run: bash tests/uefi-vm.sh verify
+      - name: Collect boot and install evidence
+        if: always()
+        run: bash tests/uefi-vm.sh collect
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uefi-install-evidence
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 14
+          if-no-files-found: warn
