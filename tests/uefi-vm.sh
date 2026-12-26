@@ -57,17 +57,27 @@ case $1 in
 start)
     df -h .
     sudo apt-get -o Acquire::Retries=3 update -qq
-    sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf cloud-image-utils genisoimage netpbm socat acl > host-apt.log
+    sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf cloud-image-utils genisoimage netpbm socat acl aria2 p7zip-full > host-apt.log
     if [[ -e /dev/kvm ]]; then sudo setfacl -m u:"$(id -un)":rw /dev/kvm; fi
     mint=https://mirrors.edge.kernel.org/linuxmint/stable/22.3
     curl --retry 2 --max-time 45 -fsSL "$mint/sha256sum.txt" -o mint-checks
     grep -F "$iso" mint-checks > "$out/mint.sha256"
     ;;
 media)
-    for site in https://mirrors.ocf.berkeley.edu/linuxmint/stable/22.3 https://mirrors.edge.kernel.org/linuxmint/stable/22.3 https://mirrors.dotsrc.org/linuxmint-cd/stable/22.3; do
-        if curl --max-time 300 --connect-timeout 15 --speed-limit 1800000 --speed-time 35 -fsSL "$site/$iso" -o "$iso" && sha256sum -c "$out/mint.sha256"; then break; fi
-    done
+    echo "a081ab202cfda17f6924128dbd2de8b63518ac0531bcfe3f1a1b88097c459bd4  $iso" > pinned
+    if ! sha256sum -c pinned 2>/dev/null; then
+        aria2c -o "$iso" -s 6 -x 4 --allow-overwrite=true --auto-file-renaming=false --file-allocation=none \
+            --max-tries=4 --connect-timeout=15 --timeout=40 --summary-interval=30 --console-log-level=warn \
+            "https://mirrors.edge.kernel.org/linuxmint/stable/22.3/$iso" \
+            "https://mirrors.dotsrc.org/linuxmint-cd/stable/22.3/$iso" \
+            "https://mirrors.ocf.berkeley.edu/linuxmint/stable/22.3/$iso"
+    fi
+    sha256sum -c pinned
     sha256sum -c "$out/mint.sha256"
+    # Only the verified, non-bootable squashfs is attached. The hybrid ISO
+    # must not take precedence over the cloud setup disk in OVMF.
+    7z e -y "$iso" casper/filesystem.squashfs
+    test -s filesystem.squashfs
     ;;
 bootstrap)
     qemu-img create -f qcow2 mint.qcow2 52G
@@ -101,9 +111,9 @@ EOF
     launch -drive if=virtio,format=raw,file="$dir/seed.img",readonly=on \
         -drive if=none,id=mint,format=qcow2,file="$dir/mint.qcow2",discard=unmap \
         -device virtio-blk-pci,drive=mint,serial=ios-mint-target \
-        -drive if=none,id=live,format=raw,file="$dir/$iso",readonly=on \
+        -drive if=none,id=live,format=raw,file="$dir/filesystem.squashfs",readonly=on \
         -device virtio-blk-pci,drive=live,serial=ios-mint-source
-    wait_boot 360
+    wait_boot 135
     guest 'sudo cloud-init status --wait || test $? = 2'
     ;;
 populate)
@@ -114,7 +124,7 @@ mintboot)
     guest 'sudo sync && sudo systemctl poweroff' || true
     for ((i=0;i<120;i++)); do [[ -s vm.pid ]] || break; sleep 1; done
     [[ ! -s vm.pid ]]
-    rm -f hosts guest.qcow2 seed.img "$iso"
+    rm -f hosts guest.qcow2 seed.img filesystem.squashfs
     mv mint.qcow2 guest.qcow2
     cp /usr/share/OVMF/OVMF_VARS_4M.fd variables.fd
     phase=mint
@@ -194,8 +204,11 @@ reboot)
     ! cmp -s "$out/before.id" "$out/installed.id" || exit 1
     guest 'test ! -e /run/ios-164-random-boot-test'
     for ((i=0;i<60;i++)); do guest 'pgrep -x -u oscheck cinnamon >/dev/null' && break; sleep 2; done
-    sleep 5
+    sleep 7
+    picture cinnamon-start
+    sleep 35
     picture installed-desktop
+    guest 'DISPLAY=:0 xwininfo -root -tree | head -100' > "$out/desktop-windows" || true
     run_guest snapshot | tee "$out/after-reboot"
     run_guest packages > "$out/installed-packages.tsv"
     run_guest report > "$out/records-after"

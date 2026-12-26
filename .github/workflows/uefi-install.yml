@@ -18,6 +18,11 @@ jobs:
           persist-credentials: false
       - name: Prepare host and verify Mint checksum list
         run: bash tests/uefi-vm.sh start
+      - name: Cache the checksum-pinned ISO for repeat VM runs
+        uses: actions/cache@v4
+        with:
+          key: mint-22.3-cinnamon-64bit-a081ab202cfda17f
+          path: ${{ runner.temp }}/vm/linuxmint-22.3-cinnamon-64bit.iso
       - name: Download and verify Linux Mint 22.3 Cinnamon
         run: bash tests/uefi-vm.sh media
       - name: Boot temporary installation media under OVMF

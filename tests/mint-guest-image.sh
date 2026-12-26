@@ -13,16 +13,15 @@ export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 trap 'echo "Failed at Mint bootstrap line $LINENO" >&2' ERR
 apt-get -o Acquire::Retries=3 -qq update
 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 -y -qq install squashfs-tools dosfstools fdisk > /root/image-tools.log
-mkdir -p /mnt/{mint,source}
-mount -o ro "$iso" /mnt/source
-test -f /mnt/source/casper/filesystem.squashfs
+mkdir -p /mnt/mint
+unsquashfs -s "$iso"
 printf 'label: gpt\nsize=512M,type=U\ntype=L\n' | sfdisk "$dev"
 udevadm settle
 mkfs.fat -F32 -n EFI "$dev"1
 mkfs.ext4 -q -L Mint "$dev"2
 mount "$dev"2 /mnt/mint
 m=/mnt/mint
-unsquashfs -no-progress -f -d "$m" /mnt/source/casper/filesystem.squashfs > /root/extract.log
+unsquashfs -no-progress -f -d "$m" "$iso" > /root/extract.log
 grep -qx 'RELEASE=22.3' "$m/etc/linuxmint/info"
 cat "$m/etc/linuxmint/info"
 mkdir -p "$m/boot/efi"
@@ -78,5 +77,4 @@ test -s /boot/efi/EFI/BOOT/BOOTX64.EFI
 CHROOT
 sync
 umount -R "$m"
-umount /mnt/source
 echo 'Linux Mint 22.3 EFI system disk populated.'
