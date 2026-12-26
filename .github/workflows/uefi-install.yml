@@ -1,0 +1,60 @@
+name: InfiltratorOS 1.0.164 separate boot partition
+on:
+  push:
+    branches: ['test/split-boot-1.0.164']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full-vm-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  install-and-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Boot Ubuntu with separate kernel and root partitions
+        run: bash tests/uefi-vm.sh start
+      - name: Set up the Cinnamon desktop
+        run: bash tests/uefi-vm.sh desktop
+      - name: Install BOOT and Binary Clock with 1.0.164
+        run: bash tests/uefi-vm.sh install
+      - name: Observe BOOT and component queue
+        id: first
+        run: bash tests/uefi-vm.sh watch 180
+      - name: Save first progress report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: first-${{ steps.first.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 4
+      - name: Monitor native builds and serial package installation
+        id: second
+        run: bash tests/uefi-vm.sh watch 420
+      - name: Save component progress report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: second-${{ steps.second.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 4
+      - name: Wait for all selected workers to finish
+        run: bash tests/uefi-vm.sh watch 600
+      - name: Audit all package identities and the EFI partition
+        run: bash tests/uefi-vm.sh audit
+      - name: Cold boot installed disk without seed media
+        run: bash tests/uefi-vm.sh reboot
+      - name: Verify boot entry, desktop, package state and both results
+        run: bash tests/uefi-vm.sh verify
+      - name: Collect boot and install evidence
+        if: always()
+        run: bash tests/uefi-vm.sh collect
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: uefi-install-evidence
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 14
+          if-no-files-found: warn
