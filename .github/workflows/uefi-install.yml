@@ -1,0 +1,174 @@
+name: InfiltratorOS 1.0.165 Mint Secure Boot and 104 beta versions
+on:
+  push:
+    branches: ['test/all-104-native-1.0.165']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: full-vm-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  public-beta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 39
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Wait for the shared beta publication of InfiltratorOS and the VMFS6 manual
+        shell: bash
+        run: |
+          base=https://infiltrator-projects.github.io/Infiltrator-Repository
+          for i in {1..50}; do
+            if curl --max-time 20 -fsSL "$base/dists/beta/main/binary-amd64/Packages.gz?audit=$GITHUB_RUN_ID-$i" -o "$RUNNER_TEMP/index.gz" &&
+               gzip -dc "$RUNNER_TEMP/index.gz" > "$RUNNER_TEMP/index" &&
+               grep -Fxq 'SHA256: c5e954c6f74cbbb5b1fc1b71c353838e5d8141d5fa0facb91f28a5f81de07129' "$RUNNER_TEMP/index" &&
+               grep -Fxq 'SHA256: cd097a0d53546098abedafe4a84138be2a780e69b818eb51120d645c2a5b00d1' "$RUNNER_TEMP/index"; then exit 0; fi
+            sleep 30
+          done
+          exit 1
+      - name: Verify all 104 published RUNs and the matching beta DEBs
+        run: python3 tests/check-beta-versions.py "$RUNNER_TEMP/apt-audit" --require-equal
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: verified-pool
+          path: |
+            ${{ runner.temp }}/apt-audit/audit.tsv
+            ${{ runner.temp }}/apt-audit/Packages.gz
+            ${{ runner.temp }}/apt-audit/Release
+            ${{ runner.temp }}/apt-audit/base-policy
+            ${{ runner.temp }}/apt-audit/vmfs6-files
+          retention-days: 14
+  install-and-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 230
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare host and verify Mint checksum list
+        run: bash tests/uefi-vm.sh start
+      - name: Cache the checksum-pinned ISO for repeat VM runs
+        id: media-cache
+        uses: actions/cache/restore@v4
+        with:
+          key: mint-22.3-cinnamon-64bit-a081ab202cfda17f
+          path: ${{ runner.temp }}/vm/linuxmint-22.3-cinnamon-64bit.iso
+      - name: Download and verify Linux Mint 22.3 Cinnamon
+        run: bash tests/uefi-vm.sh media
+      - name: Retain only the verified public installation ISO
+        if: steps.media-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          key: mint-22.3-cinnamon-64bit-a081ab202cfda17f
+          path: ${{ runner.temp }}/vm/linuxmint-22.3-cinnamon-64bit.iso
+      - name: Boot temporary installation media under OVMF
+        run: bash tests/uefi-vm.sh bootstrap
+      - name: Install Linux Mint filesystem on an empty virtual disk
+        run: bash tests/uefi-vm.sh populate
+      - name: Cold boot the initial Mint disk without setup media
+        run: bash tests/uefi-vm.sh mintboot
+      - name: Verify Secure Boot, enrolled owner and Mint Cinnamon
+        run: bash tests/uefi-vm.sh desktop
+      - name: Save the baseline security measurements
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: secure-baseline
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 5
+      - name: Install the three portable filesystems then run the unmodified 1.0.165 installer with all 104 components
+        run: bash tests/uefi-vm.sh install
+      - name: Observe BOOT and component queue
+        id: first
+        run: bash tests/uefi-vm.sh watch 180
+      - name: Save first progress report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: first-${{ steps.first.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 4
+      - name: Monitor native builds and serial package installation
+        id: second
+        run: bash tests/uefi-vm.sh watch 420
+      - name: Save component progress report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: second-${{ steps.second.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 4
+      - name: Checkpoint 3 for native packages
+        id: step3
+        run: bash tests/uefi-vm.sh watch 300
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step3.outputs.progress, 'running')
+        with:
+          name: tick-3-${{ steps.step3.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 4 for native packages
+        id: step4
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step4.outputs.progress, 'running')
+        with:
+          name: tick-4-${{ steps.step4.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 5 for native packages
+        id: step5
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step5.outputs.progress, 'running')
+        with:
+          name: tick-5-${{ steps.step5.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 6 for native packages
+        id: step6
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step6.outputs.progress, 'running')
+        with:
+          name: tick-6-${{ steps.step6.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 7 for native packages
+        id: step7
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step7.outputs.progress, 'running')
+        with:
+          name: tick-7-${{ steps.step7.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Checkpoint 8 for native packages
+        id: step8
+        run: bash tests/uefi-vm.sh watch 360
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: startsWith(steps.step8.outputs.progress, 'running')
+        with:
+          name: tick-8-${{ steps.step8.outputs.progress }}
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 3
+      - name: Wait for all selected workers to finish
+        run: bash tests/uefi-vm.sh watch 10200
+      - name: Audit all package identities and the EFI partition
+        run: bash tests/uefi-vm.sh audit
+      - name: Cold boot with the same Secure Boot firmware and installed disk only
+        run: bash tests/uefi-vm.sh reboot
+      - name: Verify Shim, signed BOOT, enforced Secure Boot, Cinnamon and all 104 results
+        run: bash tests/uefi-vm.sh verify
+      - name: Check the running Mint desktop against the beta index and find repeat updates
+        run: bash tests/uefi-vm.sh versions
+      - name: Collect boot and install evidence
+        if: always()
+        run: bash tests/uefi-vm.sh collect
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: secure-boot-evidence
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 14
+          if-no-files-found: warn
