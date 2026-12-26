@@ -1,3 +1,12 @@
+## 1.0.161 — Simplify the native installer
+
+- Replace 25 temporary executables with four. One inventory covers all 104 components, including all 44 filesystem selections. BOOT still runs before parallel builds and serial package installation.
+- Show resources, boot, components and verification in one window. Keep failures separate from ready jobs and show 100% only after verified success. Headless installations use the same checks.
+- Batch dependency queries per component and reuse unchanged host boot configuration. Missing images, changed settings and interrupted configuration trigger a fresh boot setup.
+- Give each native build a private `/Temporary` so installers such as OFS can create scratch files while the host and other jobs remain protected.
+- Check for missing, unsafe and corrupt packaged icons on fresh installations. Exercise font registration, recovery, Debian rollback, package layout and GTK progress before publication.
+- Run OFS and Binary Clock integration on a disposable hosted VM and verify that a second invocation recognises installed versions.
+
 ## 1.0.159 — Allow users to clear completed installation logs
 
 - Keep completed diagnostic archives in `/Temporary/InfiltratorOS/Logs`, with shared deletion permissions; migrate the previous archive without discarding it.

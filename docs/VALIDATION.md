@@ -9,11 +9,11 @@ sh tests/check.sh
 sh scripts/build-deb.sh
 ```
 
-`tests/check.sh` compiles and exercises production C launcher and status logic with warnings treated as errors, checks exact worker/package contracts, and runs temporal, filesystem, release, icon and native-progress regression tests. Native release regressions additionally validate the published installer filename/version pairing, exact installed System Monitor/Files package versions, and verification before removing stock System Monitor packages. The exact job inventory rejects duplicate or overlapping entries, incomplete fixed catalogues, oversized optional lists and malformed provider identifiers. Process cases include failed or detached exec, closed standard streams and high-numbered file descriptors. Status cases include malformed records, overflows, duplicate known fields and incomplete writes. The parser tolerates unknown extension fields. The shared final-status test checks that contradictory state fields cannot produce a successful outcome.
+`tests/check.sh` compiles and exercises the production native worker, dispatcher, process and status logic with warnings treated as errors, checks exact worker/package contracts, and runs temporal, filesystem, release, icon and native-progress regression tests. Native release regressions additionally validate the published installer filename/version pairing, exact installed System Monitor/Files package versions, and verification before removing stock System Monitor packages. The exact job inventory rejects duplicate or overlapping entries, incomplete fixed catalogues, oversized optional lists and malformed provider identifiers. Process cases include failed or detached exec, closed standard streams and high-numbered file descriptors. Status cases include malformed records, overflows, duplicate known fields and incomplete writes. The parser tolerates unknown extension fields. The shared final-status test checks that contradictory state fields cannot produce a successful outcome.
 
 ## Package and published release
 
-The main GitHub Actions workflow builds the Debian package once and generates its SHA-256 manifest. The package assembly checks approved resource integrity and the sealed worker and bootstrap runtime, and checks each staged maintainer script's shell syntax. Reproducibility comparisons and the explicit regression suite are not publication prerequisites.
+The main GitHub Actions workflow builds the Debian package once and generates its SHA-256 manifest. The package assembly checks approved resource integrity and the sealed worker and bootstrap runtime, and checks each staged maintainer script's shell syntax. Before publication, the hosted job runs the regression suite, verifies the DEB's exact file list, exercises an isolated documentation upgrade, checks build isolation and inspects the packaged GTK window under Xvfb. Only the disposable CI mode enables the privileged package rollback test.
 
 Publication uses the built DEB and checksum manifest, and checks that the workflow commit remains the main head before publishing. Previously published tags and assets are immutable. `VERSION` is the package identity; changes to documentation after a published tag do not retroactively rewrite that release.
 
@@ -22,6 +22,9 @@ Publication uses the built DEB and checksum manifest, and checks that the workfl
 - **Temporal:** `tests/native-component-test.cpp` checks the release asset and immutable source identity contract for the 54 providers. The full native installation requires local or separate integration qualification.
 - **Established filesystems:** `tests/native-component-test.cpp` checks the five fixed identities, release integrity and Common V2 symbol export, identity and callback-table validation against the released Common ABI, in a bounded privilege-dropped process.
 - **Additional filesystems:** the native component and progress tests cover catalogue and discovery contracts for the additional 39 filesystem-project components (37 runtime providers and 2 documentation-only packages). The full 44-component filesystem-project deployment must be qualified on the target.
+- `tests/component-plan.sh` checks all 104 entries, each of the 44 filesystem selections, empty groups, mixed subsets, invalid selections and BOOT alone.
+- `tests/boot-state.sh` checks unchanged configuration reuse and reconfiguration after a failed attempt, a missing initrd or changes to the theme, hooks, bootloader or kernel.
+- `tests/packaged-installer.sh` checks the window during unpacking, boot, installation, verification, failure and success. It also checks counts, the failed component name and Close button contrast.
 - **Aggregate progress:** `tests/native-progress-count-test.c` verifies the 104-job manifest-derived total, including Calendar and BOOT, and rejection of missing or malformed manifests.
 
 The native worker tests direct release asset identity, matching GitHub-published SHA-256, and tagged source identity. Debian payload and Common V2 descriptor validation remain independent of release publication.
@@ -57,12 +60,12 @@ Filesystem claims additionally require independent media read/write/format/defra
 
 Audit regressions exercise bounded subprocess capture and reaping, canonical font rollback and abandoned supervisor status recovery. The release gate does not simulate every dpkg interruption window or prove Secure Boot trust on physical firmware.
 
-Build isolation is exercised on a disposable privileged CI host: writes outside the selected build folder must fail, and private `/tmp` files must not appear in the host namespace. This protects trusted build-only installers against accidental shared-host mutation; it is not an adversarial root-code sandbox. The runtime requires Linux mount namespace and recursive mount-attribute support.
+On a disposable hosted VM, the build can write its scratch directory and private temporary files. The test checks that writes to the protected installer tree fail and that files created under `/tmp` and `/Temporary` stay inside the build. This isolation limits accidental host changes by trusted installers. It requires Linux mount namespace and recursive mount-attribute support.
 
 A disposable privileged CI test installs a synthetic Debian package, replaces it, deliberately fails post-install verification, then verifies that the actual prior package version and payload were restored. No real product package is altered by this fixture.
 
-The native worker regression suite compiles the exact production source with its entry point disabled, avoiding a duplicate public test API. Existing resource, package, isolation and release fixtures remain available as explicit regression checks; the publication workflow does not require them.
+The native worker regression suite includes the production implementation and forwards command-line arguments to its entry point. The packaged executable repeats the selection tests independently.
 
 ### Real native component integration
 
-The manually dispatched `Real native provider integration` workflow exercises the published OFS and Binary Clock installers directly on a disposable host. BOOT is not invoked. It is not a publication gate or whole-system qualification.
+The `Real native provider integration` workflow runs manually or when its workflow or live test changes on main. It installs the published OFS and Binary Clock packages on a disposable GitHub-hosted Ubuntu VM, checks the installed OFS Common V2 descriptor and retains logs. This test runs independently from publication and leaves BOOT untouched.

@@ -70,11 +70,15 @@ jobs:
             echo "$tag belongs to a previous commit; retaining it."
             exit 0
           fi
+          (cd dist && sha256sum --check SHA256SUMS.txt && cat SHA256SUMS.txt)
           if gh release view "$tag" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/release-state" 2>/dev/null; then
             if [[ "$(cat "$RUNNER_TEMP/release-state")" == true ]]; then
               gh release upload "$tag" "dist/infiltratoros_${version}_amd64.deb" dist/SHA256SUMS.txt --clobber
               gh release edit "$tag" --draft=false --latest
             fi
           else
-            gh release create "$tag" "dist/infiltratoros_${version}_amd64.deb" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "InfiltratorOS $version" --generate-notes
+            notes=$(awk -v version="$version" '/^## / { if (selected) exit; selected=($2==version); next } selected' CHANGELOG.md)
+            extra=()
+            if [[ -n $notes ]]; then extra=(--notes "$notes"); fi
+            gh release create "$tag" "dist/infiltratoros_${version}_amd64.deb" dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "InfiltratorOS $version" --generate-notes "${extra[@]}"
           fi
