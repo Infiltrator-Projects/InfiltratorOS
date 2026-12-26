@@ -55,10 +55,26 @@ trust)
         test "$value" = 0
     done
     export LC_ALL=C
-    mokutil --sb-state | tee /dev/stderr | grep -Fx 'SecureBoot enabled'
+    mokutil --sb-state | grep -Fx 'SecureBoot enabled'
     cat /sys/kernel/security/lockdown
     grep -Eq '\[(integrity|confidentiality)\]' /sys/kernel/security/lockdown
-    mokutil --test-key /root/vm-owner/boot.cer | grep -E 'is (already )?enrolled'
+    # Some mokutil versions return 1 when an enrolled certificate is found.
+    # Require its explicit verdict and an identical DER certificate exported
+    # from the running Shim's enrolled key database.
+    verdict=$(mokutil --test-key /root/vm-owner/boot.cer 2>&1) || :
+    grep -Ex '/root/vm-owner/boot.cer is (already )?enrolled' <<< "$verdict"
+    (
+        keys=$(mktemp -d)
+        trap 'rm -rf -- "$keys"' EXIT
+        cd "$keys"
+        mokutil --export
+        matched=0
+        for cert in *.der; do
+            if cmp -s -- "$cert" /root/vm-owner/boot.cer; then matched=1; fi
+        done
+        [[ $matched == 1 ]]
+        echo 'Guest owner certificate matched the exported MOK byte for byte'
+    )
     openssl x509 -in /root/vm-owner/boot.crt -noout -subject -fingerprint -sha256
     dpkg-query -W shim-signed grub-efi-amd64-signed mokutil
     sbverify --list /boot/efi/EFI/ubuntu/shimx64.efi

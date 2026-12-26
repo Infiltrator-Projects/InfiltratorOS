@@ -31,7 +31,7 @@ launch() {
     cpu=host
     echo "accel=$accel cpu=$cpu threads=$threads memoryMiB=$mem" | tee -a "$out/machine"
     rm -f monitor vm.pid
-    qemu-system-x86_64 -name ios-check -machine q35,accel="$accel",smm=on -global cfi.pflash01.secure=on -cpu "$cpu" -smp "$threads" -m "$mem" \
+    qemu-system-x86_64 -name ios-check -machine q35,accel="$accel",smm=on -global driver=cfi.pflash01,property=secure,value=on -cpu "$cpu" -smp "$threads" -m "$mem" \
         -drive if=pflash,unit=0,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd \
         -drive if=pflash,unit=1,format=raw,file="$dir/variables.fd" \
         -drive if=virtio,format=qcow2,file="$dir/guest.qcow2",discard=unmap,cache=writeback \
