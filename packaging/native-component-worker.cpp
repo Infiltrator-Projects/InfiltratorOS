@@ -885,9 +885,8 @@ static void isolate_mount_writes(const fs::path &folder) {
     checked(unshare(CLONE_NEWNS), "Cannot create isolated build mount namespace");
     checked(mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr),
             "Cannot privatise build mount propagation");
-    checked(mount(folder.c_str(), folder.c_str(), nullptr, MS_BIND, nullptr), "Cannot bind private scratch");
     checked(mount(tmp.c_str(), "/tmp", nullptr, MS_BIND, nullptr), "Cannot isolate /tmp");
-    std::vector<fs::path> writable{folder, "/tmp"};
+    std::vector<fs::path> writable{folder, "/tmp", "/Temporary"};
     if (fs::is_directory("/var/tmp") && !fs::is_symlink("/var/tmp")) {
         checked(mount(tmp.c_str(), "/var/tmp", nullptr, MS_BIND, nullptr), "Cannot isolate /var/tmp");
         writable.emplace_back("/var/tmp");
@@ -896,6 +895,22 @@ static void isolate_mount_writes(const fs::path &folder) {
         checked(mount(shm.c_str(), "/dev/shm", nullptr, MS_BIND, nullptr), "Cannot isolate /dev/shm");
         writable.emplace_back("/dev/shm");
     }
+    // Some published RUNs use /Temporary directly, ignoring TMPDIR. Give
+    // each its own empty workspace. Preserve the original installer tree
+    // read-only at its existing path so verified RUNs and logs stay visible.
+    const auto temporary = folder / "Temporary";
+    fs::create_directories(temporary / ROOT.filename());
+    checked(chmod(temporary.c_str(), 01777), "Cannot protect native temporary directory");
+    const int original = open(ROOT.c_str(), O_PATH | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+    checked(original, "Cannot open installer workspace");
+    checked(mount(temporary.c_str(), "/Temporary", nullptr, MS_BIND, nullptr),
+            "Cannot isolate /Temporary");
+    const std::string source = "/proc/self/fd/" + std::to_string(original);
+    checked(mount(source.c_str(), ROOT.c_str(), nullptr, MS_BIND, nullptr),
+            "Cannot restore installer workspace");
+    close(original);
+    checked(mount(folder.c_str(), folder.c_str(), nullptr, MS_BIND, nullptr),
+            "Cannot bind private scratch");
     struct mount_attr attrs{};
     attrs.attr_set = MOUNT_ATTR_RDONLY;
     checked(static_cast<int>(syscall(SYS_mount_setattr, AT_FDCWD, "/", AT_RECURSIVE, &attrs, sizeof(attrs))),

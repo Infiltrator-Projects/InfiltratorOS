@@ -16,6 +16,7 @@ for name in infiltrator-filesystem-ofs infiltrator-clock-binary; do
         exit 1
     fi
 done
+install -d -m1777 /Temporary
 install -d -m0755 /Temporary/InfiltratorOS
 stage=$(mktemp -d /Temporary/InfiltratorOS/native-worker.live.XXXXXXXX)
 cleanup() {
@@ -23,6 +24,11 @@ cleanup() {
     trap - EXIT
     if [[ -d "$stage/status" ]]; then
         cp -a "$stage/status/." "$logs/" || true
+        if [[ $rc != 0 ]]; then
+            for log in "$stage"/status/*-build.log; do
+                [[ ! -f "$log" ]] || tail -n 25 "$log" >&2
+            done
+        fi
     fi
     for file in "$stage/selected.list" "$stage/catalogue.list"; do
         [[ ! -f "$file" ]] || cp "$file" "$logs/"

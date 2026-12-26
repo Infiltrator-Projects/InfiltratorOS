@@ -12,6 +12,9 @@ token="infiltrator-isolation-$(basename "$root")"
 "$worker" --isolated-build "$root/build" /bin/sh -eu -c '
     printf "%s\n" private > "$1/inside"
     printf "%s\n" scratch > "/tmp/$3"
+    printf "%s\n" native > "/Temporary/$3"
+    check=$(mktemp -d /Temporary/provider.XXXXXXXX)
+    rmdir "$check"
     if (printf "%s\n" bad > "$2") 2>/dev/null; then
         echo "Host write was not blocked" >&2
         exit 1
@@ -21,5 +24,7 @@ token="infiltrator-isolation-$(basename "$root")"
 test "$(cat "$root/build/inside")" = private
 test "$(cat "$root/build/tmp/$token")" = scratch
 test "$(cat "$root/outside")" = original
+test "$(cat "$root/build/Temporary/$token")" = native
+test ! -e "/Temporary/$token"
 test ! -e "/tmp/$token"
 printf '%s\n' 'Native build read-only mount isolation passed'

@@ -16,14 +16,25 @@ mkdir "$work/runtime"
 sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
     "$work/control/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$work/runtime"
 sh tests/component-plan.sh "$work/runtime/native-component-worker"
-sudo sh tests/native-build-isolation.sh "$work/runtime/native-component-worker" /Temporary
+sudo mkdir -p /Temporary/InfiltratorOS
+sudo sh tests/native-build-isolation.sh "$work/runtime/native-component-worker" /Temporary/InfiltratorOS
 # A separate process inspects the widgets after the real window's first refresh.
 cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared tests/progress-window-test.c -o "$work/widgets.so" \
     $(pkg-config --cflags --libs gtk+-3.0) -lm
-sudo mkdir -p /System/Resources /Temporary/InfiltratorOS
+sudo mkdir -p /System/Resources
 sudo cp -a "$work/image/System/Resources/Fonts" /System/Resources/
 ui="$work/runtime/native-install-progress"
 "$ui" --check-fonts /System/Resources/Fonts
+fonts="$work/image/System/Resources/Fonts"
+for face in mb_corpo_s_text_cond_regular.ttf mb_corpo_s_title_bold.ttf; do
+    mv "$fonts/$face" "$work/$face"
+    if "$ui" --check-fonts "$fonts" 2>"$work/expected-font-error"; then
+        echo "Missing font accepted: $face" >&2
+        exit 1
+    fi
+    grep -Fq "$face" "$work/expected-font-error"
+    mv "$work/$face" "$fonts/$face"
+done
 stage="$work/native-worker.window"
 status="$stage/status"
 mkdir -p "$status"

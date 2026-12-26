@@ -52,7 +52,7 @@ jobs:
           dpkg-deb --fsys-tarfile "dist/infiltratoros_${version}_amd64.deb" | tar -tvf - > "$RUNNER_TEMP/package-layout"
           grep -E '^drwxrwxrwt[[:space:]]+root/root[[:space:]].*[[:space:]]\./Temporary/$' "$RUNNER_TEMP/package-layout"
       - name: Test native installer and recovery paths
-        run: sh tests/check.sh
+        run: sh tests/check.sh --disposable-ci
       - name: Test DEB layout, isolation and GTK progress on the hosted VM
         run: bash tests/packaged-installer.sh "dist/infiltratoros_$(cat VERSION)_amd64.deb"
       - name: Publish build
