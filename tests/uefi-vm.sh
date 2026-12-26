@@ -232,9 +232,14 @@ verify)
     run_guest verify
     grep -Fi 'InfiltratorOS' "$out/installed.serial" | head -c 1500 || true
     ;;
+versions)
+    scp -P 22022 "${opts[@]}" "$repo/tests/check-beta-versions.py" "$repo/tests/expected-versions.tsv" oscheck@127.0.0.1:
+    guest 'sudo python3 /home/oscheck/check-beta-versions.py /var/tmp/os-audit --guest' | tee "$out/versions"
+    ;;
 collect)
     if [[ -s vm.pid ]]; then
         picture final
+        guest 'sudo tar -czf - -C /var/tmp/os-audit audit.tsv Packages.gz Release base-policy installed-policy mint-list apt-simulation' > "$out/apt-audit.tar.gz" || true
         run_guest errors > "$out/diagnostics-final" || true
         run_guest report > "$out/records-final" || true
         run_guest snapshot > "$out/last-state" || true

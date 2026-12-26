@@ -1,7 +1,7 @@
-name: InfiltratorOS 1.0.164 Mint Secure Boot • 104 components
+name: InfiltratorOS 1.0.164 Mint Secure Boot and 104 beta versions
 on:
   push:
-    branches: ['test/secure-boot-1.0.164']
+    branches: ['test/all-104-beta-versions']
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,6 +9,26 @@ concurrency:
   group: full-vm-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  public-beta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify the deployed APT index and each DEB against the independently pinned release hashes
+        run: python3 tests/check-beta-versions.py "$RUNNER_TEMP/apt-audit"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: verified-pool
+          path: |
+            ${{ runner.temp }}/apt-audit/audit.tsv
+            ${{ runner.temp }}/apt-audit/Packages.gz
+            ${{ runner.temp }}/apt-audit/Release
+            ${{ runner.temp }}/apt-audit/base-policy
+            ${{ runner.temp }}/apt-audit/vmfs6-files
+          retention-days: 14
   install-and-boot:
     runs-on: ubuntu-24.04
     timeout-minutes: 230
@@ -128,6 +148,8 @@ jobs:
         run: bash tests/uefi-vm.sh reboot
       - name: Verify Shim, signed BOOT, enforced Secure Boot, Cinnamon and all 104 results
         run: bash tests/uefi-vm.sh verify
+      - name: Check the running Mint desktop against the beta index and find repeat updates
+        run: bash tests/uefi-vm.sh versions
       - name: Collect boot and install evidence
         if: always()
         run: bash tests/uefi-vm.sh collect
