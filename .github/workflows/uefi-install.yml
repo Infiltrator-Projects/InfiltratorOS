@@ -1,4 +1,4 @@
-name: InfiltratorOS 1.0.164 separate boot partition
+name: InfiltratorOS 1.0.164 Ubuntu 24.04 separate boot partition with 103 components
 on:
   push:
     branches: ['test/split-boot-1.0.164']
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   install-and-boot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -20,7 +20,7 @@ jobs:
         run: bash tests/uefi-vm.sh start
       - name: Set up the Cinnamon desktop
         run: bash tests/uefi-vm.sh desktop
-      - name: Install BOOT and Binary Clock with 1.0.164
+      - name: Install 103 components compatible with Ubuntu Cinnamon 6.0
         run: bash tests/uefi-vm.sh install
       - name: Observe BOOT and component queue
         id: first
@@ -41,12 +41,12 @@ jobs:
           path: ${{ runner.temp }}/vm/evidence
           retention-days: 4
       - name: Wait for all selected workers to finish
-        run: bash tests/uefi-vm.sh watch 600
+        run: bash tests/uefi-vm.sh watch 2400
       - name: Audit all package identities and the EFI partition
         run: bash tests/uefi-vm.sh audit
       - name: Cold boot installed disk without seed media
         run: bash tests/uefi-vm.sh reboot
-      - name: Verify boot entry, desktop, package state and both results
+      - name: Verify boot entry, desktop, package state and 103 results
         run: bash tests/uefi-vm.sh verify
       - name: Collect boot and install evidence
         if: always()

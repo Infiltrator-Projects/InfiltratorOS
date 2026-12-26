@@ -88,8 +88,11 @@ EOF
     launch -drive if=virtio,format=raw,file="$dir/seed.img",readonly=on
     wait_boot 360
     guest 'sudo cloud-init status --wait || test $? = 2'
-    test "$(jq -r '.[]|select(.id=="binary")|.package' "$repo/packaging/temporal-resources.json")" = infiltrator-clock-binary
-    jq -r '.[]|select(.id=="binary")|[.package,.resource]|@tsv' "$repo/packaging/temporal-resources.json" > inventory.tsv
+    # Ubuntu 24.04 ships Cinnamon 6.0. The separate Mint run also covers
+    # the desktop Calendar applet which requires at least Cinnamon 6.4.
+    jq -r '.[] | [.package, .resource] | @tsv' "$repo"/packaging/{temporal-resources,filesystem-resources,filesystem-additional}.json > inventory.tsv
+    printf '%s\t%s\n' system-monitor /Programs/system-monitor calculator /Programs/calculator files /Programs/files defragmenter /Programs/defragmenter >> inventory.tsv
+    test "$(wc -l < inventory.tsv)" -eq 102
     scp -P 22022 "${opts[@]}" inventory.tsv "$repo/tests/vm-guest.sh" oscheck@127.0.0.1:
     ;;
 desktop)
@@ -107,6 +110,7 @@ install)
         done
         download "$base/$pkg" "$pkg"
         grep -F "  $pkg" sums | sha256sum -c -
+        echo "257f53f09ddbdce448b9b4640452a0398b55a29e0b55659023b97db0d145f14b  $pkg" | sha256sum -c -
         sha256sum "$pkg" >> "$out/package.sha256"
         scp -P 22022 "${opts[@]}" "$pkg" oscheck@127.0.0.1:
     done
@@ -154,17 +158,21 @@ reboot)
     ! cmp -s "$out/before.id" "$out/installed.id" || exit 1
     guest 'test ! -e /run/ios-164-random-boot-test'
     for ((i=0;i<60;i++)); do guest 'pgrep -x -u oscheck cinnamon >/dev/null' && break; sleep 2; done
-    sleep 5
+    sleep 7
+    picture desktop-start
+    sleep 40
     picture installed-desktop
+    guest 'DISPLAY=:0 xwininfo -root -tree | head -100' > "$out/desktop-windows" || true
+    guest 'tail -40 /home/oscheck/.xsession-errors' > "$out/session" || true
     run_guest snapshot | tee "$out/after-reboot"
     run_guest packages > "$out/installed-packages.tsv"
     run_guest report > "$out/records-after"
     guest 'dpkg-query -W cinnamon; cat /boot/boot_linux.conf; stat -c "%n %u:%g %a" /Temporary /Temporary/InfiltratorOS /System/Installation' | tee "$out/permissions"
     ;;
 verify)
-    test "$(wc -l < "$out/records-after")" -eq 2
+    test "$(wc -l < "$out/records-after")" -eq 103
     grep -qx 'state=complete' "$out/summary"
-    test "$(grep -c ' complete ' "$out/records-after")" -eq 2
+    test "$(grep -c ' complete ' "$out/records-after")" -eq 103
     run_guest verify
     ;;
 collect)

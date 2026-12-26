@@ -30,7 +30,7 @@ desktop)
     touch /etc/cloud/cloud-init.disabled
     systemctl stop apt-daily.timer apt-daily-upgrade.timer || true
     apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 update -qq
-    packages=(efibootmgr plymouth initramfs-tools ntfs-3g dbus-x11 xserver-xorg xserver-xorg-video-all x11-xserver-utils lightdm lightdm-gtk-greeter cinnamon cinnamon-session nemo gnome-calculator gnome-system-monitor)
+    packages=(efibootmgr plymouth initramfs-tools ntfs-3g dbus-x11 xserver-xorg xserver-xorg-video-all x11-xserver-utils lightdm lightdm-gtk-greeter cinnamon cinnamon-session nemo gnome-calculator gnome-system-monitor x11-utils cinnamon-settings-daemon cinnamon-control-center cinnamon-screensaver gnome-keyring fonts-dejavu-core plymouth-themes plymouth-label)
     apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 -y --no-install-recommends install "${packages[@]}" > /root/desktop.log || { tail -45 /root/desktop.log; exit 1; }
     mkdir -p /etc/lightdm/lightdm.conf.d
     session=cinnamon
@@ -43,6 +43,7 @@ autologin-session=$session
 user-session=$session
 greeter-session=lightdm-gtk-greeter
 EOF
+    sudo -Hu oscheck dbus-run-session -- gsettings set org.cinnamon.desktop.session idle-delay 0 || true
     systemctl set-default graphical.target
     systemctl enable lightdm || true
     systemctl restart lightdm || true
@@ -59,7 +60,7 @@ install)
     chmod 1777 /Temporary
     chown 1000:1000 /Temporary/InfiltratorOS
     chmod 0755 /Temporary/InfiltratorOS
-    env INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_FILESYSTEMS='' INFILTRATOROS_SELECTED_TEMPORAL=clock-binary \
+    env INFILTRATOROS_SELECTED_APPLICATIONS='system-monitor,calculator,files,defragmenter' \
         apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 -y install ./infiltratoros_1.0.164_amd64.deb > /root/install.log 2>&1 || { tail -60 /root/install.log; exit 1; }
     grep -F "root=UUID=$(findmnt -rn -o UUID -T /) " /boot/boot_linux.conf
     stat -c '%n %u:%g %a' /Temporary /Temporary/InfiltratorOS /System/Installation
@@ -127,10 +128,10 @@ verify)
     efibootmgr -v | grep -i "^Boot$current" | grep -iF '\EFI\InfiltratorOS\BOOT\BOOTX64.EFI'
     test -s /boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI
     test "$(dpkg-query -W -f='${Version}' infiltratoros)" = 1.0.164
-    bash "$0" packages | awk -F'\t' '$2!="install ok installed" || $4!="present" {print; err++} END {if(NR!=1||err) exit 1}'
+    bash "$0" packages | awk -F'\t' '$2!="install ok installed" || $4!="present" {print; err++} END {if(NR!=102||err) exit 1}'
     systemctl is-active graphical.target
     pgrep -u oscheck -x cinnamon
     test -z "$(dpkg --audit)"
-    echo 'Separate boot filesystem, BOOT, Binary Clock and Cinnamon verified.'
+    echo 'All 103 selected Ubuntu components and Cinnamon verified, including all 54 calendar and clock providers.'
     ;;
 esac
