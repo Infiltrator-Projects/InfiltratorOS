@@ -36,9 +36,8 @@ InfiltratorOS keeps only a local component inventory. Each selected worker resol
 - InfiltratorOS does not create a filesystem-specific kernel-module directory. Older independent provider packages may still create `/System/Kernel/Filesystems` until they are updated. See the [filesystem build outputs](docs/FILESYSTEM.md#filesystem-build-outputs).
 - `/System/Resources/Calendars` and `/System/Resources/Clocks` contain independent temporal providers.
 - `/System/Resources/Fonts` contains 23 verified MB Corpo/Daimler fonts; `/System/Resources/Icons` contains 1,233 verified named icons. InfiltratorOS owns these shared files, which are placed directly in the native directories without permanent `Seed` folders or duplicate installed archives.
-- `/Temporary/InfiltratorOS` holds run-scoped workers, downloads, progress, logs and locks. Successful provisioning cleans up temporary installers; failure diagnostics are retained. Installation does not clear `/Volumes`.
-
-If a desktop user owns `/Temporary/InfiltratorOS`, setup preserves it under `/Temporary/.infiltratoros-preserved.XXXXXXXX/original` and prints the exact location. It creates a separate root-owned directory for the new run. An active installation must finish before this migration can proceed.
+- `/Temporary` is public scratch space. **All local users can read, edit and delete files here.** The upgrade applies sharing to existing regular files and folders and sets default permissions for new entries on filesystems with POSIX ACL support. It skips symlinks, nested mounts, special files and files with multiple hard links.
+- The installer moves previous recovery records into private storage under `/System/Installation/legacy.*`. It creates the current run under `/System/Installation` so changing public scratch contents cannot change the installer's executable files or recovery instructions.
 
 ## How the upgrade runs
 
@@ -49,7 +48,7 @@ The installer uses four temporary programs. The launcher opens one progress wind
 3. **Components** — Each job resolves and verifies its own published RUN. The [native build queue](packaging/native-build-queue.h) admits work using available CPU, memory, storage and I/O capacity. Builds can overlap. Package installations run serially. Changes to shared build dependencies wait for exclusive access. One failed component leaves independent jobs free to finish.
 4. **Verification** — The dispatcher waits for every worker and checks each selected job. The window separates ready, running, queued and failed counts. It displays 100% only after the supervisor records success.
 
-**Debian configuration starts the background installation.** Its final result is recorded in `/Temporary/InfiltratorOS/last-provision.status`. Successful runs archive the logs at `/Temporary/InfiltratorOS/Logs/last-provision-logs.tar.gz` before removing the temporary build directory. If archiving fails, the original logs remain available. Five recent fully supervised failed runs are retained alongside any unresolved or legacy stages.
+**Debian configuration starts the background installation.** Its final result is recorded in `/System/Installation/last-provision.status`. Successful runs archive the logs at `/System/Installation/Logs/last-provision-logs.tar.gz` before removing the temporary build directory. If archiving fails, the original logs remain available. Five recent fully supervised failed runs are retained alongside any unresolved or legacy stages.
 
 The stock Cinnamon Calendar panel applet is changed only through reversible per-user integration, not by removing Cinnamon. Files remains alongside Nemo and does not replace the system default file manager. System Monitor and Calculator have their own post-verification replacement policies.
 

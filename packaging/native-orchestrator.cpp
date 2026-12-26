@@ -25,7 +25,7 @@
 
 namespace fs = std::filesystem;
 using Strings = std::vector<std::string>;
-static const fs::path STATUS_ROOT("/Temporary/InfiltratorOS");
+static const fs::path STATUS_ROOT("/System/Installation");
 
 static void write_text(const fs::path &path, const std::string &value) {
     std::ofstream output(path, std::ios::binary | std::ios::trunc);

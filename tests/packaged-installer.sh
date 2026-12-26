@@ -16,16 +16,24 @@ mkdir "$work/runtime"
 sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
     "$work/control/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$work/runtime"
 sh tests/component-plan.sh "$work/runtime/native-component-worker"
-# Reproduce the failing 1.0.155 upgrade with the packaged maintainer scripts.
+# A user-owned folder must be public while executable and recovery files
+# remain protected outside /Temporary. Include a legacy failed stage.
 sudo install -d -m 0755 -o 1000 -g 1000 /Temporary/InfiltratorOS
-sudo touch /Temporary/InfiltratorOS/old-log
+sudo install -d -m 0700 /Temporary/InfiltratorOS/native-worker.old/font-rollback
+sudo touch /Temporary/InfiltratorOS/native-worker.old/font-rollback/recover
+sudo install -m 0600 /dev/null /Temporary/InfiltratorOS/old-log
 sudo sh "$work/control/preinst" upgrade 1.0.155
-test "$(stat -c '%u:%g:%a' /Temporary/InfiltratorOS)" = 0:0:755
-sudo sh -c 'test -f /Temporary/.infiltratoros-preserved.*/original/old-log'
-test ! -e /Temporary/InfiltratorOS/old-log
+test "$(stat -c '%u:%g:%a' /Temporary/InfiltratorOS)" = 1000:1000:777
+test "$(stat -c %a /Temporary)" = 777
+test "$(stat -c %a /Temporary/InfiltratorOS/old-log)" = 666
+test "$(stat -c '%u:%g:%a' /System/Installation)" = 0:0:755
+sudo sh -c 'test -f /System/Installation/legacy.*/native-worker.old/font-rollback/recover'
+sudo -u nobody sh -c 'echo shared > /Temporary/InfiltratorOS/old-log; mkdir /Temporary/check-shared'
+sudo -u nobody test ! -w /System/Installation
+test "$(stat -c %a /Temporary/check-shared)" = 777
 sudo sh "$work/control/postrm" abort-upgrade 1.0.155
-echo "Packaged preinst migrated the user-owned directory and recovered an aborted upgrade."
-sudo sh tests/native-build-isolation.sh "$work/runtime/native-component-worker" /Temporary/InfiltratorOS
+echo "Packaged preinst shared scratch, preserved the old recovery data and handled abort."
+sudo sh tests/native-build-isolation.sh "$work/runtime/native-component-worker" /System/Installation
 # A separate process inspects the widgets after the real window's first refresh.
 cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared tests/progress-window-test.c -o "$work/widgets.so" \
     $(pkg-config --cflags --libs gtk+-3.0) -lm
@@ -54,7 +62,7 @@ record() {
     printf 'state=%s\nprogress=%s\nstage=Fixture\ndetail=\n' "$2" "$3" > "$status/$1-install.status"
 }
 summary() {
-    printf 'state=complete\nstage=%s\ntotal=2\n' "$1" | sudo tee /Temporary/InfiltratorOS/last-provision.status >/dev/null
+    printf 'state=complete\nstage=%s\ntotal=2\n' "$1" | sudo tee /System/Installation/last-provision.status >/dev/null
 }
 summary "$work/unrelated"
 echo unpacking > "$stage/phase"

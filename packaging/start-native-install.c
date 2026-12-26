@@ -17,6 +17,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "installer-process.h"
+#include "shared-temporary.h"
 
 #define ENV_LIMIT 65536U
 #define TEXT_LIMIT 4096U
@@ -236,7 +237,7 @@ static int spawn_progress_ui(DesktopSession *session)
 {
     if (!session->found) return 1;
     const char *runtime = getenv("INFILTRATOROS_INSTALL_RUNTIME");
-    static const char prefix[] = "/Temporary/InfiltratorOS/native-worker.";
+    static const char prefix[] = "/System/Installation/native-worker.";
     if (!runtime || strncmp(runtime, prefix, sizeof(prefix) - 1U) != 0 ||
         strchr(runtime + sizeof(prefix) - 1U, '/') || !runtime[sizeof(prefix) - 1U])
         die("the temporary installation runtime is missing");
@@ -292,6 +293,8 @@ static int spawn_progress_ui(DesktopSession *session)
 int main(int argc, char **argv)
 {
     if (geteuid() != 0) die("must run as root");
+    if (argc == 2 && !strcmp(argv[1], "--prepare-temporary"))
+        return prepare_shared_temporary("/Temporary", "/System/Installation") == 0 ? 0 : 1;
     if (argc != 2 || strcmp(argv[1], "--show-progress") != 0) die("expected --show-progress");
     DesktopSession session = find_desktop_session();
     int result = spawn_progress_ui(&session);

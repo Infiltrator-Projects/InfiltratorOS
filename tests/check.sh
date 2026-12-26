@@ -54,7 +54,7 @@ cp packaging/*.json "$WORK/"
 sh tests/component-plan.sh "$WORK/native-component-test"
 if [ "${1:-}" = --disposable-ci ]; then
     [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] || exit 2
-    sudo "$WORK/native-component-test" --rollback-fixture /Temporary
+    sudo "$WORK/native-component-test" --rollback-fixture /var/tmp
     sudo sh tests/supervisor-recovery.sh
 fi
 cc -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic -c packaging/native-progress-count.c -o "$WORK/orchestrator-progress.o"
@@ -76,9 +76,10 @@ sh tests/native-icons.sh
 sh tests/bootstrap-fonts.sh
 sh tests/supervisor-recovery.sh
 
+sh tests/shared-temporary.sh
 sh tests/boot-state.sh
 sh tests/font-cache.sh
-grep -Fq '"/Temporary/InfiltratorOS/native-worker."' packaging/start-native-install.c
+grep -Fq '"/System/Installation/native-worker."' packaging/start-native-install.c
 
 mkdir -p "$WORK/native-checks"
 printf '%s\n' 'known-good-native-installer' > "$WORK/native.run"

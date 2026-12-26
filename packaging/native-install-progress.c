@@ -100,7 +100,7 @@ static int finished_run_outcome(const char *status_path, int *total)
         g_file_test(aborted, G_FILE_TEST_IS_REGULAR)) return 2;
     if (snprintf(aborted, sizeof(aborted), "%s/../FAILED", status_path) < (int)sizeof(aborted) &&
         g_file_test(aborted, G_FILE_TEST_IS_REGULAR)) return 2;
-    FILE *file = fopen("/Temporary/InfiltratorOS/last-provision.status", "r");
+    FILE *file = fopen("/System/Installation/last-provision.status", "r");
     if (!file) return 0;
     char state[64], stage[4096], expected[4096], count[64];
     *total = 0;
@@ -127,7 +127,7 @@ static int finished_run_outcome(const char *status_path, int *total)
     // no cooperating writer remains. Do not infer this during dpkg unpack.
     if (snprintf(aborted, sizeof(aborted), "%s/../supervisor-started", status_path) < (int)sizeof(aborted) &&
         g_file_test(aborted, G_FILE_TEST_IS_REGULAR)) {
-        int fd = open("/Temporary/InfiltratorOS/provision.lock", O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+        int fd = open("/System/Installation/provision.lock", O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
         if (fd >= 0) {
             int available = flock(fd, LOCK_SH | LOCK_NB);
             if (available == 0) (void)flock(fd, LOCK_UN);
@@ -208,9 +208,9 @@ static gboolean refresh_status(gpointer data)
 
     char detail[512] = {0};
     if (jobs.failed)
-        snprintf(detail, sizeof(detail), "Failed component · %s  |  Logs in /Temporary/InfiltratorOS", jobs.first_failure);
+        snprintf(detail, sizeof(detail), "Failed component · %s  |  Logs in /System/Installation", jobs.first_failure);
     else if (outcome > 1)
-        snprintf(detail, sizeof(detail), "Logs in /Temporary/InfiltratorOS");
+        snprintf(detail, sizeof(detail), "Logs in /System/Installation");
     set_detail(ui, detail);
     if (outcome > 1) {
         gtk_label_set_text(GTK_LABEL(ui->title),
@@ -548,7 +548,7 @@ int main(int argc, char **argv)
         GtkWidget *error = gtk_message_dialog_new(NULL, GTK_DIALOG_MODAL,
             GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
             "InfiltratorOS cannot resolve its verified fonts or Common theme. "
-            "See /Temporary/InfiltratorOS for installation details.");
+            "See /System/Installation for installation details.");
         gtk_dialog_run(GTK_DIALOG(error));
         gtk_widget_destroy(error);
         return EXIT_FAILURE;

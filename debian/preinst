@@ -5,7 +5,7 @@
 # in /System/Resources/Fonts before launching GTK. No alternate font path.
 set -eu
 umask 022
-STATUS_ROOT=/Temporary/InfiltratorOS
+STATUS_ROOT=/System/Installation
 BOOTSTRAP_SHA256='@BOOTSTRAP_SHA256@'
 VERSION='@VERSION@'
 # @BOOTSTRAP_FONT_FUNCTIONS@
@@ -38,6 +38,7 @@ if [ "${1:-}" = --verify-bootstrap-bundle ]; then
 fi
 
 case "${1:-}" in install|upgrade) ;; *) exit 0 ;; esac
+check_legacy_workers /Temporary/InfiltratorOS || exit 1
 prepare_status_root "$STATUS_ROOT" || exit 1
 if [ -L "$STATUS_ROOT/provision.lock" ]; then
     echo 'InfiltratorOS: provisioning lock is a symbolic link.' >&2
@@ -89,6 +90,8 @@ unpack_bootstrap "$stage" || {
     echo 'InfiltratorOS could not verify the early graphical installer.' >&2
     exit 1
 }
+"$stage/start-native-install" --prepare-temporary
+touch "$stage/shared-storage-ready"
 # Publish the recovery pointer before touching permanent fonts, so even a
 # SIGKILL between font replacements leaves a discoverable journal.
 printf '%s\n' "$stage" > "$pending.tmp"

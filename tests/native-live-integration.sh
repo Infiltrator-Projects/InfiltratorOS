@@ -16,9 +16,9 @@ for name in infiltrator-filesystem-ofs infiltrator-clock-binary; do
         exit 1
     fi
 done
-install -d -m1777 /Temporary
-install -d -m0755 /Temporary/InfiltratorOS
-stage=$(mktemp -d /Temporary/InfiltratorOS/native-worker.live.XXXXXXXX)
+install -d -m0777 /Temporary
+install -d -m0755 /System/Installation
+stage=$(mktemp -d /System/Installation/native-worker.live.XXXXXXXX)
 cleanup() {
     rc=$?
     trap - EXIT

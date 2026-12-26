@@ -28,7 +28,7 @@ DIST="$ROOT/dist"
 WORK="$ROOT/.build/infiltratoros_${VERSION}"
 PKGROOT="$WORK/root"
 # Application workers remain only in the signed maintainer-script bundle;
-# they are staged under /Temporary/InfiltratorOS during installation.
+# they are staged under /System/Installation during installation.
 RUNTIME_BUILD="$WORK/native-runtime"
 THEME_DIR="$PKGROOT/usr/share/plymouth/themes/infiltratoros"
 FONT_DIR="$PKGROOT/System/Resources/Fonts"
@@ -70,7 +70,7 @@ mkdir -p \
     "$PKGROOT/Users" \
     "$PKGROOT/Volumes" \
     "$PKGROOT/Temporary"
-chmod 1777 "$PKGROOT/Temporary"
+chmod 0777 "$PKGROOT/Temporary"
 stage='verifying artwork and fonts'
 test -f "$FONT_MANIFEST"
 (cd "$ROOT/assets/fonts" && sha256sum -c SHA256SUMS)

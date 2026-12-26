@@ -1,63 +1,30 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The shared temporary root is sticky and writable by all users. Keep the
-# privileged installation directory installer-owned and non-writable by
-# other users; never follow symlinks or take over an untrusted directory.
+# Installation binaries and recovery records cannot share the public tree.
+# Check both levels before trusting a lock, journal or existing run directory.
 prepare_status_root() (
     root=$1
-    parent=${root%/*}
-    owner="$(id -u):$(id -g)"
-    fail() {
-        echo "InfiltratorOS: unsafe or inaccessible temporary directory: $1" >&2
-        return 1
-    }
-    if [ -L "$parent" ]; then
-        fail "$parent"; return 1
-    fi
-    if [ ! -d "$parent" ]; then
-        mkdir -m 0755 -- "$parent" || return 1
-    fi
-    if [ -L "$parent" ] || [ "$(stat -c '%u:%g' -- "$parent")" != "$owner" ]; then
-        fail "$parent"; return 1
-    fi
-    chmod 1777 -- "$parent" || return 1
-    if [ -L "$root" ]; then
-        fail "$root"; return 1
-    fi
-    # Older installations can leave this exact name owned by a desktop
-    # user. Preserve the entire directory without trusting any of its files
-    # as root, including lock names, pending journals and symlinks.
-    if [ -d "$root" ] && [ "$(stat -c %u -- "$root")" != "$(id -u)" ]; then
-        [ "$(id -u)" = 0 ] && [ "${root##*/}" = InfiltratorOS ] &&
-            [ "$(stat -c %d -- "$root")" = "$(stat -c %d -- "$parent")" ] || {
-                fail "$root"; return 1;
-            }
-        if mountpoint -q -- "$root"; then fail "$root"; return 1; fi
-        # An inherited flock may outlive the process that acquired it. Check
-        # open descriptors without opening lock paths in a user-owned tree.
-        [ -d /proc/self/fd ] || { fail "$root"; return 1; }
-        busy=$(find /proc/[0-9]*/fd -maxdepth 1 -type l \
-            \( -lname "$root/provision.lock" -o -lname "$root/provision-pending.lock" \
-               -o -lname "$root/native-install.lock" \) -print -quit 2>/dev/null || :)
-        if [ -n "$busy" ]; then
-            echo "InfiltratorOS installation is active. Retry after it finishes." >&2
+    for path in "${root%/*}" "$root"; do
+        [ ! -L "$path" ] || return 1
+        if [ ! -e "$path" ]; then mkdir -m 0755 -- "$path" || return 1; fi
+        if [ ! -d "$path" ] || [ "$(stat -c %u -- "$path")" != "$(id -u)" ]; then
+            echo "InfiltratorOS: unsafe installation directory: $path" >&2
             return 1
         fi
-        saved=$(mktemp -d "$parent/.infiltratoros-preserved.XXXXXXXX") || return 1
-        if ! mv -T -- "$root" "$saved/original"; then
-            rmdir -- "$saved" 2>/dev/null || :
-            fail "$root"; return 1
-        fi
-        echo "InfiltratorOS preserved the previous user-owned directory at $saved/original." >&2
-    fi
-    if [ ! -d "$root" ]; then
-        mkdir -m 0755 -- "$root" || return 1
-    fi
-    if [ -L "$root" ] || [ "$(stat -c '%u' -- "$root")" != "$(id -u)" ]; then
-        fail "$root"; return 1
-    fi
-    mode=$(stat -c '%a' -- "$root") || return 1
-    if [ "$((0$mode & 022))" -ne 0 ]; then
-        fail "$root"; return 1
+        mode=$(stat -c %a -- "$path") || return 1
+        [ "$((0$mode & 022))" -eq 0 ] || return 1
+    done
+)
+
+# A pre-1.0.163 worker can still be using the old installation directory.
+# Check inherited descriptors without opening paths in the public tree.
+check_legacy_workers() (
+    [ -d /proc/self/fd ] || return 1
+    busy=$(find /proc/[0-9]*/fd -maxdepth 1 -type l \
+        \( -lname "$1/provision.lock" -o -lname "$1/provision-pending.lock" \
+           -o -lname "$1/native-install.lock" \) -print -quit 2>/dev/null || :)
+    if [ -n "$busy" ]; then
+        echo 'A previous InfiltratorOS installation is active. Retry after it finishes.' >&2
+        return 1
     fi
 )
 

@@ -1,3 +1,10 @@
+## 1.0.163 — Separate shared temporary files from installer state
+
+- **All local users can read, modify and delete data under `/Temporary`.** Setup opens existing directories, ordinary files and executable files, and enables inherited sharing on filesystems with POSIX ACL support. Keep private data elsewhere.
+- Preserve older installer recovery data separately under `/System/Installation/legacy.*`. Skip symbolic links, multiply linked files, special entries and nested mounts during permission changes.
+- Keep running workers, locks, status and package recovery outside the public tree. Clean up executable files after the supervisor finishes. The result is in `/System/Installation/last-provision.status`.
+- Test upgrades with a user-owned temporary directory and verify shared access from a second local account.
+
 ## 1.0.162 — Preserve user-owned installation directories on upgrade
 
 - When a desktop user owns `/Temporary/InfiltratorOS`, move the directory intact into a private holding directory and create a clean, root-owned installation directory. Print the saved location in the package log.

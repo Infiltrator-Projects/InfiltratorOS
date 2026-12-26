@@ -4,8 +4,8 @@
 # installation-only; they are never installed in /System/Commands.
 set -eu
 
-STATUS_ROOT=/Temporary/InfiltratorOS
-# All InfiltratorOS-owned installation files stay under the native /Temporary root.
+STATUS_ROOT=/System/Installation
+# Only this protected directory provides privileged installer input.
 BUNDLE_SHA256='@NATIVE_RUNTIME_SHA256@'
 VERSION='@VERSION@'
 # @SUPERVISOR_RECOVERY_FUNCTIONS@
@@ -56,6 +56,7 @@ if [ "${1:-}" != configure ]; then
     exit 0
 fi
 
+check_legacy_workers /Temporary/InfiltratorOS || exit 1
 prepare_status_root "$STATUS_ROOT" || exit 1
 if [ -L "$STATUS_ROOT/provision.lock" ]; then
     echo 'InfiltratorOS: provisioning lock is a symbolic link.' >&2
@@ -159,6 +160,9 @@ if ! unpack_native_workers "$stage"; then
     exit 1
 fi
 
+if [ ! -f "$stage/shared-storage-ready" ]; then
+    "$stage/start-native-install" --prepare-temporary
+fi
 publish_phase fonts
 if [ ! -f "$stage/early-ui-started" ]; then
     result=0
@@ -174,7 +178,7 @@ publish_phase boot
 configure_boot "" "$STATUS_ROOT"
 
 # Every run owns its own status and log directory beneath its temporary
-# worker stage. No run may remove shared /Temporary/InfiltratorOS or files
+# worker stage. No run may remove shared /System/Installation or files
 # belonging to a previous or concurrent installation.
 # The background supervisor inherits FD 9 and retains the provision lock
 # while it waits for every child. Running the dispatcher synchronously here
@@ -200,6 +204,11 @@ configure_boot "" "$STATUS_ROOT"
             exit 0 ;;
     esac
     touch "$stage/SUPERVISOR_REAPED"
+    # Do not retain working executables with diagnostics or recovery records.
+    rm -f -- "$stage/native-component-worker" "$stage/orchestrate-native-install" \
+        "$stage/start-native-install" "$stage/native-install-progress" \
+        "$stage/temporal-resources.json" "$stage/filesystem-resources.json" \
+        "$stage/filesystem-additional.json" || :
     # Retain five recent failed, fully supervised runs. Never prune legacy or
     # unresolved stages: a FAILED marker alone does not prove process exit.
     prune_failed_runs() (

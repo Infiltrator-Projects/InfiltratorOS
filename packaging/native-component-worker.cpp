@@ -64,7 +64,7 @@ constexpr std::size_t MAX_ASSET = 512u * 1024u * 1024u;
 
 // Process, file, lock and status primitives
 
-const fs::path ROOT("/Temporary/InfiltratorOS");
+const fs::path ROOT("/System/Installation");
 
 std::string lowercase(std::string s) {
     std::transform(s.begin(), s.end(), s.begin(),
@@ -880,7 +880,6 @@ static void isolate_mount_writes(const fs::path &folder) {
     if (chmod(tmp.c_str(), 01777) || chmod(shm.c_str(), 01777))
         throw std::runtime_error("Cannot establish private temporary directories");
     auto checked = [](int result, const char *operation) {
-        // open() returns a nonnegative descriptor on success.
         if (result < 0) throw std::runtime_error(std::string(operation) + ": " + std::strerror(errno));
     };
     checked(unshare(CLONE_NEWNS), "Cannot create isolated build mount namespace");
@@ -896,20 +895,14 @@ static void isolate_mount_writes(const fs::path &folder) {
         checked(mount(shm.c_str(), "/dev/shm", nullptr, MS_BIND, nullptr), "Cannot isolate /dev/shm");
         writable.emplace_back("/dev/shm");
     }
-    // Some published RUNs use /Temporary directly, ignoring TMPDIR. Give
-    // each its own empty workspace. Preserve the original installer tree
-    // read-only at its existing path so verified RUNs and logs stay visible.
+    // Published RUNs using /Temporary directly get per-build scratch.
+    // Installer state is outside that mount. Only this job's own folder
+    // becomes writable on the system tree.
     const auto temporary = folder / "Temporary";
-    fs::create_directories(temporary / ROOT.filename());
-    checked(chmod(temporary.c_str(), 01777), "Cannot protect native temporary directory");
-    const int original = open(ROOT.c_str(), O_PATH | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
-    checked(original, "Cannot open installer workspace");
+    fs::create_directory(temporary);
+    checked(chmod(temporary.c_str(), 0777), "Cannot prepare temporary directory");
     checked(mount(temporary.c_str(), "/Temporary", nullptr, MS_BIND, nullptr),
             "Cannot isolate /Temporary");
-    const std::string source = "/proc/self/fd/" + std::to_string(original);
-    checked(mount(source.c_str(), ROOT.c_str(), nullptr, MS_BIND, nullptr),
-            "Cannot restore installer workspace");
-    close(original);
     checked(mount(folder.c_str(), folder.c_str(), nullptr, MS_BIND, nullptr),
             "Cannot bind private scratch");
     struct mount_attr attrs{};

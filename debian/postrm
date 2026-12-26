@@ -4,7 +4,7 @@
 set -eu
 case "${1:-}" in abort-install|abort-upgrade) ;; *) exit 0 ;; esac
 # @BOOTSTRAP_FONT_FUNCTIONS@
-root=/Temporary/InfiltratorOS
+root=/System/Installation
 pending="$root/preinstall-@VERSION@.pending"
 [ -f "$pending" ] && [ ! -L "$pending" ] || exit 0
 stage=$(cat "$pending")

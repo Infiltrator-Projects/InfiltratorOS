@@ -7,6 +7,9 @@ Maintainer: Infiltrator Projects <noreply@infiltrator-projects.invalid>
 Pre-Depends: libgtk-3-0t64 | libgtk-3-0, fontconfig, util-linux
 Depends: plymouth, apt, git, dpkg-repack, wget, ca-certificates, bash, binutils, coreutils, libcurl4t64 | libcurl4, libjson-c5, sbsigntool
 Description: InfiltratorOS branding and native application integration
+ All users can read, modify and delete data in /Temporary. Upgrades extend
+ this to existing regular files and folders. Keep private data elsewhere.
+ .
  Installs the canonical InfiltratorOS Plymouth splash for Debian and
  Linux Mint derived systems, selects it as the active theme, rebuilds
  initramfs, and replaces distribution System Monitor and Calculator packages
