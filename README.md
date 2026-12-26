@@ -38,6 +38,8 @@ InfiltratorOS keeps only a local component inventory. Each selected worker resol
 - `/System/Resources/Fonts` contains 23 verified MB Corpo/Daimler fonts; `/System/Resources/Icons` contains 1,233 verified named icons. InfiltratorOS owns these shared files, which are placed directly in the native directories without permanent `Seed` folders or duplicate installed archives.
 - `/Temporary/InfiltratorOS` holds run-scoped workers, downloads, progress, logs and locks. Successful provisioning cleans up temporary installers; failure diagnostics are retained. Installation does not clear `/Volumes`.
 
+If a desktop user owns `/Temporary/InfiltratorOS`, setup preserves it under `/Temporary/.infiltratoros-preserved.XXXXXXXX/original` and prints the exact location. It creates a separate root-owned directory for the new run. An active installation must finish before this migration can proceed.
+
 ## How the upgrade runs
 
 The installer uses four temporary programs. The launcher opens one progress window, the dispatcher supervises the installation, and a shared native worker handles the selected components. On a headless machine the dispatcher performs the same checks without opening a window.

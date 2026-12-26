@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Only on a clean hosted VM. Never run maintainer-script configuration, BOOT
+# Only on a clean hosted VM. Never install live packages through postinst, BOOT
 # or a live install. Inspect the real executables extracted from the DEB.
 set -euo pipefail
 [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && $# == 1 && ! -e /System && ! -e /Temporary/InfiltratorOS ]]
@@ -16,7 +16,15 @@ mkdir "$work/runtime"
 sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
     "$work/control/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$work/runtime"
 sh tests/component-plan.sh "$work/runtime/native-component-worker"
-sudo mkdir -p /Temporary/InfiltratorOS
+# Reproduce the failing 1.0.155 upgrade with the packaged maintainer scripts.
+sudo install -d -m 0755 -o 1000 -g 1000 /Temporary/InfiltratorOS
+sudo touch /Temporary/InfiltratorOS/old-log
+sudo sh "$work/control/preinst" upgrade 1.0.155
+test "$(stat -c '%u:%g:%a' /Temporary/InfiltratorOS)" = 0:0:755
+sudo sh -c 'test -f /Temporary/.infiltratoros-preserved.*/original/old-log'
+test ! -e /Temporary/InfiltratorOS/old-log
+sudo sh "$work/control/postrm" abort-upgrade 1.0.155
+echo "Packaged preinst migrated the user-owned directory and recovered an aborted upgrade."
 sudo sh tests/native-build-isolation.sh "$work/runtime/native-component-worker" /Temporary/InfiltratorOS
 # A separate process inspects the widgets after the real window's first refresh.
 cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared tests/progress-window-test.c -o "$work/widgets.so" \

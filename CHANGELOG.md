@@ -1,3 +1,9 @@
+## 1.0.162 — Preserve user-owned installation directories on upgrade
+
+- When a desktop user owns `/Temporary/InfiltratorOS`, move the directory intact into a private holding directory and create a clean, root-owned installation directory. Print the saved location in the package log.
+- Refuse to move an active installation or a mount point. Continue to reject symlinks and writable-by-others privileged state. Never run recovery instructions from the user-owned directory.
+- Exercise the UID 1000 upgrade case, existing locks, preserved files and repeated configuration on the disposable build machine.
+
 ## 1.0.161 — Simplify the native installer
 
 - Replace 25 temporary executables with four. One inventory covers all 104 components, including all 44 filesystem selections. BOOT still runs before parallel builds and serial package installation.

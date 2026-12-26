@@ -23,6 +23,32 @@ prepare_status_root() (
     if [ -L "$root" ]; then
         fail "$root"; return 1
     fi
+    # Older installations can leave this exact name owned by a desktop
+    # user. Preserve the entire directory without trusting any of its files
+    # as root, including lock names, pending journals and symlinks.
+    if [ -d "$root" ] && [ "$(stat -c %u -- "$root")" != "$(id -u)" ]; then
+        [ "$(id -u)" = 0 ] && [ "${root##*/}" = InfiltratorOS ] &&
+            [ "$(stat -c %d -- "$root")" = "$(stat -c %d -- "$parent")" ] || {
+                fail "$root"; return 1;
+            }
+        if mountpoint -q -- "$root"; then fail "$root"; return 1; fi
+        # An inherited flock may outlive the process that acquired it. Check
+        # open descriptors without opening lock paths in a user-owned tree.
+        [ -d /proc/self/fd ] || { fail "$root"; return 1; }
+        busy=$(find /proc/[0-9]*/fd -maxdepth 1 -type l \
+            \( -lname "$root/provision.lock" -o -lname "$root/provision-pending.lock" \
+               -o -lname "$root/native-install.lock" \) -print -quit 2>/dev/null || :)
+        if [ -n "$busy" ]; then
+            echo "InfiltratorOS installation is active. Retry after it finishes." >&2
+            return 1
+        fi
+        saved=$(mktemp -d "$parent/.infiltratoros-preserved.XXXXXXXX") || return 1
+        if ! mv -T -- "$root" "$saved/original"; then
+            rmdir -- "$saved" 2>/dev/null || :
+            fail "$root"; return 1
+        fi
+        echo "InfiltratorOS preserved the previous user-owned directory at $saved/original." >&2
+    fi
     if [ ! -d "$root" ]; then
         mkdir -m 0755 -- "$root" || return 1
     fi

@@ -55,6 +55,7 @@ sh tests/component-plan.sh "$WORK/native-component-test"
 if [ "${1:-}" = --disposable-ci ]; then
     [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ] || exit 2
     sudo "$WORK/native-component-test" --rollback-fixture /Temporary
+    sudo sh tests/supervisor-recovery.sh
 fi
 cc -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic -c packaging/native-progress-count.c -o "$WORK/orchestrator-progress.o"
 cc -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic -c packaging/installer-status.c -o "$WORK/orchestrator-status.o"
