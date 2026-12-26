@@ -794,12 +794,17 @@ struct PreviousPackage {
     fs::path folder, package;
     std::string version, architecture, sha;
 };
+// dpkg lists names referenced by other packages even before their first
+// install. A reference has neither version nor architecture to recover.
+static bool no_previous_package(const Strings &identity) {
+    return identity.empty() || (identity.size() == 1 && identity.front() == "unknown ok not-installed") ||
+           identity.front().rfind("deinstall ", 0) == 0 || identity.front().rfind("purge ", 0) == 0;
+}
 static std::optional<PreviousPackage> capture_previous_package(const Entry &entry,
                                                                const fs::path &recovery) {
     const std::string format = std::string("$") + "{Status}\t$" + "{Version}\t$" + "{Architecture}";
     const auto identity = tabs(pkg_query(entry.package, format));
-    if (identity.empty() || identity[0].rfind("deinstall ", 0) == 0 ||
-        identity[0].rfind("purge ", 0) == 0) return std::nullopt;
+    if (no_previous_package(identity)) return std::nullopt;
     if (identity.size() != 3 || identity[0] != "install ok installed")
         throw std::runtime_error("Existing package is not in a recoverable installed state: " + entry.package);
     TempDir snapshot(recovery, "rollback-" + entry.slug() + "-");

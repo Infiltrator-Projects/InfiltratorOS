@@ -153,6 +153,22 @@ int main(int argc, char **argv) {
         return native_component_worker_entrypoint(argc, argv);
     try {
         check_build_resources();
+        {
+            TempDir database(fs::temp_directory_path(), "dpkg-reference-");
+            save(database.path / "status",
+                 "Package: reference-fixture\nStatus: install ok installed\nArchitecture: amd64\n"
+                 "Version: 1.0\nBreaks: infiltrator-clock-unix (<< 1.1)\n"
+                 "Description: fixture\nMaintainer: Test <test@example.org>\n\n");
+            const auto ref = output({"/usr/bin/dpkg-query", "--admindir=" + database.path.string(),
+                                     "-W", "-f=${Status}\t${Version}\t${Architecture}", "infiltrator-clock-unix"});
+            check(ref == "unknown ok not-installed" && no_previous_package(tabs(ref)),
+                  "dpkg reference-only entries have no rollback payload");
+            for (const auto *state : {"install ok installed", "install ok unpacked",
+                                      "install reinstreq half-installed", "install ok half-configured",
+                                      "unknown ok not-installed"})
+                check(!no_previous_package(tabs(std::string(state) + "\t1.0\tamd64")),
+                      "previous or inconsistent packages must still pass recovery checks");
+        }
         for (const auto &contract : infiltrator_native::application_contracts) {
             const auto entry = application(std::string(contract.slug));
             check(entry.slug() == contract.slug && entry.repo == contract.repository &&

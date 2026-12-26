@@ -57,3 +57,20 @@ rm "$themes/default.plymouth"
 run 12
 run 13
 echo 'Boot configuration reuse, invalidation and interrupted retry passed.'
+
+separate=$root/other-boot
+mkdir "$separate"
+if write_split_boot_options "$separate" "" 'ro'; then exit 1; fi
+if write_split_boot_options "$separate" 'bad"uuid' 'ro'; then exit 1; fi
+test ! -e "$separate/boot_linux.conf"
+write_split_boot_options "$separate" 91a1-4022 'root=LABEL=old rw rootflags=subvol=@ initrd=old debug'
+grep -Fxq '"Boot with normal options" "ro root=UUID=91a1-4022 rootflags=subvol=@ quiet splash"' "$separate/boot_linux.conf"
+grep -Fxq '"Boot into single-user mode" "ro root=UUID=91a1-4022 rootflags=subvol=@ single"' "$separate/boot_linux.conf"
+echo custom > "$separate/boot_linux.conf"
+write_split_boot_options "$separate" 91a1-4023 ''
+grep -qx custom "$separate/boot_linux.conf"
+mv "$separate/boot_linux.conf" "$separate/boot-linux.conf"
+write_split_boot_options "$separate" 91a1-4023 ''
+test ! -e "$separate/boot_linux.conf"
+grep -qx custom "$separate/boot-linux.conf"
+echo 'Separate boot volume configuration and administrator settings passed.'

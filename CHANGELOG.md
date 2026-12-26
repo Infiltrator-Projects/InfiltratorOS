@@ -1,3 +1,9 @@
+## 1.0.164 — Handle first installs and separate boot partitions
+
+- Treat a Debian package name referenced only by another package as a first install. Continue to check existing packages and preserve rollback archives.
+- On systems with a separate `/boot` partition, give BOOT the root filesystem UUID next to the kernel. Preserve existing administrator options and the current root subvolume setting.
+- Add regression tests using a real Debian package database and separate boot directory fixtures.
+
 ## 1.0.163 — Separate shared temporary files from installer state
 
 - **All local users can read, modify and delete data under `/Temporary`.** Setup opens existing directories, ordinary files and executable files, and enables inherited sharing on filesystems with POSIX ACL support. Keep private data elsewhere.

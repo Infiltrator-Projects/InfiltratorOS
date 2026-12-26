@@ -35,8 +35,42 @@ boot_snapshot() (
         "$root/usr/sbin/update-initramfs" || return 1
 )
 
+# BOOT looks beside the kernel for Linux options. With a separate /boot
+# volume its fallback cannot see /etc/fstab on the root filesystem.
+write_split_boot_options() (
+    dir=$1
+    uuid=$2
+    cmdline=$3
+    for name in boot_linux.conf boot-linux.conf; do
+        [ ! -e "$dir/$name" ] && [ ! -L "$dir/$name" ] || return 0
+    done
+    case "$uuid" in ''|*[!a-fA-F0-9-]*) echo 'Cannot identify the root filesystem for BOOT' >&2; return 1 ;; esac
+    options="ro root=UUID=$uuid"
+    # Carry the existing subvolume choice without copying transient kernel
+    # arguments, credentials, an old initrd path or emergency boot flags.
+    set -f
+    for arg in $cmdline; do
+        case "$arg" in
+            rootflags=*)
+                case "$arg" in *[!a-zA-Z0-9=@_.,/:-]*) return 1 ;; esac
+                options="$options $arg"
+                ;;
+        esac
+    done
+    config=$(mktemp "$dir/.infiltratoros-linux.XXXXXXXX") || return 1
+    trap 'rm -f -- "$config"' EXIT
+    printf '"Boot with normal options" "%s quiet splash"\n"Boot into single-user mode" "%s single"\n' \
+        "$options" "$options" > "$config" || return 1
+    chmod 0644 "$config" || return 1
+    mv -nT -- "$config" "$dir/boot_linux.conf" || return 1
+)
+
 configure_boot() (
     root=$1
+    if mountpoint -q "$root/boot"; then
+        write_split_boot_options "$root/boot" "$(findmnt -rn -o UUID -T "${root:-/}")" \
+            "$(cat "$root/proc/cmdline")" || return 1
+    fi
     stamp="$2/boot-config.sha256"
     temporary=$(mktemp -d "$2/.boot-check.XXXXXXXX") || return 1
     trap 'rm -rf -- "$temporary"' EXIT
