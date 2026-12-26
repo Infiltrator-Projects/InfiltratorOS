@@ -151,102 +151,18 @@ desktop)
     sleep 10
     picture baseline
     ;;
-install)
-    download "$base/$deb" "$deb"
-    download "$base/SHA256SUMS.txt" sums
-    grep -F "  $deb" sums | sha256sum -c -
-    echo "257f53f09ddbdce448b9b4640452a0398b55a29e0b55659023b97db0d145f14b  $deb" | sha256sum -c -
-    sha256sum "$deb" > "$out/package.sha256"
-    scp -P 22022 "${opts[@]}" "$deb" oscheck@127.0.0.1:
-    run_guest install | tee "$out/apt-install"
-    picture installing
+baseline-filesystems)
+    scp -P 22022 "${opts[@]}" "$repo/tests/mint-filesystem-versions.sh" "$repo/tests/filesystem-versions.txt" oscheck@127.0.0.1:
+    guest 'sudo bash /home/oscheck/mint-filesystem-versions.sh baseline' | tee "$out/old-packages"
     ;;
-watch)
-    start=$SECONDS
-    while :; do
-        line=$(run_guest progress)
-        echo "$(date -u +%T) $line" | tee -a "$out/progress"
-        if [[ $line != running* ]] || (( SECONDS-start >= $2 )); then break; fi
-        sleep 25
-    done
-    run_guest report > "$out/records-current"
-    run_guest activity > "$out/activity"
-    run_guest errors > "$out/diagnostics-current"
-    run_guest bootlog > "$out/native-boot.log"
-    if grep -q '^boot complete ' "$out/records-current"; then
-        run_guest signed-files > "$out/efi-early" || echo 'Inspect signed file report'
-    fi
-    picture "progress-$2"
-    df -h .
-    echo "progress=$(echo "$line" | tr -cd 'A-Za-z0-9 -' | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+test-native|test-compare)
+    guest "sudo bash /home/oscheck/mint-filesystem-versions.sh ${1#test-}" | tee "$out/${1#test-}"
     ;;
-audit)
-    run_guest trust | tee "$out/secure-before"
-    run_guest packages > "$out/packages-before.tsv"
-    run_guest bootlog > "$out/native-boot.log"
-    run_guest signed-files > "$out/efi-before" || echo 'Inspect signed file report'
-    run_guest snapshot | tee "$out/before-reboot"
-    run_guest report > "$out/records-before"
-    run_guest errors > "$out/diagnostics-before"
-    guest 'sudo cat /proc/sys/kernel/random/boot_id' > "$out/before.id"
-    guest 'sudo test ! -e /run/ios-164-random-boot-test && sudo touch /run/ios-164-random-boot-test'
-    guest 'sudo cat /System/Installation/last-provision.status' | tee "$out/summary"
-    if grep -q '^state=running$' "$out/summary"; then echo 'Queue still active, refusing power off'; exit 1; fi
-    picture before-poweroff
-    ;;
-reboot)
-    guest 'sudo sync && sudo systemctl poweroff' || true
-    for ((i=0;i<120;i++)); do [[ -s vm.pid ]] || break; sleep 1; done
-    [[ ! -s vm.pid ]]
-    cp variables.fd installed-variables.fd
-    phase=installed
-    launch
-    if ! wait_boot 175; then
-        echo 'Boot did not return unaided. Recording firmware and guest display.'
-        picture boot-timeout
-        tail -50 "$out/installed.serial"
-        exit 1
-    fi
-    ! cmp -s "$out/before.id" "$out/installed.id" || exit 1
-    guest 'test ! -e /run/ios-164-random-boot-test'
-    for ((i=0;i<60;i++)); do guest 'pgrep -x -u oscheck cinnamon >/dev/null' && break; sleep 2; done
-    sleep 7
-    picture cinnamon-start
-    sleep 35
-    picture installed-desktop
-    guest 'DISPLAY=:0 xwininfo -root -tree | head -100' > "$out/desktop-windows" || true
-    run_guest trust | tee "$out/secure-after"
-    run_guest signed-files > "$out/efi-after" || echo 'Inspect signed file report'
-    run_guest snapshot | tee "$out/after-reboot"
-    run_guest packages > "$out/installed-packages.tsv"
-    run_guest report > "$out/records-after"
-    guest 'dpkg-query -W cinnamon; cat /etc/linuxmint/info; stat -c "%n %u:%g %a" /Temporary /Temporary/InfiltratorOS /System/Installation' | tee "$out/permissions"
-    ;;
-verify)
-    test "$(wc -l < "$out/records-after")" -eq 104
-    grep -qx 'state=complete' "$out/summary"
-    test "$(grep -c ' complete ' "$out/records-after")" -eq 104
-    cmp "$out/records-before" "$out/records-after"
-    cmp "$out/packages-before.tsv" "$out/installed-packages.tsv"
-    cmp "$out/efi-before" "$out/efi-after"
-    run_guest verify
-    grep -Fi 'InfiltratorOS' "$out/installed.serial" | head -c 1500 || true
-    ;;
-collect)
+evidence)
     if [[ -s vm.pid ]]; then
-        picture final
-        run_guest errors > "$out/diagnostics-final" || true
-        run_guest report > "$out/records-final" || true
-        run_guest snapshot > "$out/last-state" || true
-        guest 'sudo tail -n 80 /var/log/apt/term.log' > "$out/apt-last" || true
-        guest 'sudo tail -n 150 /boot/efi/EFI/InfiltratorOS/BOOT/boot.log' > "$out/boot-log" || true
+        picture mint-desktop
+        guest 'sudo bash -c "cd /root/parity && tar -czf - --ignore-failed-read ./*-mint ./*-apt ./*-policy ./*-errors"' > "$out/mint-results.tar.gz" || true
         guest 'sudo sync && sudo systemctl poweroff' || true
-        # Only the throwaway guest is stopped. No host firmware is accessed.
     fi
-    for f in "$out"/*.serial; do
-        [[ -s "$f" ]] || continue
-        sed -i '/BEGIN .* KEY/,/END .* KEY/d' "$f"
-    done
-    ls -lh "$out/"
     ;;
 esac
