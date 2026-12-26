@@ -23,7 +23,12 @@ launch() {
     local threads mem accel cpu
     threads=$(nproc)
     mem=$(awk '/^MemTotal:/ {print int($2 / 1024 * 0.74)}' /proc/meminfo)
-    if [[ -r /dev/kvm && -w /dev/kvm ]]; then accel=kvm; cpu=host; else accel=tcg; cpu=max; fi
+    # Each invocation is a separate hosted step. Recheck the runner device
+    # so the build machine and cold boot expose the same CPU features.
+    sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+    [[ -r /dev/kvm && -w /dev/kvm ]]
+    accel=kvm
+    cpu=host
     echo "accel=$accel cpu=$cpu threads=$threads memoryMiB=$mem" | tee -a "$out/machine"
     rm -f monitor vm.pid
     qemu-system-x86_64 -name ios-check -machine q35,accel="$accel" -cpu "$cpu" -smp "$threads" -m "$mem" \
@@ -58,7 +63,6 @@ start)
     df -h .
     sudo apt-get -o Acquire::Retries=3 update -qq
     sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf cloud-image-utils genisoimage netpbm socat acl aria2 p7zip-full > host-apt.log
-    if [[ -e /dev/kvm ]]; then sudo setfacl -m u:"$(id -un)":rw /dev/kvm; fi
     mint=https://mirrors.edge.kernel.org/linuxmint/stable/22.3
     curl --retry 2 --max-time 45 -fsSL "$mint/sha256sum.txt" -o mint-checks
     grep -F "$iso" mint-checks > "$out/mint.sha256"
