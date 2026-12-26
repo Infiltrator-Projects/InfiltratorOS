@@ -1,0 +1,178 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Disposable nested guest only. No product or firmware changes on the runner.
+set -euo pipefail
+[[ ${RUNNER_ENVIRONMENT:-} == github-hosted && $(id -u) != 0 ]]
+repo=$PWD
+dir=$RUNNER_TEMP/vm
+mkdir -p "$dir/evidence"
+cd "$dir"
+out=$dir/evidence
+deb=infiltratoros_1.0.161_amd64.deb
+base=https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.161
+opts=(-i "$dir/guest-key" -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$dir/hosts" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=6 -o LogLevel=ERROR)
+guest() { ssh -p 22022 "${opts[@]}" oscheck@127.0.0.1 "$@"; }
+run_guest() { guest sudo bash /home/oscheck/vm-guest.sh "$@"; }
+monitor() { printf '%s\n' "$*" | socat -t1 - UNIX-CONNECT:"$dir/monitor" >/dev/null 2>&1; }
+picture() {
+    monitor "screendump $dir/frame.ppm" || return 0
+    if [[ -s frame.ppm ]]; then pnmtopng frame.ppm > "$out/$1.png" || true; rm -f frame.ppm; fi
+}
+download() { curl --retry 3 --retry-delay 2 --fail -sSL -o "$2" "$1"; }
+launch() {
+    local threads mem accel cpu
+    threads=$(nproc)
+    mem=$(awk '/^MemTotal:/ {print int($2 / 1024 * 0.74)}' /proc/meminfo)
+    if [[ -r /dev/kvm && -w /dev/kvm ]]; then accel=kvm; cpu=host; else accel=tcg; cpu=max; fi
+    echo "accel=$accel cpu=$cpu threads=$threads memoryMiB=$mem" | tee -a "$out/machine"
+    rm -f monitor vm.pid
+    qemu-system-x86_64 -name ios-check -machine q35,accel="$accel" -cpu "$cpu" -smp "$threads" -m "$mem" \
+        -drive if=pflash,unit=0,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+        -drive if=pflash,unit=1,format=raw,file="$dir/variables.fd" \
+        -drive if=virtio,format=qcow2,file="$dir/guest.qcow2",discard=unmap,cache=writeback \
+        -device virtio-net-pci,netdev=nic0,mac=52:54:00:16:10:04 \
+        -netdev user,id=nic0,hostfwd=tcp:127.0.0.1:22022-:22 -device virtio-rng-pci \
+        -display none -vga std -serial "file:$out/$phase.serial" \
+        -monitor "unix:$dir/monitor,server=on,wait=off" -pidfile vm.pid -daemonize "$@"
+}
+wait_boot() {
+    local start=$SECONDS next=4 elapsed
+    while (( SECONDS - start < $1 )); do
+        elapsed=$((SECONDS-start))
+        if (( elapsed >= next )); then
+            picture "$phase-$elapsed"
+            if (( elapsed < 36 )); then next=$((elapsed+6)); else next=$((elapsed+40)); fi
+        fi
+        if guest 'test -d /sys/firmware/efi && cat /proc/sys/kernel/random/boot_id' > "$out/$phase.id" 2>/dev/null; then
+            echo "$phase boot ID $(cat "$out/$phase.id") after $elapsed seconds"
+            return 0
+        fi
+        sleep 2
+    done
+    tail -n 30 "$out/$phase.serial" || true
+    return 1
+}
+case $1 in
+start)
+    df -h .
+    sudo apt-get -o Acquire::Retries=3 update -qq
+    sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf cloud-image-utils genisoimage netpbm socat acl > host-apt.log
+    if [[ -e /dev/kvm ]]; then sudo setfacl -m u:"$(id -un)":rw /dev/kvm; fi
+    download "$base/$deb" "$deb"
+    download "$base/SHA256SUMS.txt" sums
+    echo "276ca08e54919fdb275b4970e7eed30249c918c5f18dff449aee0a2eed73cebc  $deb" | sha256sum -c -
+    grep -F "  $deb" sums | sha256sum -c -
+    sha256sum "$deb" > "$out/package.sha256"
+    image=noble-server-cloudimg-amd64.img
+    url=https://cloud-images.ubuntu.com/noble/current
+    download "$url/SHA256SUMS" cloud-sums
+    download "$url/$image" "$image"
+    awk -v file="$image" '$2==file || $2=="*"file {print $1"  "file}' cloud-sums > "$out/image.sha256"
+    sha256sum -c "$out/image.sha256"
+    qemu-img info "$image"
+    mv "$image" guest.qcow2
+    qemu-img resize -f qcow2 guest.qcow2 52G
+    cp /usr/share/OVMF/OVMF_VARS_4M.fd variables.fd
+    ssh-keygen -q -t ed25519 -N '' -f guest-key
+    cat > user-data <<EOF
+#cloud-config
+users:
+  - name: oscheck
+    shell: /bin/bash
+    groups: [sudo, video, audio]
+    lock_passwd: true
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - $(cat guest-key.pub)
+ssh_pwauth: false
+disable_root: true
+EOF
+    printf 'instance-id: ios-161\nlocal-hostname: ios-vm\n' > meta-data
+    cloud-localds seed.img user-data meta-data
+    phase=initial
+    launch -drive if=virtio,format=raw,file="$dir/seed.img",readonly=on
+    wait_boot 360
+    guest 'sudo cloud-init status --wait || test $? = 2'
+    # Use independent expected package names, including both PDF-only records.
+    jq -r '.[] | [.package, .resource] | @tsv' "$repo"/packaging/{temporal-resources,filesystem-resources,filesystem-additional}.json > inventory.tsv
+    printf '%s\t%s\n' system-monitor /Programs/system-monitor calculator /Programs/calculator calendar /usr/libexec/calendar-about files /Programs/files defragmenter /Programs/defragmenter >> inventory.tsv
+    test "$(wc -l < inventory.tsv)" -eq 103
+    scp -P 22022 "${opts[@]}" "$deb" inventory.tsv "$repo/tests/vm-guest.sh" oscheck@127.0.0.1:
+    ;;
+desktop)
+    run_guest desktop | tee "$out/baseline"
+    picture baseline
+    ;;
+install)
+    run_guest install | tee "$out/apt-install"
+    picture installing
+    ;;
+watch)
+    start=$SECONDS
+    while :; do
+        line=$(run_guest progress)
+        echo "$(date -u +%T) $line" | tee -a "$out/progress"
+        if [[ $line != running* ]] || (( SECONDS-start >= $2 )); then break; fi
+        sleep 25
+    done
+    run_guest report > "$out/records-current"
+    run_guest errors > "$out/diagnostics-current"
+    picture "progress-$2"
+    echo "progress=$(echo "$line" | tr -cd 'A-Za-z0-9 -' | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+    ;;
+audit)
+    run_guest snapshot | tee "$out/before-reboot"
+    run_guest report > "$out/records-before"
+    run_guest errors > "$out/diagnostics-before"
+    guest 'sudo cat /proc/sys/kernel/random/boot_id' > "$out/before.id"
+    guest 'sudo test ! -e /run/ios-161-random-boot-test && sudo touch /run/ios-161-random-boot-test'
+    guest 'sudo cat /Temporary/InfiltratorOS/last-provision.status' | tee "$out/summary"
+    if grep -q '^state=running$' "$out/summary"; then echo 'Queue still active, refusing power off'; exit 1; fi
+    picture before-poweroff
+    ;;
+reboot)
+    guest 'sudo sync && sudo systemctl poweroff' || true
+    for ((i=0;i<120;i++)); do [[ -s vm.pid ]] || break; sleep 1; done
+    [[ ! -s vm.pid ]]
+    cp variables.fd installed-variables.fd
+    phase=installed
+    launch
+    if ! wait_boot 175; then
+        echo 'Boot did not return unaided. Recording firmware and guest display.'
+        picture boot-timeout
+        tail -50 "$out/installed.serial"
+        exit 1
+    fi
+    ! cmp -s "$out/before.id" "$out/installed.id" || exit 1
+    guest 'test ! -e /run/ios-161-random-boot-test'
+    for ((i=0;i<60;i++)); do guest 'pgrep -x -u oscheck cinnamon >/dev/null' && break; sleep 2; done
+    sleep 5
+    picture installed-desktop
+    run_guest snapshot | tee "$out/after-reboot"
+    run_guest packages > "$out/installed-packages.tsv"
+    run_guest report > "$out/records-after"
+    ;;
+verify)
+    test "$(wc -l < "$out/records-after")" -eq 104
+    grep -qx 'state=complete' "$out/summary"
+    test "$(grep -c ' complete ' "$out/records-after")" -eq 104
+    run_guest verify
+    ;;
+collect)
+    if [[ -s vm.pid ]]; then
+        picture final
+        run_guest errors > "$out/diagnostics-final" || true
+        run_guest report > "$out/records-final" || true
+        run_guest snapshot > "$out/last-state" || true
+        guest 'sudo tail -n 80 /var/log/apt/term.log' > "$out/apt-last" || true
+        guest 'sudo tail -n 150 /boot/efi/EFI/InfiltratorOS/BOOT/boot.log' > "$out/boot-log" || true
+        guest 'sudo sync && sudo systemctl poweroff' || true
+        # Only the throwaway guest is stopped. No host firmware is accessed.
+    fi
+    for f in "$out"/*.serial; do
+        [[ -s "$f" ]] || continue
+        sed -i '/BEGIN .* KEY/,/END .* KEY/d' "$f"
+    done
+    ls -lh "$out/"
+    ;;
+esac
