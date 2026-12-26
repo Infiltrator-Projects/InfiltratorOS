@@ -55,3 +55,12 @@ test -s /System/Filesystems/OFS.so
 "$stage/native-component-worker" --validate-common-v2 /System/Filesystems/OFS.so ofs
 test ! -e "$stage/status/boot-install.status"
 echo "Real provider build, installation and descriptor contracts passed"
+# Repeat both selections through the direct single-component entry point.
+# A verified current version must not be compiled or installed a second time.
+for slug in filesystem-ofs clock-binary; do
+    cp "$stage/status/$slug-install.status" "$logs/$slug-first.status"
+    env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --component "$slug"
+    grep -qx 'state=complete' "$stage/status/$slug-install.status"
+    grep -qx 'stage=Already current' "$stage/status/$slug-install.status"
+done
+echo "Single-component reinstall recognised both verified current packages"

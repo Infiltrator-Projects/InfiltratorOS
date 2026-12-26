@@ -880,7 +880,8 @@ static void isolate_mount_writes(const fs::path &folder) {
     if (chmod(tmp.c_str(), 01777) || chmod(shm.c_str(), 01777))
         throw std::runtime_error("Cannot establish private temporary directories");
     auto checked = [](int result, const char *operation) {
-        if (result != 0) throw std::runtime_error(std::string(operation) + ": " + std::strerror(errno));
+        // open() returns a nonnegative descriptor on success.
+        if (result < 0) throw std::runtime_error(std::string(operation) + ": " + std::strerror(errno));
     };
     checked(unshare(CLONE_NEWNS), "Cannot create isolated build mount namespace");
     checked(mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr),
