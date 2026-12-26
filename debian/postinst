@@ -9,6 +9,7 @@ STATUS_ROOT=/Temporary/InfiltratorOS
 BUNDLE_SHA256='@NATIVE_RUNTIME_SHA256@'
 VERSION='@VERSION@'
 # @SUPERVISOR_RECOVERY_FUNCTIONS@
+# @BOOT_STATE_FUNCTIONS@
 
 unpack_native_workers() {
     stage=$1
@@ -21,12 +22,10 @@ unpack_native_workers() {
     printf '%s  %s\n' "$BUNDLE_SHA256" "$bundle" | sha256sum -c - >/dev/null || return 1
     tar -xzf "$bundle" -C "$stage" --no-same-owner --no-same-permissions || return 1
     rm -f -- "$bundle" || return 1
-    for product in system-monitor calculator calendar files defragmenter boot temporal-resources filesystem-resources; do
-        test -x "$stage/start-$product-install" || return 1
-        test -x "$stage/install-$product" || return 1
-        test -x "$stage/$product-progress" || return 1
+    for tool in native-component-worker orchestrate-native-install start-native-install native-install-progress; do
+        test -x "$stage/$tool" || return 1
     done
-    test -x "$stage/orchestrate-native-install" || return 1
+    test "$(find "$stage" -maxdepth 1 -type f -perm /111 | wc -l)" -eq 4 || return 1
     for inventory in temporal-resources.json filesystem-resources.json filesystem-additional.json; do
         test -s "$stage/$inventory" || return 1
     done
@@ -40,19 +39,14 @@ if [ "${1:-}" = "--verify-installer-bundle" ]; then
         echo 'Invalid embedded InfiltratorOS native installer bundle.' >&2
         exit 1
     fi
-    # Exercise the exact packaged workers with their sealed catalogues.
-    # Enumeration only: no network, package transactions, BOOT or host writes.
-    "$inspect/install-temporal-resources" --catalogue > "$inspect/temporal.list"
-    "$inspect/install-filesystem-resources" --catalogue > "$inspect/established.list"
-    "$inspect/install-filesystem-resources" --catalogue-all > "$inspect/filesystems.list"
-    for list in temporal established filesystems; do
-        test -s "$inspect/$list.list"
-        sort "$inspect/$list.list" | uniq -d > "$inspect/$list.duplicates"
-        test ! -s "$inspect/$list.duplicates"
-    done
-    while IFS= read -r slug; do
-        grep -Fxq -- "$slug" "$inspect/filesystems.list"
-    done < "$inspect/established.list"
+    # Exhaustive, unfiltered catalogue and the default plan must agree.
+    unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILTRATOROS_SELECTED_FILESYSTEMS
+    "$inspect/native-component-worker" --catalogue > "$inspect/all"
+    "$inspect/native-component-worker" --plan > "$inspect/plan"
+    cmp -s "$inspect/all" "$inspect/plan"
+    test "$(wc -l < "$inspect/all")" -eq 104
+    test "$(sort -u "$inspect/all" | wc -l)" -eq 104
+    grep -Fxq boot "$inspect/all"
     echo 'Embedded native worker catalogue enumeration passed.'
     exit 0
 fi
@@ -159,7 +153,7 @@ publish_phase() {
 # two verified temporary names before extracting the full sealed runtime;
 # Linux retains the mapped executable without a second window or ETXTBSY.
 mkdir -p "$stage/status"
-rm -f -- "$stage/start-system-monitor-install" "$stage/system-monitor-progress"
+rm -f -- "$stage/start-native-install" "$stage/native-install-progress"
 if ! unpack_native_workers "$stage"; then
     echo 'InfiltratorOS could not verify its native installation workers.' >&2
     exit 1
@@ -168,22 +162,20 @@ fi
 publish_phase fonts
 if [ ! -f "$stage/early-ui-started" ]; then
     result=0
-    INFILTRATOROS_PROGRESS_MODE=aggregate INFILTRATOROS_INSTALL_RUNTIME="$stage" \
-        "$stage/start-system-monitor-install" --show-progress || result=$?
+    INFILTRATOROS_INSTALL_RUNTIME="$stage" \
+        "$stage/start-native-install" --show-progress || result=$?
     [ "$result" -eq 0 ] || [ "$result" -eq 2 ] ||
         echo 'Could not start InfiltratorOS graphical progress.' >&2
 fi
 /System/Commands/InfiltratorOS/ensure-native-fonts
 publish_phase icons
 /System/Commands/InfiltratorOS/ensure-native-icons
-publish_phase host
-/System/Commands/InfiltratorOS/select-theme configure
-publish_phase components
+publish_phase boot
+configure_boot "" "$STATUS_ROOT"
 
 # Every run owns its own status and log directory beneath its temporary
 # worker stage. No run may remove shared /Temporary/InfiltratorOS or files
 # belonging to a previous or concurrent installation.
-mkdir -p "$stage/status"
 # The background supervisor inherits FD 9 and retains the provision lock
 # while it waits for every child. Running the dispatcher synchronously here
 # would deadlock against the APT/dpkg transaction that invoked postinst.
@@ -193,21 +185,23 @@ mkdir -p "$stage/status"
     # the final status, with its independent lock and run directory.
     trap - 0
     trap '' HUP INT TERM
-    status_root="$stage/status"
     touch "$stage/supervisor-started"
     # Dispatch and supervise outside the maintainer-script transaction.
-    if ! INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/orchestrate-native-install" "$stage" >"$stage/dispatcher.log" 2>&1; then
-        printf '%s\n' 'Native dispatcher failed; see dispatcher.log.' > "$stage/FAILED"
-        publish_summary failed
-        exit 0
-    fi
-    # The dispatcher has reaped every worker. Missing or malformed terminal
-    # records now mean failure, never a reason to wait indefinitely.
-    outcome=$("$stage/system-monitor-progress" --run-status "$status_root") || outcome=running
+    result=0
+    "$stage/orchestrate-native-install" "$stage" >"$stage/dispatcher.log" 2>&1 || result=$?
+    # Only exit codes 0 and 2 certify that every child was reaped. An
+    # unexpected dispatcher failure must retain the entire working directory.
+    case "$result" in
+        0) outcome=complete ;;
+        2) outcome=failed ;;
+        *)
+            printf '%s\n' 'Native dispatcher failed. See dispatcher.log.' > "$stage/FAILED"
+            publish_summary failed
+            exit 0 ;;
+    esac
+    touch "$stage/SUPERVISOR_REAPED"
     # Retain five recent failed, fully supervised runs. Never prune legacy or
     # unresolved stages: a FAILED marker alone does not prove process exit.
-    touch "$stage/SUPERVISOR_REAPED"
-    if [ "$outcome" = complete ]; then publish_phase finalising; fi
     prune_failed_runs() (
         kept=0
         find "$STATUS_ROOT" -maxdepth 1 -type d -name 'native-worker.*' -printf '%T@ %p\n' |

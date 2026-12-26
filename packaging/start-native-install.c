@@ -16,19 +16,10 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
-#include "installer-profile.h"
 #include "installer-process.h"
 
 #define ENV_LIMIT 65536U
 #define TEXT_LIMIT 4096U
-#if defined(INSTALL_TEMPORAL_RESOURCES) || defined(INSTALL_FILESYSTEM_RESOURCES)
-static char provider_slug[128];
-#endif
-static char run_status[TEXT_LIMIT];
-static char run_log[TEXT_LIMIT];
-static const char *status_file(void) { return run_status; }
-static const char *log_file(void) { return run_log; }
-
 typedef struct {
     uid_t uid;
     gid_t gid;
@@ -47,23 +38,6 @@ static void die(const char *message)
 {
     fprintf(stderr, "InfiltratorOS installer launcher: %s\n", message);
     exit(EXIT_FAILURE);
-}
-
-static void ensure_status_dir(void)
-{
-    if (mkdir(STATUS_DIR, 0755) != 0 && errno != EEXIST)
-        die("cannot create runtime status directory");
-}
-
-static void write_initial_status(void)
-{
-    FILE *file = fopen(status_file(), "w");
-    if (!file) die("cannot create installation status");
-    fputs("state=queued\nprogress=1\nstage=Preparing " INSTALL_NAME " optimisation\n"
-          "detail=The installation will continue after the package manager releases its lock.\n",
-          file);
-    if (fclose(file) != 0) die("cannot write installation status");
-    (void)chmod(status_file(), 0644);
 }
 
 static bool numeric_name(const char *text)
@@ -238,13 +212,6 @@ static DesktopSession find_desktop_session(void)
     return result;
 }
 
-static int prepare_worker(void *context)
-{
-    (void)context;
-    if (setenv("TMPDIR", STATUS_DIR, 1) != 0) return -1;
-    return installer_redirect_io(log_file());
-}
-
 static int prepare_progress(void *context)
 {
     const DesktopSession *session = context;
@@ -265,193 +232,68 @@ static int prepare_progress(void *context)
     return installer_redirect_io("/dev/null");
 }
 
-static char runtime_worker[TEXT_LIMIT];
-static char runtime_progress[TEXT_LIMIT];
-
-static void resolve_temporary_runtime(void)
-{
-    const char *root = getenv("INFILTRATOROS_INSTALL_RUNTIME");
-    static const char prefix[] = "/Temporary/InfiltratorOS/native-worker.";
-    if (!root || strncmp(root, prefix, sizeof(prefix) - 1U) != 0 ||
-        strchr(root + sizeof(prefix) - 1U, '/') != NULL ||
-        !root[sizeof(prefix) - 1U])
-        die("the temporary installation runtime is missing");
-    if (snprintf(runtime_worker, sizeof(runtime_worker), "%s/install-%s", root,
-                 INSTALL_SLUG) >= (int)sizeof(runtime_worker) ||
-        snprintf(runtime_progress, sizeof(runtime_progress), "%s/%s-progress",
-                 root, INSTALL_SLUG) >= (int)sizeof(runtime_progress))
-        die("temporary installation runtime path is too long");
-}
-
 static int spawn_progress_ui(DesktopSession *session)
 {
     if (!session->found) return 1;
-    const char *progress_mode = getenv("INFILTRATOROS_PROGRESS_MODE");
-    if (progress_mode != NULL && strcmp(progress_mode, "none") == 0) return 1;
-    if (progress_mode != NULL && strcmp(progress_mode, "aggregate") == 0) {
-#ifdef INSTALL_SYSTEM_MONITOR
-        char directory[TEXT_LIMIT];
-        const char *runtime = getenv("INFILTRATOROS_INSTALL_RUNTIME");
-        if (runtime == NULL ||
-            snprintf(directory, sizeof(directory), "%s/status", runtime) >= (int)sizeof(directory)) {
-            fprintf(stderr, "InfiltratorOS aggregate status path is invalid\n");
-            return -1;
-        }
-        const char *early = getenv("INFILTRATOROS_EARLY_PROGRESS");
-        bool wait_for_draw = early && strcmp(early, "1") == 0;
-        char ready[TEXT_LIMIT];
-        if (wait_for_draw) {
-            if (snprintf(ready, sizeof(ready), "%s/gui-ready", runtime) >= (int)sizeof(ready))
-                return -1;
-            // Only this unprivileged desktop user may write the acknowledgement.
-            // The parent directory remains root-owned; the token controls no
-            // installation decision other than presentation timing.
-            int fd = open(ready, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
-            if (fd < 0) return -1;
-            int owned = fchown(fd, session->uid, session->gid);
-            (void)close(fd);
-            if (owned != 0) return -1;
-        }
-        char *const arguments[] = {runtime_progress, "--aggregate", directory, NULL};
-        if (installer_spawn_detached(runtime_progress, arguments, prepare_progress, session) != 0) {
-            fprintf(stderr, "InfiltratorOS aggregate progress window: %s\n", strerror(errno));
-            return -1;
-        }
-        if (wait_for_draw) {
-            const struct timespec interval = {0, 100000000L};
-            for (int i = 0; i < 150; ++i) {
-                struct stat state;
-                if (lstat(ready, &state) == 0 && S_ISREG(state.st_mode) && state.st_size > 0)
-                    return 0;
-                (void)nanosleep(&interval, NULL);
-            }
-            fprintf(stderr, "InfiltratorOS graphical window has not acknowledged its first frame; continuing installation.\n");
-            // Cancel a late preinst window before postinst tries again.
-            char cancel[TEXT_LIMIT];
-            if (snprintf(cancel, sizeof(cancel), "%s/early-ui-cancelled", runtime) < (int)sizeof(cancel)) {
-                int fd = open(cancel, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0644);
-                if (fd >= 0) (void)close(fd);
-            }
-            return -1;
-        }
-#endif
-        return 0;
+    const char *runtime = getenv("INFILTRATOROS_INSTALL_RUNTIME");
+    static const char prefix[] = "/Temporary/InfiltratorOS/native-worker.";
+    if (!runtime || strncmp(runtime, prefix, sizeof(prefix) - 1U) != 0 ||
+        strchr(runtime + sizeof(prefix) - 1U, '/') || !runtime[sizeof(prefix) - 1U])
+        die("the temporary installation runtime is missing");
+    char runtime_progress[TEXT_LIMIT];
+    if (snprintf(runtime_progress, sizeof(runtime_progress), "%s/native-install-progress",
+                 runtime) >= (int)sizeof(runtime_progress))
+        die("temporary installation runtime path is too long");
+    char directory[TEXT_LIMIT];
+    if (snprintf(directory, sizeof(directory), "%s/status", runtime) >= (int)sizeof(directory)) {
+        fprintf(stderr, "InfiltratorOS aggregate status path is invalid\n");
+        return -1;
     }
-    #if defined(INSTALL_TEMPORAL_RESOURCES) || defined(INSTALL_FILESYSTEM_RESOURCES)
-    char *const arguments[] = { runtime_progress, run_status, provider_slug, NULL };
-#else
-    char *const arguments[] = { runtime_progress, (char *)status_file(), NULL };
-#endif
+    const char *early = getenv("INFILTRATOROS_EARLY_PROGRESS");
+    bool wait_for_draw = early && strcmp(early, "1") == 0;
+    char ready[TEXT_LIMIT];
+    if (wait_for_draw) {
+        if (snprintf(ready, sizeof(ready), "%s/gui-ready", runtime) >= (int)sizeof(ready))
+            return -1;
+        // Only this unprivileged desktop user may write the acknowledgement.
+        // The parent directory remains root-owned; the token controls no
+        // installation decision other than presentation timing.
+        int fd = open(ready, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+        if (fd < 0) return -1;
+        int owned = fchown(fd, session->uid, session->gid);
+        (void)close(fd);
+        if (owned != 0) return -1;
+    }
+    char *const arguments[] = {runtime_progress, "--aggregate", directory, NULL};
     if (installer_spawn_detached(runtime_progress, arguments, prepare_progress, session) != 0) {
-        fprintf(stderr, INSTALL_NAME " progress window: %s\n", strerror(errno));
+        fprintf(stderr, "InfiltratorOS aggregate progress window: %s\n", strerror(errno));
+        return -1;
+    }
+    if (wait_for_draw) {
+        const struct timespec interval = {0, 100000000L};
+        for (int i = 0; i < 150; ++i) {
+            struct stat state;
+            if (lstat(ready, &state) == 0 && S_ISREG(state.st_mode) && state.st_size > 0)
+                return 0;
+            (void)nanosleep(&interval, NULL);
+        }
+        fprintf(stderr, "InfiltratorOS graphical window has not acknowledged its first frame; continuing installation.\n");
+        // Cancel a late preinst window before postinst tries again.
+        char cancel[TEXT_LIMIT];
+        if (snprintf(cancel, sizeof(cancel), "%s/early-ui-cancelled", runtime) < (int)sizeof(cancel)) {
+            int fd = open(cancel, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0644);
+            if (fd >= 0) (void)close(fd);
+        }
         return -1;
     }
     return 0;
 }
 
-static void report_start_failure(int error)
-{
-    FILE *file = fopen(status_file(), "w");
-    if (file) {
-        fprintf(file, "state=failed\nprogress=0\nstage=" INSTALL_NAME
-                      " installer could not start\ndetail=%s\n", strerror(error));
-        (void)fclose(file);
-    }
-    fprintf(stderr, INSTALL_NAME " installer could not start: %s\n", strerror(error));
-}
-
-#if defined(INSTALL_TEMPORAL_RESOURCES) || defined(INSTALL_FILESYSTEM_RESOURCES)
-/* Validate signed provider types, including the independent OFS installer. */
-static bool valid_provider_slug(const char *slug)
-{
-    if (!slug || !*slug || strlen(slug) >= sizeof(provider_slug)) return false;
-    if (strncmp(slug, "calendar-", 9) == 0) return slug[9] != '\0';
-    if (strncmp(slug, "clock-", 6) == 0) return slug[6] != '\0';
-    return strcmp(slug, "filesystem-fat12") == 0 ||
-           strcmp(slug, "filesystem-fat16") == 0 ||
-           strcmp(slug, "filesystem-fat32") == 0 ||
-           strcmp(slug, "filesystem-ofs") == 0 ||
-           strcmp(slug, "filesystem-exfat") == 0 ||
-           strcmp(slug, "filesystem-ntfs") == 0 ||
-           strcmp(slug, "filesystem-ext2") == 0 ||
-           strcmp(slug, "filesystem-ext3") == 0 ||
-           strcmp(slug, "filesystem-ext4") == 0 ||
-           strcmp(slug, "filesystem-xfs") == 0 ||
-           strcmp(slug, "filesystem-btrfs") == 0 ||
-           strcmp(slug, "filesystem-ffs") == 0 ||
-           strcmp(slug, "filesystem-sfs") == 0 ||
-           strcmp(slug, "filesystem-pfs3") == 0 ||
-           strcmp(slug, "filesystem-hfs") == 0 ||
-           strcmp(slug, "filesystem-hfsplus") == 0 ||
-           strcmp(slug, "filesystem-minix") == 0 ||
-           strcmp(slug, "filesystem-ufs2") == 0 ||
-           strcmp(slug, "filesystem-zfs") == 0 ||
-           strcmp(slug, "filesystem-apfs") == 0 ||
-           strcmp(slug, "filesystem-swap") == 0 ||
-           strcmp(slug, "filesystem-sfs2") == 0 ||
-           strcmp(slug, "filesystem-ufs1") == 0;
-}
-#endif
-
 int main(int argc, char **argv)
 {
     if (geteuid() != 0) die("must run as root");
-#ifdef INSTALL_SYSTEM_MONITOR
-    if (argc == 2 && strcmp(argv[1], "--show-progress") == 0) {
-        resolve_temporary_runtime();
-        DesktopSession session = find_desktop_session();
-        const int result = spawn_progress_ui(&session);
-        return result == 0 ? EXIT_SUCCESS : result > 0 ? 2 : EXIT_FAILURE;
-    }
-#endif
-#if defined(INSTALL_TEMPORAL_RESOURCES) || defined(INSTALL_FILESYSTEM_RESOURCES)
-    if (argc != 2 || !valid_provider_slug(argv[1]))
-        die("expected one calendar, clock, or filesystem provider slug");
-    for (const char *p = argv[1]; *p; ++p)
-        if (!(islower((unsigned char)*p) || isdigit((unsigned char)*p) || *p == '-'))
-            die("unsafe temporal provider slug");
-    snprintf(provider_slug, sizeof(provider_slug), "%s", argv[1]);
-#else
-    (void)argv;
-    if (argc != 1) die("unexpected installer arguments");
-#endif
-    resolve_temporary_runtime();
-    ensure_status_dir();
-    char directory[TEXT_LIMIT];
-    const char *runtime = getenv("INFILTRATOROS_INSTALL_RUNTIME");
-    if (snprintf(directory, sizeof(directory), "%s/status", runtime) >= (int)sizeof(directory))
-        die("status directory path is too long");
-    if (mkdir(directory, 0755) != 0 && errno != EEXIST)
-        die("cannot create per-run status directory");
-#if defined(INSTALL_TEMPORAL_RESOURCES) || defined(INSTALL_FILESYSTEM_RESOURCES)
-    const char *slug = provider_slug;
-#else
-    const char *slug = INSTALL_SLUG;
-#endif
-    if (snprintf(run_status, sizeof(run_status), "%s/%s-install.status", directory,
-                 slug) >= (int)sizeof(run_status) ||
-        snprintf(run_log, sizeof(run_log), "%s/%s-install.log", directory,
-                 slug) >= (int)sizeof(run_log))
-        die("run status or log path is too long");
-    write_initial_status();
+    if (argc != 2 || strcmp(argv[1], "--show-progress") != 0) die("expected --show-progress");
     DesktopSession session = find_desktop_session();
-    /* Bound every native worker before the run monitor's 24-hour timeout.
-     * GNU timeout signals the complete installer process group and escalates
-     * to SIGKILL, preventing new batches from racing old unbounded workers. */
-    char *const bounded[] = {
-        "/usr/bin/timeout", "--signal=TERM", "--kill-after=30s", "86300s",
-        runtime_worker,
-#if defined(INSTALL_TEMPORAL_RESOURCES) || defined(INSTALL_FILESYSTEM_RESOURCES)
-        provider_slug,
-#endif
-        NULL
-    };
-    if (installer_spawn_detached(bounded[0], bounded, prepare_worker, NULL) != 0) {
-        report_start_failure(errno);
-        spawn_progress_ui(&session);
-        return EXIT_FAILURE;
-    }
-    spawn_progress_ui(&session);
-    puts(INSTALL_NAME " native optimisation started in the background.");
-    return EXIT_SUCCESS;
+    int result = spawn_progress_ui(&session);
+    return result == 0 ? EXIT_SUCCESS : result > 0 ? 2 : EXIT_FAILURE;
 }

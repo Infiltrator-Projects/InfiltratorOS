@@ -21,22 +21,12 @@
 #include <vector>
 #include "native-build-queue.h"
 #include "installer-status.h"
+#include "native-progress-count.h"
 
 namespace fs = std::filesystem;
 using Strings = std::vector<std::string>;
 static const fs::path STATUS_ROOT("/Temporary/InfiltratorOS");
 
-static std::string lower(std::string value) {
-    std::transform(value.begin(), value.end(), value.begin(),
-                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    return value;
-}
-static std::string trim(const std::string &value) {
-    auto first = value.find_first_not_of(" \t\r\n");
-    if (first == std::string::npos) return "";
-    auto last = value.find_last_not_of(" \t\r\n");
-    return value.substr(first, last - first + 1);
-}
 static void write_text(const fs::path &path, const std::string &value) {
     std::ofstream output(path, std::ios::binary | std::ios::trunc);
     if (!output || !(output << value)) throw std::runtime_error("Cannot write " + path.string());
@@ -59,9 +49,7 @@ static std::string joined(const Strings &items) {
     for (const auto &s : items) result += s + "\n";
     return result;
 }
-static int run(const Strings &args, const fs::path &out = {},
-               bool reset_selection = false, bool launcher = false,
-               bool smart_queue = false) {
+static int run(const Strings &args, const fs::path &out) {
     if (args.empty()) throw std::runtime_error("Empty command");
     pid_t child = fork();
     if (child < 0) throw std::runtime_error("fork failed");
@@ -72,16 +60,6 @@ static int run(const Strings &args, const fs::path &out = {},
             if (dup2(fd, STDOUT_FILENO) < 0) _exit(126);
             if (dup2(fd, STDERR_FILENO) < 0) _exit(126);
             close(fd);
-        }
-        if (reset_selection) {
-            unsetenv("INFILTRATOROS_SELECTED_FILESYSTEMS");
-            unsetenv("INFILTRATOROS_SELECTED_TEMPORAL");
-        }
-        if (launcher) {
-            setenv("INFILTRATOROS_PROGRESS_MODE", "none", 1);
-            unsetenv("INFILTRATOROS_FAT_PAIR");
-            unsetenv("INFILTRATOROS_SMART_BUILD_QUEUE");
-            if (smart_queue) setenv("INFILTRATOROS_SMART_BUILD_QUEUE", "1", 1);
         }
         std::vector<char *> argv;
         for (const auto &arg : args) argv.push_back(const_cast<char *>(arg.c_str()));
@@ -96,7 +74,7 @@ static int run(const Strings &args, const fs::path &out = {},
     if (WIFEXITED(status)) return WEXITSTATUS(status);
     return 128 + (WIFSIGNALED(status) ? WTERMSIG(status) : 0);
 }
-static std::string output_of(const Strings &args, bool reset_selection = false) {
+static std::string output_of(const Strings &args) {
     int descriptors[2];
     if (pipe(descriptors) != 0) throw std::runtime_error("pipe failed");
     pid_t child = fork();
@@ -108,10 +86,6 @@ static std::string output_of(const Strings &args, bool reset_selection = false) 
         close(descriptors[0]);
         if (dup2(descriptors[1], STDOUT_FILENO) < 0) _exit(126);
         close(descriptors[1]);
-        if (reset_selection) {
-            unsetenv("INFILTRATOROS_SELECTED_FILESYSTEMS");
-            unsetenv("INFILTRATOROS_SELECTED_TEMPORAL");
-        }
         std::vector<char *> argv;
         for (const auto &item : args) argv.push_back(const_cast<char *>(item.c_str()));
         argv.push_back(nullptr);
@@ -144,40 +118,9 @@ static std::string output_of(const Strings &args, bool reset_selection = false) 
         throw std::runtime_error("Provider enumeration failed: " + args.front());
     return result;
 }
-static Strings catalogue(const fs::path &stage, const char *worker, const char *manifest) {
-    auto entries = lines(output_of({(stage / worker).string(), "--catalogue"}, true));
-    if (entries.empty() || std::set<std::string>(entries.begin(), entries.end()).size() != entries.size())
-        throw std::runtime_error(std::string(worker) + ": catalogue incomplete");
-    write_text(stage / manifest, joined(entries));
-    return entries;
-}
-static Strings selection(const char *variable, const Strings &available, bool strip_fs = false) {
-    const char *environment = std::getenv(variable);
-    if (!environment) return available;
-    std::set<std::string> requested, known;
-    std::string input(environment);
-    size_t start = 0;
-    while (start <= input.size()) {
-        size_t end = input.find(',', start);
-        std::string token = lower(trim(input.substr(start, end == std::string::npos ? end : end - start)));
-        if (!token.empty()) requested.insert(token);
-        if (end == std::string::npos) break;
-        start = end + 1;
-    }
-    for (const auto &slug : available)
-        known.insert(strip_fs && slug.rfind("filesystem-", 0) == 0 ? slug.substr(11) : slug);
-    for (const auto &name : requested)
-        if (!known.count(name)) throw std::runtime_error(std::string(variable) + ": unknown component " + name);
-    Strings selected;
-    for (const auto &slug : available) {
-        std::string key = strip_fs && slug.rfind("filesystem-", 0) == 0 ? slug.substr(11) : slug;
-        if (requested.count(key)) selected.push_back(slug);
-    }
-    return selected;
-}
 // The dispatcher runs outside the Debian transaction and owns each worker
 // until waitpid returns. A process exit is authoritative; an orphaned status
-// file is not. The smart leader owns every member of its shared build batch.
+// file is not. One queue process owns all selected non-BOOT jobs.
 static std::string job_state(const fs::path &stage, const std::string &slug) {
     InstallerStatus status{};
     const auto path = stage / "status" / (slug + "-install.status");
@@ -192,20 +135,18 @@ static void failed_job(const fs::path &stage, const std::string &slug,
                            reason + "\n");
     fs::rename(temporary, target);
 }
-static void launch(const fs::path &stage, const std::string &launcher,
-                   std::string slug = "", bool smart = false,
-                   const Strings &batch = {}) {
-    const std::string name = slug.empty() ? launcher : slug;
+static void launch(const fs::path &stage, const Strings &affected, bool boot) {
+    const std::string name = boot ? "boot" : "queue";
     Strings arguments{"/usr/bin/timeout", "--signal=TERM", "--kill-after=30s",
-                      "86300s", (stage / ("install-" + launcher)).string()};
-    if (!slug.empty()) arguments.push_back(slug);
-    const Strings affected = smart ? batch : Strings{name};
+                      "86300s", (stage / "native-component-worker").string(),
+                      boot ? "--component" : "--queue"};
+    if (boot) arguments.emplace_back("boot");
     for (const auto &job : affected) {
         const auto status = stage / "status" / (job + "-install.status");
         write_text(status, "state=queued\nprogress=0\nstage=Queued for native installation\ndetail=Waiting for supervised worker\n");
     }
-    std::cout << "Installing " << name << (smart ? " (parallel build queue)" : "") << std::endl;
-    int result = run(arguments, stage / "status" / (name + "-install.log"), false, true, smart);
+    std::cout << "Installing " << name << std::endl;
+    int result = run(arguments, stage / "status" / (name + "-install.log"));
     bool reported_failure = false;
     for (const auto &job : affected) {
         const auto state = job_state(stage, job);
@@ -218,83 +159,67 @@ static void launch(const fs::path &stage, const std::string &launcher,
     // A nonzero group result is expected if one member failed. If every
     // member claimed success but the process failed, fail closed on its leader.
     if (result != 0 && !reported_failure)
-        failed_job(stage, name, "Worker exited unsuccessfully (exit " + std::to_string(result) + ")");
+        failed_job(stage, affected.front(), "Worker exited unsuccessfully (exit " + std::to_string(result) + ")");
 }
 // BOOT owns the one clean ESP deployment. Run it after component selection
 // and before the component queue, not after any provider could stage an EFI
 // module. Ordinary hosted providers remain independently installable even
 // when BOOT fails; future firmware publication must require BOOT success.
-static void dispatch_components(const fs::path &canonical, const Strings &apps,
-                                const Strings &temporal, const Strings &chosen,
-                                const Strings &selected) {
-    launch(canonical, "boot");
-    Strings queue;
-    for (const auto &slug : selected)
-        if (infiltrator_native::queue_candidate(slug)) queue.push_back(slug);
-    const bool smart = !queue.empty();
-    auto queued = [smart](const std::string &slug) {
-        return smart && infiltrator_native::queue_candidate(slug);
-    };
-    for (const auto &s : apps)
-        if (!queued(s)) launch(canonical, s);
-    for (const auto &s : temporal)
-        if (!queued(s)) launch(canonical, "temporal-resources", s);
-    if (smart) {
-        const auto &first = queue.front();
-        if (first.rfind("filesystem-", 0) == 0)
-            launch(canonical, "filesystem-resources", first, true, queue);
-        else if (first.rfind("calendar-", 0) == 0 || first.rfind("clock-", 0) == 0)
-            launch(canonical, "temporal-resources", first, true, queue);
-        else
-            launch(canonical, first, "", true, queue);
-    }
-    for (const auto &s : chosen)
-        if (!queued(s)) launch(canonical, "filesystem-resources", s);
+static void phase(const fs::path &stage, const std::string &name) {
+    const auto temporary = stage / ".phase.dispatcher";
+    write_text(temporary, name + "\n");
+    fs::rename(temporary, stage / "phase");
 }
 
-static void dispatch(const fs::path &stage) {
+static int dispatch_components(const fs::path &stage) {
+    const auto selected = lines(output_of({(stage / "native-component-worker").string(), "--plan"}));
+    Strings queue;
+    std::set<std::string> seen;
+    for (const auto &slug : selected) {
+        if (!seen.insert(slug).second || slug.size() >= NATIVE_PROGRESS_SLUG_MAX ||
+            slug.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-") != std::string::npos)
+            throw std::runtime_error("Invalid or duplicate component in installation plan");
+        if (slug == "boot") continue;
+        if (!infiltrator_native::queue_candidate(slug))
+            throw std::runtime_error("Unexpected native job: " + slug);
+        queue.push_back(slug);
+    }
+    if (!seen.count("boot")) throw std::runtime_error("Missing BOOT in installation plan");
+    const auto manifest = stage / ".selected.list.tmp";
+    write_text(manifest, joined(selected));
+    fs::rename(manifest, stage / "selected.list");
+    launch(stage, {"boot"}, true);
+    if (!queue.empty()) {
+        phase(stage, "components");
+        launch(stage, queue, false);
+    }
+    phase(stage, "verifying");
+    // Only a fully reaped, verified set may return success. Exit 2 preserves
+    // diagnostics for a completed run with failed or missing component records.
+    std::ifstream check(stage / "selected.list", std::ios::binary);
+    for (const auto &slug : selected) {
+        std::string entry;
+        if (!std::getline(check, entry) || entry != slug) return 2;
+    }
+    if (check.peek() != EOF || check.bad()) return 2;
+    return std::string_view(native_progress_run_status((stage / "status").c_str())) == "complete" ? 0 : 2;
+}
+
+static int dispatch(const fs::path &stage) {
     const fs::path canonical = fs::canonical(stage);
     if (canonical.parent_path() != STATUS_ROOT ||
         canonical.filename().string().rfind("native-worker.", 0) != 0 ||
         !fs::is_directory(canonical / "status"))
         throw std::runtime_error("Invalid native installation stage");
 
-    Strings temporal = catalogue(canonical, "install-temporal-resources", "providers.list");
-    Strings established = catalogue(canonical, "install-filesystem-resources", "filesystems.list");
-
-    auto full_fs = lines(output_of({(canonical / "install-filesystem-resources").string(), "--catalogue-all"}, true));
-    if (full_fs.empty() || std::set<std::string>(full_fs.begin(),full_fs.end()).size()!=full_fs.size() ||
-        !std::all_of(established.begin(), established.end(), [&](const auto &slug) {
-            return std::find(full_fs.begin(), full_fs.end(), slug) != full_fs.end();
-        }))
-        throw std::runtime_error("Incomplete full filesystem catalogue");
-    write_text(canonical/"filesystems-all.list",joined(full_fs));
-    // Select from the sealed package inventory before checking publication.
-    Strings application_inventory;
-    for (const auto slug : infiltrator_native::queued_applications)
-        application_inventory.emplace_back(slug);
-    Strings apps = selection("INFILTRATOROS_SELECTED_APPLICATIONS", application_inventory);
-    temporal = selection("INFILTRATOROS_SELECTED_TEMPORAL", temporal);
-    Strings chosen = selection("INFILTRATOROS_SELECTED_FILESYSTEMS", full_fs, true);
-    Strings selected = apps;
-    selected.emplace_back("boot");
-    selected.insert(selected.end(), temporal.begin(), temporal.end());
-    selected.insert(selected.end(), chosen.begin(), chosen.end());
-    const fs::path manifest = canonical / ".selected.list.tmp";
-    write_text(manifest, joined(selected));
-    fs::rename(manifest, canonical / "selected.list");
-    // Workers resolve their own latest published RUN; no shared release preflight.
-    const auto phase = canonical / ".phase.dispatcher";
-    write_text(phase, "components\n");
-    fs::rename(phase, canonical / "phase");
-    setenv("INFILTRATOROS_INSTALL_RUNTIME", canonical.c_str(), 1);
-    dispatch_components(canonical, apps, temporal, chosen, selected);
+    if (setenv("INFILTRATOROS_INSTALL_RUNTIME", canonical.c_str(), 1) != 0)
+        throw std::runtime_error("Cannot set native installation stage");
+    return dispatch_components(canonical);
 }
 int main(int argc, char **argv) {
     try {
         if (argc != 2) throw std::runtime_error("Usage: orchestrate-native-install STAGE");
-        dispatch(argv[1]);
-        return 0;
+        return dispatch(argv[1]);
     } catch (const std::exception &error) {
         std::cerr << "InfiltratorOS dispatcher: " << error.what() << "\n";
         return 1;

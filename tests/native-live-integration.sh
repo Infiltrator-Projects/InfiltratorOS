@@ -24,7 +24,7 @@ cleanup() {
     if [[ -d "$stage/status" ]]; then
         cp -a "$stage/status/." "$logs/" || true
     fi
-    for file in "$stage/selected.list" "$stage/filesystems-all.list"; do
+    for file in "$stage/selected.list" "$stage/catalogue.list"; do
         [[ ! -f "$file" ]] || cp "$file" "$logs/"
     done
     chmod -R a+rX "$logs"
@@ -37,16 +37,9 @@ install -m0755 "$tools/native-component-worker" "$stage/native-component-worker"
 for file in filesystem-resources.json filesystem-additional.json temporal-resources.json; do
     install -m0644 "$tools/$file" "$stage/$file"
 done
-for name in install-filesystem-resources install-temporal-resources; do
-    ln -s native-component-worker "$stage/$name"
-done
-"$stage/install-temporal-resources" --catalogue > "$stage/providers.list"
-"$stage/install-filesystem-resources" --catalogue > "$stage/filesystems.list"
-"$stage/install-filesystem-resources" --catalogue-all > "$stage/filesystems-all.list"
+"$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
 printf '%s\n' filesystem-ofs clock-binary > "$stage/selected.list"
-env INFILTRATOROS_INSTALL_RUNTIME="$stage" \
-    INFILTRATOROS_SMART_BUILD_QUEUE=1 \
-    "$stage/install-filesystem-resources" filesystem-ofs
+env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --queue
 for slug in filesystem-ofs clock-binary; do
     grep -qx 'state=complete' "$stage/status/$slug-install.status"
     grep -qx 'progress=100' "$stage/status/$slug-install.status"

@@ -52,28 +52,43 @@ void gtk_main(void)
     GtkWidget *activity = find_named(window, "installer-activity-caption");
     check(GTK_IS_LABEL(activity) && gtk_widget_get_visible(activity), "missing activity heading");
     const char *expect = g_getenv("PROGRESS_EXPECT");
-    if (g_strcmp0(expect, "preparing") == 0 || g_strcmp0(expect, "unpacking") == 0) {
-        const gboolean unpacking = g_strcmp0(expect, "unpacking") == 0;
-        GtkWidget *fonts = find_named(window, "phase-fonts");
-        GtkWidget *icons = find_named(window, "phase-icons");
-        GtkWidget *releases = find_named(window, "phase-releases");
-        GtkWidget *components = find_named(window, "phase-components");
-        check(fonts && icons && releases && components, "missing installation phase indicators");
-        check(gtk_style_context_has_class(gtk_widget_get_style_context(fonts), unpacking ? "phase-active" : "phase-complete") &&
-              gtk_style_context_has_class(gtk_widget_get_style_context(icons), unpacking ? "phase-active" : "phase-complete") &&
-              gtk_style_context_has_class(gtk_widget_get_style_context(releases), unpacking ? "phase-pending" : "phase-active") &&
-              gtk_style_context_has_class(gtk_widget_get_style_context(components), "phase-pending"),
-              "phase indicators must reflect real unpacking or release preparation");
-        GtkWidget *stage = find_named(window, "installer-stage");
-        check(GTK_IS_LABEL(stage) && strstr(gtk_label_get_text(GTK_LABEL(stage)),
-              unpacking ? "Installing packaged fonts" : "Discovering current releases"),
-              "preparation activity does not match phase");
-        check(!gtk_widget_get_visible(percent) && !gtk_widget_get_visible(close),
-              "preparation should show a pulse without 0% or a Close button");
-    } else {
-        check(gtk_widget_get_visible(percent) && gtk_widget_get_visible(close) &&
-              g_strcmp0(gtk_label_get_text(GTK_LABEL(percent)), "100%") == 0,
-              "completed state should show 100% and Close");
+    const char *ids[] = {"phase-resources", "phase-boot", "phase-components", "phase-verify"};
+    const char *states[] = {"unpacking", "boot", "components", "verifying", "failed", "complete"};
+    const char *descriptions[] = {"Installing packaged fonts", "Configuring Plymouth", "Calculator",
+                                  "Waiting for the verified", "Review the installation logs", "All selected components"};
+    int step = 0;
+    while (step < 6 && g_strcmp0(expect, states[step])) ++step;
+    check(step < 6, "unknown scenario");
+    GtkWidget *stage = find_named(window, "installer-stage");
+    check(GTK_IS_LABEL(stage) && strstr(gtk_label_get_text(GTK_LABEL(stage)), descriptions[step]),
+          "stage description does not match actual progress");
+    for (int i = 0; i < 4; ++i) {
+        GtkWidget *chip = find_named(window, ids[i]);
+        const char *state = step == 4 && i >= 2 ? "phase-failed" :
+                            i < step ? "phase-complete" : i == step ? "phase-active" : "phase-pending";
+        check(chip && gtk_style_context_has_class(gtk_widget_get_style_context(chip), state), ids[i]);
+    }
+    check(gtk_widget_get_visible(close) == (step >= 4), "Close must only appear at a terminal state");
+    check(gtk_widget_get_visible(percent) == (step == 2 || step == 5), "unexpected percentage");
+    if (step >= 2) {
+        const char *metrics[] = {"metric-ready", "metric-running", "metric-queued", "metric-failed"};
+        const char *values[] = {step == 2 || step == 4 ? "1 / 2" : "2 / 2",
+                                step == 2 ? "1" : "0", "0", step == 4 ? "1" : "0"};
+        for (int i = 0; i < 4; ++i) {
+            GtkWidget *value = find_named(window, metrics[i]);
+            check(GTK_IS_LABEL(value) && gtk_widget_is_visible(value) &&
+                  !g_strcmp0(gtk_label_get_text(GTK_LABEL(value)), values[i]), metrics[i]);
+        }
+    }
+    if (step == 4) {
+        GtkWidget *detail = find_named(window, "installer-detail");
+        check(GTK_IS_LABEL(detail) && gtk_widget_get_visible(detail) &&
+              strstr(gtk_label_get_text(GTK_LABEL(detail)), "calculator"), "missing failed job");
+    }
+    if (step == 2 || step == 5)
+        check(!g_strcmp0(gtk_label_get_text(GTK_LABEL(percent)), step == 2 ? "75%" : "100%"),
+              "percentage must match reported work");
+    if (step >= 4) {
         GtkWidget *label = gtk_bin_get_child(GTK_BIN(close));
         check(GTK_IS_LABEL(label) && gtk_widget_get_visible(label), "Close label hidden");
         GtkStyleContext *fg_style = gtk_widget_get_style_context(label);

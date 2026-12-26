@@ -10,8 +10,6 @@
 #include <pango/pangofc-fontmap.h>
 #include <fontconfig/fontconfig.h>
 #include "infiltratr/design.h"
-#include "installer-profile.h"
-#include "installer-status.h"
 #include "native-progress-count.h"
 #include <errno.h>
 #include <stdbool.h>
@@ -19,8 +17,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { METRIC_FINISHED, METRIC_RUNNING, METRIC_QUEUED, METRIC_FAILED, METRIC_COUNT };
-enum { CHIP_FONTS, CHIP_ICONS, CHIP_RELEASES, CHIP_COMPONENTS, CHIP_COUNT };
+enum { METRIC_READY, METRIC_RUNNING, METRIC_QUEUED, METRIC_FAILED, METRIC_COUNT };
+enum { CHIP_RESOURCES, CHIP_BOOT, CHIP_COMPONENTS, CHIP_VERIFY, CHIP_COUNT };
 
 typedef struct {
     GtkWidget *window;
@@ -37,8 +35,6 @@ typedef struct {
     GtkWidget *chip_spinners[CHIP_COUNT];
     int chip_states[CHIP_COUNT];
     char status_path[4096];
-    char product_name[128];
-    gboolean aggregate;
     gboolean ready_notified;
     guint close_timer_id;
 } Ui;
@@ -63,10 +59,10 @@ static void set_detail(Ui *ui, const char *text)
     gtk_widget_set_visible(ui->detail, text[0] != '\0');
 }
 
-static void set_metrics(Ui *ui, int finished, int total, int running, int queued, int failed)
+static void set_metrics(Ui *ui, int ready, int total, int running, int queued, int failed)
 {
     char values[METRIC_COUNT][24];
-    snprintf(values[METRIC_FINISHED], sizeof(values[METRIC_FINISHED]), "%d / %d", finished, total);
+    snprintf(values[METRIC_READY], sizeof(values[METRIC_READY]), "%d / %d", ready, total);
     snprintf(values[METRIC_RUNNING], sizeof(values[METRIC_RUNNING]), "%d", running);
     snprintf(values[METRIC_QUEUED], sizeof(values[METRIC_QUEUED]), "%d", queued);
     snprintf(values[METRIC_FAILED], sizeof(values[METRIC_FAILED]), "%d", failed);
@@ -142,20 +138,19 @@ static int finished_run_outcome(const char *status_path, int *total)
     return 0;
 }
 
-/* Phase indicators describe completed operations, not elapsed time. Host boot
- * preparation sits between the resource and release phases. A failed run never
- * receives a completed mark for the phase that failed. */
-static void update_phase_chips(Ui *ui, NativeProgressPhase phase, int outcome)
+/* The preparation substeps share one indicator. A failed BOOT remains
+ * visible while independent hosted components continue. */
+static void update_phase_chips(Ui *ui, NativeProgressPhase phase, int outcome,
+                               const NativeProgressSummary *jobs)
 {
-    static const NativeProgressPhase phases[CHIP_COUNT] = {
-        NATIVE_PHASE_FONTS, NATIVE_PHASE_ICONS, NATIVE_PHASE_RELEASES, NATIVE_PHASE_COMPONENTS
-    };
+    int current = phase == NATIVE_PHASE_VERIFYING ? CHIP_VERIFY :
+                  phase == NATIVE_PHASE_COMPONENTS ? CHIP_COMPONENTS :
+                  phase == NATIVE_PHASE_BOOT ? CHIP_BOOT : CHIP_RESOURCES;
     for (int i = 0; i < CHIP_COUNT; ++i) {
-        if (!ui->chips[i]) continue;
-        const int state = outcome == 1 || (phase > phases[i] && i != CHIP_COMPONENTS) ? 2 :
-            phase == phases[i] || (phase == NATIVE_PHASE_UNPACKING && i <= CHIP_ICONS) ||
-            (i == CHIP_COMPONENTS && phase == NATIVE_PHASE_FINALISING)
-            ? (outcome > 1 ? 3 : 1) : 0;
+        int state = outcome == 1 || i < current ? 2 : i == current ? (outcome > 1 ? 3 : 1) : 0;
+        if (outcome != 1 && ((i == CHIP_BOOT && jobs->boot_failed) ||
+                             (i == CHIP_COMPONENTS && jobs->failed > jobs->boot_failed)))
+            state = 3;
         if (ui->chip_states[i] == state) continue;
         ui->chip_states[i] = state;
         GtkStyleContext *style = gtk_widget_get_style_context(ui->chips[i]);
@@ -180,180 +175,75 @@ static const char *preparation_activity(NativeProgressPhase phase)
     case NATIVE_PHASE_UNPACKING: return "Installing packaged fonts, icons and system resources…";
     case NATIVE_PHASE_FONTS: return "Verifying and registering system fonts…";
     case NATIVE_PHASE_ICONS: return "Verifying the native icon collection…";
-    case NATIVE_PHASE_HOST: return "Configuring Plymouth and regenerating boot files…";
-    case NATIVE_PHASE_RELEASES: return "Preparing selected native components…";
-    case NATIVE_PHASE_COMPONENTS: return "Preparing native component installation…";
-    case NATIVE_PHASE_FINALISING: return "Finalising verified installation…";
+    case NATIVE_PHASE_BOOT: return "Configuring Plymouth and checking boot files…";
+    case NATIVE_PHASE_COMPONENTS: return "Preparing native components…";
+    case NATIVE_PHASE_VERIFYING: return "Verifying installed components…";
     default: return "Preparing the installation environment…";
     }
-}
-
-static gboolean refresh_aggregate(Ui *ui)
-{
-    int final_total = 0;
-    const int outcome = finished_run_outcome(ui->status_path, &final_total);
-    const NativeProgressPhase phase = native_progress_phase(ui->status_path);
-    update_phase_chips(ui, phase, outcome);
-    if (outcome != 0) {
-        gtk_label_set_text(GTK_LABEL(ui->title),
-            outcome == 1 ? "Upgrade complete" :
-            outcome == 2 ? "Upgrade needs attention" : "Upgrade timed out");
-        gtk_label_set_text(GTK_LABEL(ui->stage),
-            outcome == 1 ? "All selected components are ready." : "Review the installation logs.");
-        set_detail(ui, outcome == 1 ? "" : "Logs: /Temporary/InfiltratorOS");
-        if (outcome == 1) {
-            set_progress(ui, 1.0);
-            if (final_total > 0) set_metrics(ui, final_total, final_total, 0, 0, 0);
-        }
-        gtk_widget_show(ui->close_button);
-        if (outcome == 1 && ui->close_timer_id == 0U)
-            ui->close_timer_id = g_timeout_add_seconds(8U, close_after_success, ui);
-        if (outcome != 1) cancel_success_close(ui);
-        return G_SOURCE_CONTINUE;
-    }
-    NativeProgressJobs jobs;
-    const int total_jobs = native_progress_load_jobs(ui->status_path, &jobs);
-    /* The lists are written before the job workers begin. Never infer a
-     * smaller fixed total while the manifests are unavailable. */
-    if (total_jobs <= 0) {
-        cancel_success_close(ui);
-        gtk_label_set_text(GTK_LABEL(ui->title), "Preparing the upgrade");
-        gtk_label_set_text(GTK_LABEL(ui->stage), preparation_activity(phase));
-        set_detail(ui, "");
-        gtk_widget_hide(ui->metrics);
-        gtk_widget_hide(ui->close_button);
-        set_progress(ui, -1.0);
-        return G_SOURCE_CONTINUE;
-    }
-    int complete = 0, failed = 0, queued = 0, running = 0;
-    double fraction = 0.0;
-    char active_name[96] = {0}, active_stage[128] = {0};
-    char queued_name[96] = {0}, queued_stage[128] = {0};
-    /* Read only the signed run inventory. An unexpected status file must
-     * never substitute for a missing expected worker or close the UI early. */
-    for (int index = 0; index < jobs.count; ++index) {
-        const char *name = jobs.slugs[index];
-        char path[4096];
-        if (snprintf(path, sizeof(path), "%s/%s-install.status",
-                     ui->status_path, name) >= (int)sizeof(path)) {
-            ++queued;
-            continue;
-        }
-        InstallerStatus job;
-        if (!installer_status_read(path, &job)) {
-            ++queued;
-            continue;
-        }
-        if (strcmp(job.state, "complete") == 0) {
-            ++complete;
-            fraction += 1.0;
-        } else if (strcmp(job.state, "failed") == 0) {
-            ++failed;
-            fraction += 1.0;
-        } else if (strcmp(job.state, "running") == 0) {
-            ++running;
-            if (job.progress >= 0 && job.progress <= 100)
-                fraction += (double)job.progress / 100.0;
-            if (active_name[0] == '\0') {
-                snprintf(active_name, sizeof(active_name), "%.95s", name);
-                snprintf(active_stage, sizeof(active_stage), "%.110s", job.stage);
-            }
-        } else {
-            ++queued;
-            // Preserve work already completed by jobs awaiting installation.
-            if (job.progress >= 0 && job.progress <= 100)
-                fraction += (double)job.progress / 100.0;
-            // Only display a specific waiting task when its own worker has
-            // published that state; manifest order does not imply execution order.
-            if (queued_name[0] == '\0' && job.stage[0]) {
-                snprintf(queued_name, sizeof(queued_name), "%.95s", name);
-                snprintf(queued_stage, sizeof(queued_stage), "%.110s", job.stage);
-            }
-        }
-    }
-    native_progress_free_jobs(&jobs);
-    if (fraction < 0.0) fraction = 0.0;
-    if (fraction > total_jobs) fraction = total_jobs;
-    set_progress(ui, fraction / (double)total_jobs);
-    char stage[256];
-    const int finished = complete + failed;
-    set_metrics(ui, finished, total_jobs, running, queued, failed);
-    if (running && active_name[0]) {
-        for (char *p = active_name; *p; ++p) {
-            if (*p == '-') *p = ' ';
-            else if (p == active_name || p[-1] == ' ') *p = g_ascii_toupper(*p);
-        }
-        snprintf(stage, sizeof(stage), "%s · %s", active_name,
-                 strcmp(active_stage, "Executing independent RUN") == 0
-                     ? "Running native installer" : active_stage);
-    } else if (queued_name[0]) {
-        for (char *p = queued_name; *p; ++p) {
-            if (*p == '-') *p = ' ';
-            else if (p == queued_name || p[-1] == ' ') *p = g_ascii_toupper(*p);
-        }
-        snprintf(stage, sizeof(stage), "%s · %s", queued_name, queued_stage);
-    } else {
-        snprintf(stage, sizeof(stage), "%s", preparation_activity(phase));
-    }
-    gtk_label_set_text(GTK_LABEL(ui->stage), stage);
-    set_detail(ui, failed ? "Logs: /Temporary/InfiltratorOS" : "");
-    if (finished == total_jobs) {
-        /* All workers are terminal, but the authoritative post-install monitor
-         * must still publish and qualify the run before we announce success. */
-        cancel_success_close(ui);
-        gtk_label_set_text(GTK_LABEL(ui->title),
-            "Finalising the upgrade");
-        gtk_label_set_text(GTK_LABEL(ui->stage),
-            "Waiting for the verified final installation result");
-        gtk_widget_hide(ui->close_button);
-    } else {
-        cancel_success_close(ui);
-        gtk_label_set_text(GTK_LABEL(ui->title),
-            failed ? "Upgrade needs attention" : "Installing native components");
-        gtk_widget_hide(ui->close_button);
-    }
-    return G_SOURCE_CONTINUE;
 }
 
 static gboolean refresh_status(gpointer data)
 {
     Ui *ui = data;
-    if (ui->aggregate) return refresh_aggregate(ui);
-    InstallerStatus status;
-    if (!installer_status_read(ui->status_path, &status)) {
-        set_progress(ui, -1.0);
-        return G_SOURCE_CONTINUE;
-    }
-
-    if (status.progress >= 0 && status.progress <= 100)
-        set_progress(ui, (double)status.progress / 100.0);
+    int final_total = 0;
+    const int outcome = finished_run_outcome(ui->status_path, &final_total);
+    const NativeProgressPhase phase = native_progress_phase(ui->status_path);
+    NativeProgressSummary jobs = {0};
+    if (outcome != 1) native_progress_summary(ui->status_path, &jobs);
+    update_phase_chips(ui, phase, outcome, &jobs);
+    if (jobs.total)
+        set_metrics(ui, jobs.complete, jobs.total, jobs.running, jobs.queued, jobs.failed);
     else
-        set_progress(ui, -1.0);
-
-    if (status.stage[0]) gtk_label_set_text(GTK_LABEL(ui->stage), status.stage);
-    set_detail(ui, status.detail);
-
-    if (strcmp(status.state, "complete") == 0) {
-        char title[256];
-        snprintf(title, sizeof(title), "%s is ready", ui->product_name);
-        gtk_label_set_text(GTK_LABEL(ui->title), title);
+        gtk_widget_hide(ui->metrics);
+    if (outcome == 1) {
+        gtk_label_set_text(GTK_LABEL(ui->title), "Upgrade complete");
+        gtk_label_set_text(GTK_LABEL(ui->stage), "All selected components are ready.");
+        set_detail(ui, "");
         set_progress(ui, 1.0);
+        if (final_total > 0) set_metrics(ui, final_total, final_total, 0, 0, 0);
         gtk_widget_show(ui->close_button);
-        if (ui->close_timer_id == 0U)
-            ui->close_timer_id = g_timeout_add_seconds(8U, close_after_success, ui);
-    } else if (strcmp(status.state, "failed") == 0) {
-        cancel_success_close(ui);
-        char title[256];
-        snprintf(title, sizeof(title), "%s installation failed", ui->product_name);
-        gtk_label_set_text(GTK_LABEL(ui->title), title);
-        gtk_widget_show(ui->close_button);
-    } else {
-        cancel_success_close(ui);
-        char title[256];
-        snprintf(title, sizeof(title), "Optimising %s for this computer", ui->product_name);
-        gtk_label_set_text(GTK_LABEL(ui->title), title);
-        gtk_widget_hide(ui->close_button);
+        if (!ui->close_timer_id) ui->close_timer_id = g_timeout_add_seconds(8U, close_after_success, ui);
+        return G_SOURCE_REMOVE;
     }
+
+    char detail[512] = {0};
+    if (jobs.failed)
+        snprintf(detail, sizeof(detail), "Failed component · %s  |  Logs in /Temporary/InfiltratorOS", jobs.first_failure);
+    else if (outcome > 1)
+        snprintf(detail, sizeof(detail), "Logs in /Temporary/InfiltratorOS");
+    set_detail(ui, detail);
+    if (outcome > 1) {
+        gtk_label_set_text(GTK_LABEL(ui->title),
+                           outcome == 2 ? "Upgrade needs attention" : "Upgrade timed out");
+        gtk_label_set_text(GTK_LABEL(ui->stage), "Review the installation logs.");
+        gtk_widget_hide(ui->percent);
+        gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(ui->bar),
+            jobs.total ? (double)jobs.complete / jobs.total : 0.0);
+        gtk_widget_show(ui->close_button);
+        return G_SOURCE_REMOVE;
+    }
+
+    gtk_widget_hide(ui->close_button);
+    // Job progress is provisional until the supervisor publishes success.
+    const gboolean verifying = phase == NATIVE_PHASE_VERIFYING ||
+        (jobs.total && jobs.complete + jobs.failed == jobs.total);
+    set_progress(ui, jobs.total && !verifying ? MIN(jobs.fraction, 0.99) : -1.0);
+    const char *title = verifying ? "Verifying installation" :
+                        phase == NATIVE_PHASE_BOOT ? "Configuring boot" :
+                        phase == NATIVE_PHASE_COMPONENTS ? "Installing components" :
+                        "Preparing system resources";
+    gtk_label_set_text(GTK_LABEL(ui->title), title);
+    if (verifying) {
+        gtk_label_set_text(GTK_LABEL(ui->stage), "Waiting for the verified final installation result");
+    } else if (jobs.active[0]) {
+        char activity[512];
+        for (char *p = jobs.active; *p; ++p) {
+            if (*p == '-') *p = ' ';
+            else if (p == jobs.active || p[-1] == ' ') *p = g_ascii_toupper(*p);
+        }
+        snprintf(activity, sizeof(activity), "%s · %s", jobs.active, jobs.activity);
+        gtk_label_set_text(GTK_LABEL(ui->stage), activity);
+    } else gtk_label_set_text(GTK_LABEL(ui->stage), preparation_activity(phase));
     return G_SOURCE_CONTINUE;
 }
 
@@ -534,13 +424,15 @@ static GtkWidget *text_label(const char *name, const char *text)
 
 static void add_metrics(Ui *ui, GtkWidget *card, unsigned int spacing)
 {
-    static const char *const captions[METRIC_COUNT] = {"Finished", "Running", "Queued", "Failed"};
+    static const char *const captions[METRIC_COUNT] = {"Ready", "Running", "Queued", "Failed"};
+    static const char *const ids[METRIC_COUNT] = {"metric-ready", "metric-running", "metric-queued", "metric-failed"};
     ui->metrics = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (gint)spacing);
     gtk_box_set_homogeneous(GTK_BOX(ui->metrics), TRUE);
     for (int i = 0; i < METRIC_COUNT; ++i) {
         GtkWidget *cell = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
         gtk_style_context_add_class(gtk_widget_get_style_context(cell), "installer-metric");
         ui->metric_values[i] = gtk_label_new("0");
+        gtk_widget_set_name(ui->metric_values[i], ids[i]);
         GtkWidget *caption = gtk_label_new(captions[i]);
         gtk_style_context_add_class(gtk_widget_get_style_context(ui->metric_values[i]),
                                     "installer-metric-value");
@@ -579,9 +471,8 @@ static void add_activity(Ui *ui, GtkWidget *card, unsigned int spacing)
     gtk_widget_set_no_show_all(ui->detail, TRUE);
     gtk_box_pack_start(GTK_BOX(card), ui->detail, FALSE, FALSE, 0);
 
-    if (!ui->aggregate) return;
-    static const char *const names[CHIP_COUNT] = {"Fonts", "Icons", "Preparation", "Native builds"};
-    static const char *const ids[CHIP_COUNT] = {"phase-fonts", "phase-icons", "phase-releases", "phase-components"};
+    static const char *const names[CHIP_COUNT] = {"Resources", "Boot", "Components", "Verification"};
+    static const char *const ids[CHIP_COUNT] = {"phase-resources", "phase-boot", "phase-components", "phase-verify"};
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (gint)spacing);
     gtk_widget_set_name(row, "installer-phases");
     for (int i = 0; i < CHIP_COUNT; ++i) {
@@ -619,7 +510,7 @@ static gboolean acknowledge_first_frame(GtkWidget *widget, cairo_t *cr, gpointer
 {
     (void)cr;
     Ui *ui = data;
-    if (!ui->aggregate || ui->ready_notified || !gtk_widget_get_mapped(widget)) return FALSE;
+    if (ui->ready_notified || !gtk_widget_get_mapped(widget)) return FALSE;
     if (early_window_cancelled(ui->status_path)) {
         gtk_widget_hide(widget);
         gtk_main_quit();
@@ -645,15 +536,8 @@ int main(int argc, char **argv)
         puts(native_progress_run_status(argv[2]));
         return EXIT_SUCCESS;
     }
-    const gboolean aggregate = argc == 3 && strcmp(argv[1], "--aggregate") == 0;
-#if defined(INSTALL_TEMPORAL_RESOURCES) || defined(INSTALL_FILESYSTEM_RESOURCES)
-    if (!aggregate && (argc != 3 ||
-        strlen(argv[2]) >= sizeof(((Ui *)0)->product_name))) return EXIT_FAILURE;
-#else
-    if (!aggregate && argc != 2) return EXIT_FAILURE;
-#endif
-    if (strlen(argv[aggregate ? 2 : 1]) >= sizeof(((Ui *)0)->status_path))
-        return EXIT_FAILURE;
+    if (argc != 3 || strcmp(argv[1], "--aggregate") != 0 ||
+        strlen(argv[2]) >= sizeof(((Ui *)0)->status_path)) return EXIT_FAILURE;
     if (!gtk_init_check(&argc, &argv)) return EXIT_FAILURE;
 
     /* Common owns semantic colours, and unresolved fonts are an error. */
@@ -672,15 +556,7 @@ int main(int argc, char **argv)
 
     Ui ui;
     memset(&ui, 0, sizeof(ui));
-    ui.aggregate = aggregate;
-    g_strlcpy(ui.status_path, argv[aggregate ? 2 : 1], sizeof(ui.status_path));
-#if defined(INSTALL_TEMPORAL_RESOURCES) || defined(INSTALL_FILESYSTEM_RESOURCES)
-    g_strlcpy(ui.product_name, aggregate ? "InfiltratorOS" : argv[2],
-              sizeof(ui.product_name));
-#else
-    g_strlcpy(ui.product_name, aggregate ? "InfiltratorOS" : INSTALL_NAME,
-              sizeof(ui.product_name));
-#endif
+    g_strlcpy(ui.status_path, argv[2], sizeof(ui.status_path));
 
     const InfiltratrDesignMetrics *metrics = infiltratr_design_metrics();
     ui.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
@@ -720,9 +596,7 @@ int main(int argc, char **argv)
 
     GtkWidget *headline = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, (gint)metrics->control_spacing);
     gtk_box_pack_start(GTK_BOX(card), headline, FALSE, FALSE, 0);
-    char initial_title[256];
-    snprintf(initial_title, sizeof(initial_title), "Optimising %s for this computer", ui.product_name);
-    ui.title = text_label("installer-title", initial_title);
+    ui.title = text_label("installer-title", "Preparing system resources");
     gtk_box_pack_start(GTK_BOX(headline), ui.title, TRUE, TRUE, 0);
     ui.percent = gtk_label_new(NULL);
     gtk_widget_set_name(ui.percent, "installer-percent");
@@ -740,16 +614,17 @@ int main(int argc, char **argv)
     ui.close_button = gtk_button_new_with_label("Close");
     gtk_widget_set_name(ui.close_button, "installer-close");
     gtk_widget_set_halign(ui.close_button, GTK_ALIGN_END);
+    gtk_widget_show(gtk_bin_get_child(GTK_BIN(ui.close_button)));
     gtk_widget_set_no_show_all(ui.close_button, TRUE);
     g_signal_connect(ui.close_button, "clicked", G_CALLBACK(close_clicked), &ui);
     gtk_box_pack_end(GTK_BOX(box), ui.close_button, FALSE, FALSE, 0);
 
     g_signal_connect(ui.window, "destroy", G_CALLBACK(gtk_main_quit), NULL);
     g_signal_connect_after(ui.window, "draw", G_CALLBACK(acknowledge_first_frame), &ui);
-    (void)refresh_status(&ui);
+    const gboolean keep_refreshing = refresh_status(&ui);
     if (early_window_cancelled(ui.status_path)) return EXIT_FAILURE;
     gtk_widget_show_all(ui.window);
-    g_timeout_add(250U, refresh_status, &ui);
+    if (keep_refreshing) g_timeout_add(250U, refresh_status, &ui);
     gtk_main();
     return EXIT_SUCCESS;
 }

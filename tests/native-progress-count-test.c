@@ -39,7 +39,7 @@ int main(void)
     CHECK(native_progress_total_jobs(status) == -1);
     CHECK(native_progress_phase(status) == NATIVE_PHASE_UNKNOWN);
     CHECK(snprintf(path, sizeof(path), "%s/phase", stage) < (int)sizeof(path));
-    const char *phases[] = {"unpacking", "fonts", "icons", "host", "releases", "components", "finalising"};
+    const char *phases[] = {"unpacking", "fonts", "icons", "boot", "components", "verifying"};
     for (unsigned int i = 0; i < sizeof(phases) / sizeof(phases[0]); ++i) {
         FILE *phase = fopen(path, "w");
         CHECK(phase != NULL);
@@ -86,6 +86,12 @@ int main(void)
     CHECK(strcmp(native_progress_run_status(status), "complete") == 0);
     CHECK(write_status(path, "failed") == 0);
     CHECK(strcmp(native_progress_run_status(status), "failed") == 0);
+    NativeProgressSummary summary;
+    CHECK(native_progress_summary(status, &summary) == 104);
+    CHECK(summary.complete == 103 && summary.failed == 1 && summary.boot_failed);
+    CHECK(strcmp(summary.first_failure, "boot") == 0);
+    CHECK(write_status(path, "timeout") == 0);
+    CHECK(strcmp(native_progress_run_status(status), "failed") == 0);
     /* Failure in one worker is not a terminal run while any other worker
      * is still running. The post-install monitor must continue holding FD 9. */
     CHECK(snprintf(path, sizeof(path), "%s/%s-install.status", status,
@@ -110,6 +116,8 @@ int main(void)
     CHECK(fputs("calendar\nfilesystem-ofs\n", file) >= 0);
     CHECK(fclose(file) == 0);
     CHECK(native_progress_total_jobs(status) == 2);
+    CHECK(native_progress_summary(status, &summary) == 2);
+    CHECK(summary.queued == 2 && !summary.failed && !summary.complete && !summary.running);
     CHECK(strcmp(native_progress_run_status(status), "running") == 0);
     CHECK(snprintf(path, sizeof(path), "%s/calendar-install.status", status) < (int)sizeof(path));
     CHECK(write_status(path, "complete") == 0);

@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Embedded in postinst. Absence of proof always takes the normal configure
+# path. The root argument is empty on the host and a private tree in tests.
+boot_snapshot() (
+    root=$1
+    themes="$root/usr/share/plymouth/themes"
+    base="$themes/infiltratoros/infiltratoros"
+    selector="$root/System/Commands/InfiltratorOS/select-theme"
+    [ "$(readlink -f "$themes/default.plymouth")" = "$base.plymouth" ] || return 1
+    sha256sum "$selector" "$base.plymouth" "$base.script" "$base.png" \
+        "$root/etc/plymouth/plymouthd.conf" || return 1
+    # Track the bootloader configuration and generated menu when applicable.
+    if [ -x "$root/usr/sbin/update-grub" ] && [ -f "$root/etc/default/grub" ]; then
+        [ -s "$root/boot/grub/grub.cfg" ] || return 1
+        sha256sum "$root/usr/sbin/update-grub" "$root/etc/default/grub" \
+            "$root/boot/grub/grub.cfg" || return 1
+    fi
+    # Preserve the order independently of directory enumeration or locale.
+    export LC_ALL=C
+    for dir in "$root/etc/default/grub.d" "$root/etc/grub.d" "$root/etc/initramfs-tools" \
+               "$root/usr/share/initramfs-tools/hooks"; do
+        [ -d "$dir" ] || continue
+        find "$dir" \( -type f -o -type l \) -printf '%p %m %s %T@ %C@ %l\n' \
+            > "$2" || return 1
+        sort "$2" || return 1
+    done
+    # Reuse only if every installed kernel still has its generated image.
+    # Device, inode, length and nanosecond change times avoid hashing large
+    # initrds on every run and detect replacement or edits in place.
+    for kernel in "$root"/boot/vmlinuz-*; do
+        initrd="$root/boot/initrd.img-${kernel##*/vmlinuz-}"
+        [ -s "$kernel" ] && [ -s "$initrd" ] || return 1
+    done
+    stat -L -c '%n %d %i %s %y %z' "$root"/boot/vmlinuz-* "$root"/boot/initrd.img-* \
+        "$root/usr/sbin/update-initramfs" || return 1
+)
+
+configure_boot() (
+    root=$1
+    stamp="$2/boot-config.sha256"
+    temporary=$(mktemp -d "$2/.boot-check.XXXXXXXX") || return 1
+    trap 'rm -rf -- "$temporary"' EXIT
+    snapshot() {
+        boot_snapshot "$root" "$temporary/files" > "$temporary/state" &&
+            sha256sum < "$temporary/state" > "$temporary/digest"
+    }
+    if [ -f "$stamp" ] && [ ! -L "$stamp" ] && snapshot &&
+       cmp -s "$stamp" "$temporary/digest"; then
+        echo 'InfiltratorOS boot configuration is current.'
+        return 0
+    fi
+    # Invalidate before changing anything, including a retry after interruption.
+    rm -f -- "$stamp" || return 1
+    "$root/System/Commands/InfiltratorOS/select-theme" configure || return 1
+    if snapshot; then
+        mv -fT -- "$temporary/digest" "$stamp" || return 1
+    fi
+    return 0
+)

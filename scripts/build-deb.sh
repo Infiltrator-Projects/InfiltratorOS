@@ -119,6 +119,7 @@ done
 for script in preinst postinst; do
     sed -i "/^# @SUPERVISOR_RECOVERY_FUNCTIONS@$/r $ROOT/packaging/supervisor-recovery.sh" "$PKGROOT/DEBIAN/$script"
 done
+sed -i "/^# @BOOT_STATE_FUNCTIONS@$/r $ROOT/packaging/boot-state.sh" "$PKGROOT/DEBIAN/postinst"
 install -m 0755 "$ROOT/packaging/ensure-native-fonts.sh" \
     "$PKGROOT/System/Commands/InfiltratorOS/ensure-native-fonts"
 install -m 0755 "$ROOT/packaging/ensure-native-icons.sh" \
@@ -184,38 +185,27 @@ compile_c -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic \
     -I"$ROOT/src/infiltratr-common/include" \
     -c "$ROOT/src/infiltratr-common/src/design.c" -o "$WORK/design.o"
 
-for product in system-monitor calculator calendar files defragmenter boot temporal-resources filesystem-resources; do
-    case "$product" in
-        system-monitor) profile=INSTALL_SYSTEM_MONITOR ;;
-        calculator) profile=INSTALL_CALCULATOR ;;
-        calendar) profile=INSTALL_CALENDAR ;;
-        files) profile=INSTALL_FILES ;;
-        defragmenter) profile=INSTALL_DEFRAGMENTER ;;
-        boot) profile=INSTALL_BOOT ;;
-        temporal-resources) profile=INSTALL_TEMPORAL_RESOURCES ;;
-        filesystem-resources) profile=INSTALL_FILESYSTEM_RESOURCES ;;
-    esac
-    # The one compiled native worker handles each signed catalogue identity.
-    install -m 0755 "$WORK/native-component-worker" "$RUNTIME_BUILD/install-$product"
-    compile_c -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic "-D$profile" \
-        -c "$ROOT/packaging/start-native-install.c" -o "$WORK/start-$product.o"
-    cc "$WORK/start-$product.o" "$WORK/installer-process.o" \
-        -o "$RUNTIME_BUILD/start-$product-install"
-    compile_c -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic "-D$profile" \
-        "-DINFILTRATOROS_VERSION=\"$VERSION\"" \
-        $(pkg-config --cflags gtk+-3.0 pangoft2 fontconfig) \
-        -I"$ROOT/src/infiltratr-common/include" \
-        -c "$ROOT/packaging/native-install-progress.c" -o "$WORK/progress-$product.o"
-    cc "$WORK/progress-$product.o" "$WORK/native-progress-count.o" \
-        "$WORK/installer-status.o" "$WORK/design.o" \
-        -o "$RUNTIME_BUILD/$product-progress" $(pkg-config --libs gtk+-3.0 pangoft2 fontconfig)
-done
+# The early window and the normal retry share a single build. The worker
+# selects a component by its verified inventory entry, never by executable name.
+install -m 0755 "$WORK/native-component-worker" "$RUNTIME_BUILD/native-component-worker"
+compile_c -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic \
+    -c "$ROOT/packaging/start-native-install.c" -o "$WORK/start-native-install.o"
+cc "$WORK/start-native-install.o" "$WORK/installer-process.o" \
+    -o "$RUNTIME_BUILD/start-native-install"
+compile_c -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic \
+    "-DINFILTRATOROS_VERSION=\"$VERSION\"" \
+    $(pkg-config --cflags gtk+-3.0 pangoft2 fontconfig) \
+    -I"$ROOT/src/infiltratr-common/include" \
+    -c "$ROOT/packaging/native-install-progress.c" -o "$WORK/native-install-progress.o"
+cc "$WORK/native-install-progress.o" "$WORK/native-progress-count.o" \
+    "$WORK/installer-status.o" "$WORK/design.o" \
+    -o "$RUNTIME_BUILD/native-install-progress" $(pkg-config --libs gtk+-3.0 pangoft2 fontconfig)
 
 stage='compiling dispatcher and validating staged files'
 # The embedded OS dispatcher and worker implementations are native C/C++.
 compile_cxx -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic \
     -c "$ROOT/packaging/native-orchestrator.cpp" -o "$WORK/native-orchestrator.o"
-c++ "$WORK/native-orchestrator.o" "$WORK/installer-status.o" \
+c++ "$WORK/native-orchestrator.o" "$WORK/installer-status.o" "$WORK/native-progress-count.o" \
     -o "$RUNTIME_BUILD/orchestrate-native-install"
 # The early window needs only these five actual font roles, not the complete
 # resource collection. Embed a separately sealed bootstrap in preinst so dpkg
@@ -223,7 +213,7 @@ c++ "$WORK/native-orchestrator.o" "$WORK/installer-status.o" \
 stage='assembling and verifying bootstrap bundle'
 BOOTSTRAP="$WORK/bootstrap"
 mkdir -p "$BOOTSTRAP/bootstrap-fonts"
-for tool in start-system-monitor-install system-monitor-progress; do
+for tool in start-native-install native-install-progress; do
     install -m 0755 "$RUNTIME_BUILD/$tool" "$BOOTSTRAP/$tool"
 done
 for font in mb_corpo_a_title_cond_regular.ttf mb_corpo_s_title_bold.ttf \

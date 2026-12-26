@@ -149,7 +149,7 @@ static int rollback_fixture(const fs::path &base) {
 int main(int argc, char **argv) {
     if (argc == 3 && std::string_view(argv[1]) == "--rollback-fixture")
         return rollback_fixture(argv[2]);
-    if (argc == 4 && std::string_view(argv[1]) == "--validate-common-v2")
+    if (argc > 1)
         return native_component_worker_entrypoint(argc, argv);
     try {
         check_build_resources();
@@ -509,7 +509,7 @@ int main(int argc, char **argv) {
 
         {
             setenv("INFILTRATOROS_SELECTED_FILESYSTEMS", "not-a-filesystem", 1);
-            rejects([&]() { list(established, 5, "INFILTRATOROS_SELECTED_FILESYSTEMS", true); },
+            rejects([&]() { (void)plan(inventory("packaging")); },
                     "filesystem selection");
             unsetenv("INFILTRATOROS_SELECTED_FILESYSTEMS");
         }
@@ -520,6 +520,21 @@ int main(int argc, char **argv) {
             char *name = mkdtemp(writable.data());
             if (!name) throw std::runtime_error("Cannot create disposable test directory");
             fs::path path(name);
+            const std::string previous = environment("DPKG_ADMINDIR");
+            const bool had_admin = getenv("DPKG_ADMINDIR") != nullptr;
+            std::ofstream(path / "status")
+                << "Package: fixture-installed\nStatus: install ok installed\nVersion: 1\n"
+                   "Architecture: all\nDescription: test\nMaintainer: Test <test@example.org>\n\n"
+                   "Package: fixture-unpacked\nStatus: install ok unpacked\nVersion: 1\n"
+                   "Architecture: all\nDescription: test\nMaintainer: Test <test@example.org>\n\n";
+            setenv("DPKG_ADMINDIR", path.c_str(), 1);
+            check(missing_packages({}).empty(), "empty prerequisites");
+            check(missing_packages({"fixture-unpacked", "fixture-installed", "fixture-absent"}) ==
+                  Strings({"fixture-unpacked", "fixture-absent"}), "mixed dependency state in one query");
+            check(missing_packages({"fixture-installed"}).empty(), "all installed");
+            if (had_admin) setenv("DPKG_ADMINDIR", previous.c_str(), 1);
+            else unsetenv("DPKG_ADMINDIR");
+            fs::remove(path / "status");
             Status status(path, "test-driver");
             status.write("queued", 2, "Waiting", "Native status");
             check(read_file(path / "test-driver-install.status").find("state=queued\n") == 0,

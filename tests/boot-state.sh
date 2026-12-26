@@ -1,0 +1,59 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -eu
+. ./packaging/boot-state.sh
+root=$(mktemp -d)
+trap 'rm -rf "$root"' EXIT
+themes="$root/usr/share/plymouth/themes"
+base="$themes/infiltratoros/infiltratoros"
+state="$root/status"
+selector="$root/System/Commands/InfiltratorOS/select-theme"
+mkdir -p "$state" "$themes/infiltratoros" "$(dirname "$selector")" "$root/etc/plymouth" \
+    "$root/etc/default" "$root/boot/grub" "$root/etc/initramfs-tools" "$root/usr/sbin"
+for file in "$base.plymouth" "$base.png" "$base.script" "$root/etc/plymouth/plymouthd.conf" \
+    "$root/etc/default/grub" "$root/boot/grub/grub.cfg" "$root/usr/sbin/update-grub" \
+    "$root/usr/sbin/update-initramfs" "$root/boot/vmlinuz-test" "$root/boot/initrd.img-test"; do
+    echo fixture > "$file"
+done
+ln -s "$base.plymouth" "$themes/default.plymouth"
+chmod +x "$root/usr/sbin/"*
+export CALLS="$root/calls" RESULT=0
+cat > "$selector" <<'EOF'
+#!/bin/sh
+[ "$1" = configure ] || exit 2
+echo configure >> "$CALLS"
+exit "$RESULT"
+EOF
+chmod +x "$selector"
+run() {
+    configure_boot "$root" "$state"
+    [ "$(wc -l < "$CALLS")" -eq "$1" ] || { echo "Expected $1 configure calls" >&2; exit 1; }
+}
+run 1
+run 1
+echo new >> "$base.png"
+run 2
+echo changed >> "$root/etc/default/grub"
+run 3
+echo hook > "$root/etc/initramfs-tools/hook"
+run 4
+echo changed >> "$root/boot/vmlinuz-test"
+run 5
+echo changed >> "$root/boot/initrd.img-test"
+run 6
+echo changed >> "$root/boot/grub/grub.cfg"
+if RESULT=1 configure_boot "$root" "$state"; then exit 1; fi
+[ ! -e "$state/boot-config.sha256" ]
+run 8
+run 8
+rm "$root/boot/initrd.img-test"
+run 9
+run 10
+echo restored > "$root/boot/initrd.img-test"
+rm "$root/usr/sbin/update-grub"
+run 11
+run 11
+rm "$themes/default.plymouth"
+run 12
+run 13
+echo 'Boot configuration reuse, invalidation and interrupted retry passed.'

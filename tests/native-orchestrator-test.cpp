@@ -23,66 +23,71 @@ int main() {
         errno = 0;
         check(rejected && waitpid(-1, &child_status, WNOHANG) == -1 && errno == ECHILD,
               "Oversized provider output must fail and reap its child");
-        const auto worker = stage / "install-filesystem-resources";
+        const auto worker = stage / "native-component-worker";
         auto script = [&](const std::string &body) {
-            write_text(worker, "#!/bin/sh\n" + body + "\n");
+            write_text(worker, "#!/bin/sh\nset -eu\ncd \"$(dirname \"$0\")\"\n"
+                       "finish() { printf 'state=%s\\nprogress=100\\nstage=Done\\ndetail=\\n' \"$2\" "
+                       "> \"status/$1-install.status\"; }\n" + body + "\n");
             if (chmod(worker.c_str(), 0700) != 0)
                 throw std::runtime_error("Cannot make fixture worker executable");
         };
-        script("test \"$1\" = --catalogue && printf 'filesystem-fat12\\nfilesystem-ntfs\\n'");
-        setenv("INFILTRATOROS_SELECTED_FILESYSTEMS", "ntfs", 1);
-        const auto inventory = catalogue(stage, "install-filesystem-resources", "inventory.list");
-        check(inventory == Strings({"filesystem-fat12", "filesystem-ntfs"}),
-              "enumeration must not depend on requested subset");
-        check(selection("INFILTRATOROS_SELECTED_FILESYSTEMS", inventory, true) ==
-              Strings({"filesystem-ntfs"}), "selection applied once to sealed inventory");
-        unsetenv("INFILTRATOROS_SELECTED_FILESYSTEMS");
-        script("exit 9");
-        launch(stage, "filesystem-resources", "filesystem-fat12");
-        check(job_state(stage, "filesystem-fat12") == "failed",
-              "A worker exiting before its terminal status must fail");
-        const auto boot_worker = stage / "install-boot";
-        write_text(boot_worker, "#!/bin/sh\nprintf 'state=complete\\nprogress=100\\nstage=Ready\\ndetail=\\n' > \"$(dirname \"$0\")/status/boot-install.status\"\n");
-        if (chmod(boot_worker.c_str(), 0700) != 0)
-            throw std::runtime_error("Cannot make BOOT fixture worker executable");
-        launch(stage, "boot");
-        check(job_state(stage, "boot") == "complete" && job_state(stage, "filesystem-fat12") == "failed",
-              "BOOT completes independently of failed filesystem worker");
+        for (const auto *invalid : {"", "files", "boot\\nboot", "boot\\n../files",
+                                    "boot\\nunknown", "boot\\nfiles\\nfiles"}) {
+            script(std::string("test \"$1\" = --plan && printf '") + invalid + "\\n'");
+            rejected = false;
+            try { (void)dispatch_components(stage); }
+            catch (const std::runtime_error &) { rejected = true; }
+            check(rejected && !fs::exists(stage / "selected.list"), "Reject invalid plans before BOOT");
+        }
+        const Strings batch{"system-monitor", "calculator", "calendar", "files",
+                            "defragmenter", "filesystem-fat12", "clock-binary"};
+        const std::string fixture = R"SH(
+case "$*" in
+  --plan) printf '%s\n' system-monitor calculator calendar files defragmenter boot filesystem-fat12 clock-binary ;;
+  '--component boot') finish boot complete ;;
+  --queue)
+    grep -qx 'state=complete' status/boot-install.status
+    grep -qx 'components' phase
+    while read -r job; do
+        [ "$job" = boot ] || finish "$job" complete
+    done < selected.list ;;
+  *) exit 3 ;;
+esac
+)SH";
+        script(fixture);
+        check(dispatch_components(stage) == 0, "BOOT before a successful mixed queue");
+        for (const auto &slug : batch)
+            check(job_state(stage, slug) == "complete", "Missing queue member");
+        check(job_state(stage, "boot") == "complete" &&
+              output_of({"/bin/cat", (stage / "phase").string()}) == "verifying\n",
+              "Verification follows a reaped queue");
+        script(fixture + "if [ \"$1\" = --queue ]; then exit 3; fi");
+        check(dispatch_components(stage) == 2 && job_state(stage, batch.front()) == "failed",
+              "False success after nonzero exit must fail");
+        script(R"SH(
+case "$*" in
+  --plan) printf '%s\n' boot filesystem-fat12 ;;
+  '--component boot') exit 9 ;;
+  --queue) grep -qx state=failed status/boot-install.status && finish filesystem-fat12 complete ;;
+  *) exit 3 ;;
+esac
+)SH");
+        check(dispatch_components(stage) == 2 && job_state(stage, "boot") == "failed" &&
+              job_state(stage, "filesystem-fat12") == "complete",
+              "BOOT failure retained without blocking independent work");
+        script("case \"$*\" in --plan) echo boot ;; '--component boot') finish boot complete ;; *) exit 9 ;; esac");
+        check(dispatch_components(stage) == 0, "BOOT alone needs no queue");
         script("kill -KILL $$");
-        launch(stage, "filesystem-resources", "filesystem-ntfs");
-        check(job_state(stage, "filesystem-ntfs") == "failed",
-              "A killed worker must not leave the run indefinitely queued");
-        script("printf 'state=complete\\nprogress=100\\nstage=Ready\\ndetail=\\n' > \"$(dirname \"$0\")/status/$1-install.status\"");
-        launch(stage, "filesystem-resources", "filesystem-fat12");
-        check(job_state(stage, "filesystem-fat12") == "complete",
-              "A successful worker must retain its verified outcome");
-        check(job_state(stage, "filesystem-ntfs") == "failed",
-              "Other component statuses are independent");
-        script("exit 2");
-        launch(stage, "filesystem-resources", "filesystem-fat12", true,
-               {"filesystem-fat12", "filesystem-ntfs"});
+        launch(stage, {"filesystem-ntfs"}, false);
+        check(job_state(stage, "filesystem-ntfs") == "failed", "Killed worker marked failed");
+        script("finish filesystem-fat12 complete\nexit 2");
+        launch(stage, {"filesystem-fat12", "filesystem-ntfs"}, false);
+        check(job_state(stage, "filesystem-fat12") == "complete" &&
+              job_state(stage, "filesystem-ntfs") == "failed", "Keep successful peers after partial failure");
+        script("exit 0");
+        launch(stage, {"filesystem-fat12", "filesystem-ntfs"}, false);
         check(job_state(stage, "filesystem-fat12") == "failed" &&
-              job_state(stage, "filesystem-ntfs") == "failed",
-              "A smart queue crash must terminate every unresolved member");
-        const Strings app_batch{"system-monitor", "calculator", "calendar", "files",
-                                "defragmenter", "filesystem-fat12", "clock-binary"};
-        fs::remove(stage / "status/boot-install.status");
-        write_text(boot_worker, "#!/bin/sh\nset -eu\n"
-            "printf 'state=complete\\nprogress=100\\nstage=Ready\\ndetail=\\n' > \"$(dirname \"$0\")/status/boot-install.status\"\n");
-        const auto app_worker = stage / "install-system-monitor";
-        write_text(app_worker, "#!/bin/sh\nset -eu\n"
-            "[ \"$INFILTRATOROS_SMART_BUILD_QUEUE\" = 1 ]\n"
-            "grep -qx state=complete \"$(dirname \"$0\")/status/boot-install.status\"\n"
-            "for slug in system-monitor calculator calendar files defragmenter filesystem-fat12 clock-binary; do\n"
-            " printf 'state=complete\\nprogress=100\\nstage=Ready\\ndetail=\\n' > \"$(dirname \"$0\")/status/$slug-install.status\"\n"
-            "done\n");
-        if (chmod(app_worker.c_str(), 0700) != 0)
-            throw std::runtime_error("Cannot make application queue leader executable");
-        dispatch_components(stage, {"system-monitor", "calculator", "calendar", "files", "defragmenter"},
-                            {"clock-binary"}, {"filesystem-fat12"}, app_batch);
-        check(job_state(stage, "boot") == "complete", "BOOT clean deployment precedes provider queue");
-        for (const auto &slug : app_batch)
-            check(job_state(stage, slug) == "complete", "application-led queue member supervised");
+              job_state(stage, "filesystem-ntfs") == "failed", "Missing statuses must fail");
 
         write_text(stage / "status/filesystem-fat12-install.status",
                    "state=complete\nprogress=0\nstage=Fake\ndetail=\n");

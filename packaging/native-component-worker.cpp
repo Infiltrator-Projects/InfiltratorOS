@@ -453,17 +453,6 @@ static std::set<std::string> selection(const char *env_name) {
         if (!trim(s).empty()) wanted.insert(lowercase(trim(s)));
     return wanted;
 }
-void list(const std::vector<Entry> &entries, size_t count, const char *selector,
-                 bool by_id) {
-    auto wanted = selection(selector);
-    std::set<std::string> known;
-    for (const auto &e : entries) known.insert(by_id ? e.id : e.slug());
-    for (const auto &item : wanted)
-        if (!known.count(item)) throw std::runtime_error("Unknown requested component: " + item);
-    for (size_t i = 0; i < count; ++i)
-        if (!getenv(selector) || wanted.count(by_id ? entries[i].id : entries[i].slug()))
-            std::cout << entries[i].slug() << "\n";
-}
 static std::string verified_redirect_tag(const std::string &prefix, long status, const std::string &target) {
     if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308)
         return {};
@@ -1341,11 +1330,29 @@ Strings application_build_dependencies(const Entry &e) {
                 "xvfb", "xauth", "dbus-daemon", "libgtk-4-dev", "libarchive-dev"};
     throw std::runtime_error("No application build dependency contract");
 }
+// Query a component's dependencies together. dpkg-query returns 1 for
+// partial matches, so preserve its successful rows. Ambiguous multiarch
+// output falls back to the original single-package semantics.
 static Strings missing_packages(const Strings &packages) {
+    if (packages.empty()) return {};
+    Strings command{"/usr/bin/dpkg-query", "-W", "-f=${Package}\t${Status}\n"};
+    command.insert(command.end(), packages.begin(), packages.end());
+    std::string records;
+    int result = execute(command, &records);
+    if (result != 0 && result != 1)
+        throw std::runtime_error("Cannot read installed build prerequisites");
+    std::map<std::string, bool> installed;
+    for (const auto &row : lines(records)) {
+        const auto fields = tabs(row);
+        if (fields.size() != 2)
+            throw std::runtime_error("Malformed build prerequisite status");
+        auto record = installed.emplace(fields[0], fields[1] == "install ok installed");
+        if (!record.second)
+            record.first->second = pkg_query(fields[0], "${Status}") == "install ok installed";
+    }
     Strings missing;
     for (const auto &pkg : packages)
-        if (pkg_query(pkg, std::string("$") + "{Status}") != "install ok installed")
-            missing.push_back(pkg);
+        if (!installed[pkg]) missing.push_back(pkg);
     return missing;
 }
 static Strings build_dependency_packages(const Entry &e) {
@@ -1405,7 +1412,7 @@ static bool can_build(const Entry &e) {
 }
 // Dependency transactions are exclusive; no active compilation can observe a partial APT change.
 void prepare_build_dependencies(const Entry &entry, Status &status) {
-    if (can_build(entry)) return;
+    // Another admitted build may have installed these under the exclusive lock.
     const auto missing = missing_packages(build_dependency_packages(entry));
     if (!missing.empty()) {
         status.write("running", 8, "Preparing build prerequisites",
@@ -1495,6 +1502,9 @@ int smart_queue(const std::vector<Entry> &entries) {
     const auto selection_order = lines(read_file(stage / "selected.list"));
     std::set<std::string> selected(selection_order.begin(), selection_order.end());
     if (selection_order.size() != selected.size()) throw std::runtime_error("Duplicate selected component");
+    for (const auto &slug : selected)
+        if (slug != "boot" && !infiltrator_native::queue_candidate(slug))
+            throw std::runtime_error("Invalid queue component: " + slug);
     std::vector<Entry> chosen;
     for (const auto &slug : selection_order)
         if (infiltrator_native::queue_candidate(slug)) {
@@ -1547,6 +1557,45 @@ int individual(const Entry &entry) {
     return run_selected_builds({entry}, statuses);
 }
 
+// Resolve the three sealed provider inventories and the application registry
+// in one place. No remote metadata is needed for selection or enumeration.
+static std::vector<Entry> inventory(const fs::path &directory) {
+    std::vector<Entry> entries;
+    for (const auto &contract : infiltrator_native::application_contracts)
+        entries.push_back(application(std::string(contract.slug)));
+    std::set<std::string> seen;
+    for (const char *file : {"temporal-resources.json", "filesystem-resources.json",
+                             "filesystem-additional.json"}) {
+        const bool filesystems = std::string_view(file) != "temporal-resources.json";
+        for (auto &entry : catalogue(directory / file)) {
+            if ((entry.slug().rfind("filesystem-", 0) == 0) != filesystems ||
+                !seen.insert(entry.slug()).second)
+                throw std::runtime_error("Invalid or duplicate provider: " + entry.slug());
+            entries.push_back(std::move(entry));
+        }
+    }
+    return entries;
+}
+
+static Strings plan(const std::vector<Entry> &entries) {
+    const char *selectors[] = {"INFILTRATOROS_SELECTED_APPLICATIONS",
+                               "INFILTRATOROS_SELECTED_TEMPORAL",
+                               "INFILTRATOROS_SELECTED_FILESYSTEMS"};
+    auto requests = std::array{selection(selectors[0]), selection(selectors[1]), selection(selectors[2])};
+    Strings chosen;
+    for (const auto &entry : entries) {
+        const auto slug = entry.slug();
+        const int group = entry.kind == "application" ? 0 : slug.rfind("filesystem-", 0) == 0 ? 2 : 1;
+        if (slug == "boot" || !getenv(selectors[group]) ||
+            requests[group].erase(group == 2 ? entry.id : slug))
+            chosen.push_back(slug);
+    }
+    for (size_t i = 0; i < requests.size(); ++i)
+        if (!requests[i].empty())
+            throw std::runtime_error(std::string(selectors[i]) + ": unknown component " + *requests[i].begin());
+    return chosen;
+}
+
 // Command dispatch
 
 int native_component_worker_entrypoint(int argc, char **argv) {
@@ -1559,67 +1608,24 @@ int native_component_worker_entrypoint(int argc, char **argv) {
             throw std::runtime_error("Cannot initialise native release networking");
         struct CurlLifetime { ~CurlLifetime() { curl_global_cleanup(); } } networking;
         (void)networking;
-        const std::string name = fs::path(argv[0]).filename().string();
-        const fs::path directory = fs::path(argv[0]).parent_path();
-        if (environment("INFILTRATOROS_SMART_BUILD_QUEUE") == "1") {
-            const std::string leader = name.rfind("install-", 0) == 0 && argc == 1 ? name.substr(8) :
-                (name == "install-filesystem-resources" || name == "install-temporal-resources") &&
-                    argc == 2 ? argv[1] : "";
-            if (!infiltrator_native::queue_candidate(leader))
-                throw std::runtime_error("Invalid smart build launcher");
-            auto entries = catalogue(directory / "filesystem-resources.json");
-            auto additional = catalogue(directory / "filesystem-additional.json");
-            auto temporal = catalogue(directory / "temporal-resources.json");
-            entries.insert(entries.end(), additional.begin(), additional.end());
-            entries.insert(entries.end(), temporal.begin(), temporal.end());
-            for (const auto app : infiltrator_native::queued_applications)
-                entries.push_back(application(std::string(app)));
-            return smart_queue(entries);
+        const auto directory = fs::path(argv[0]).parent_path();
+        const std::string_view mode = argc > 1 ? argv[1] : "";
+        const auto entries = inventory(directory);
+        if (argc == 2 && mode == "--catalogue") {
+            for (const auto &entry : entries) std::cout << entry.slug() << '\n';
+            return 0;
         }
-        if (name == "install-temporal-resources") {
-            auto entries = catalogue(directory / "temporal-resources.json");
-            if (argc == 2 && std::string(argv[1]) == "--catalogue") {
-                for (const auto &entry : entries) std::cout << entry.slug() << '\n';
-                return 0;
-            }
-            if (argc == 2 && std::string(argv[1]) == "--list") {
-                list(entries, entries.size(), "INFILTRATOROS_SELECTED_TEMPORAL", false);
-                return 0;
-            }
-            if (argc != 2) throw std::runtime_error("Usage: install-temporal-resources SLUG");
-            auto found = std::find_if(entries.begin(), entries.end(),
-                          [&](const Entry &e) { return e.slug() == argv[1]; });
-            if (found == entries.end()) throw std::runtime_error("Unknown signed temporal provider");
-            return individual(*found);
+        if (argc == 2 && mode == "--plan") {
+            for (const auto &slug : plan(entries)) std::cout << slug << '\n';
+            return 0;
         }
-        if (name == "install-filesystem-resources") {
-            auto established = catalogue(directory / "filesystem-resources.json");
-            auto extra = catalogue(directory / "filesystem-additional.json");
-            auto all = established;
-            all.insert(all.end(), extra.begin(), extra.end());
-            if (argc == 2 && (std::string_view(argv[1]) == "--catalogue" ||
-                              std::string_view(argv[1]) == "--catalogue-all")) {
-                const auto &inventory = std::string_view(argv[1]) == "--catalogue" ? established : all;
-                for (const auto &entry : inventory) std::cout << entry.slug() << '\n';
-                return 0;
-            }
-            if (argc == 2 && std::string(argv[1]) == "--list") {
-                list(all, established.size(), "INFILTRATOROS_SELECTED_FILESYSTEMS", true);
-                return 0;
-            }
-            if (argc == 2 && std::string(argv[1]) == "--list-all") {
-                list(all, all.size(), "INFILTRATOROS_SELECTED_FILESYSTEMS", true);
-                return 0;
-            }
-            if (argc != 2) throw std::runtime_error("Usage: install-filesystem-resources SLUG");
-            auto found = std::find_if(all.begin(), all.end(),
-                          [&](const Entry &e) { return e.slug() == argv[1]; });
-            if (found == all.end()) throw std::runtime_error("Unknown signed filesystem");
-            return individual(*found);
+        if (argc == 2 && mode == "--queue") return smart_queue(entries);
+        if (argc == 3 && mode == "--component") {
+            for (const auto &entry : entries)
+                if (entry.slug() == argv[2]) return individual(entry);
+            throw std::runtime_error("Unknown component: " + std::string(argv[2]));
         }
-        if (name.rfind("install-", 0) == 0)
-            return individual(application(name.substr(8)));
-        throw std::runtime_error("Unknown native worker");
+        throw std::runtime_error("Expected --catalogue, --plan, --queue or --component NAME");
     } catch (const std::exception &error) {
         std::cerr << "InfiltratorOS native provider: " << error.what() << "\n";
         return 1;

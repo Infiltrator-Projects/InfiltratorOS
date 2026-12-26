@@ -91,4 +91,9 @@ if verify_icons "$missing" > "$WORK/missing-log" 2>&1; then
     echo 'Accepted a missing directly packaged icon' >&2; exit 1
 fi
 
+printf 'corrupt icon\n' > "$missing/System/Resources/Icons/adapter-default-arrow_link_icon.png"
+if verify_icons "$missing" > "$WORK/corrupt-log" 2>&1; then
+    echo 'Accepted a corrupt packaged icon' >&2; exit 1
+fi
+
 printf 'Direct native icon package and legacy migration checks passed.\n'

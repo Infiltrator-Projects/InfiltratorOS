@@ -1,7 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Safely retire unchanged
-# icons from the legacy nested layout. No runtime archive or Seed directory.
+# Verify the packaged flat icons before retiring unchanged legacy copies.
 set -eu
 umask 022
 
@@ -20,6 +19,21 @@ done
 [ -f "$MANIFEST" ] && [ ! -L "$MANIFEST" ] || {
     echo "Missing packaged icon checksum manifest: $MANIFEST" >&2; exit 4;
 }
+
+# Check the direct installation even when there is nothing to migrate.
+# Validate every path before passing the manifest to one checksum process.
+[ -s "$MANIFEST" ] || exit 4
+while IFS= read -r entry || [ -n "$entry" ]; do
+    digest=${entry%%  *}
+    flat=${entry#*  }
+    case "$flat" in *..*|*/*|*[!a-zA-Z0-9._-]*|'') exit 4 ;; esac
+    case "$digest" in *[!0-9a-f]*|'') exit 4 ;; esac
+    [ "${#digest}" -eq 64 ] && [ "$entry" = "$digest  $flat" ] || exit 4
+    [ -f "$ICON_ROOT/$flat" ] && [ ! -L "$ICON_ROOT/$flat" ] || {
+        echo "Missing/unsafe packaged icon: $flat" >&2; exit 4;
+    }
+done < "$MANIFEST"
+(cd "$ICON_ROOT" && sha256sum --strict --quiet -c "$MANIFEST") || exit 4
 
 # Migrate only unchanged old layout entries when a legacy directory exists.
 [ -d "$LEGACY_ROOT" ] || exit 0

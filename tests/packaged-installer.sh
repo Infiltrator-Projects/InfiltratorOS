@@ -1,0 +1,59 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Only on a clean hosted VM. Never run maintainer-script configuration, BOOT
+# or a live install. Inspect the real executables extracted from the DEB.
+set -euo pipefail
+[[ ${RUNNER_ENVIRONMENT:-} == github-hosted && $# == 1 && ! -e /System && ! -e /Temporary/InfiltratorOS ]]
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+deb=$(realpath "$1")
+c++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic tests/native-package-layout-test.cpp -o "$work/layout"
+"$work/layout" "$deb"
+sudo sh tests/documentation-upgrade.sh
+dpkg-deb -e "$deb" "$work/control"
+dpkg-deb -x "$deb" "$work/image"
+mkdir "$work/runtime"
+sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
+    "$work/control/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$work/runtime"
+sh tests/component-plan.sh "$work/runtime/native-component-worker"
+sudo sh tests/native-build-isolation.sh "$work/runtime/native-component-worker" /Temporary
+# A separate process inspects the widgets after the real window's first refresh.
+cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared tests/progress-window-test.c -o "$work/widgets.so" \
+    $(pkg-config --cflags --libs gtk+-3.0) -lm
+sudo mkdir -p /System/Resources /Temporary/InfiltratorOS
+sudo cp -a "$work/image/System/Resources/Fonts" /System/Resources/
+ui="$work/runtime/native-install-progress"
+"$ui" --check-fonts /System/Resources/Fonts
+stage="$work/native-worker.window"
+status="$stage/status"
+mkdir -p "$status"
+window() {
+    echo "Inspecting $1 window"
+    timeout 30s xvfb-run -a env LD_PRELOAD="$work/widgets.so" PROGRESS_EXPECT="$1" "$ui" --aggregate "$status"
+}
+record() {
+    printf 'state=%s\nprogress=%s\nstage=Fixture\ndetail=\n' "$2" "$3" > "$status/$1-install.status"
+}
+summary() {
+    printf 'state=complete\nstage=%s\ntotal=2\n' "$1" | sudo tee /Temporary/InfiltratorOS/last-provision.status >/dev/null
+}
+summary "$work/unrelated"
+echo unpacking > "$stage/phase"
+window unpacking
+echo boot > "$stage/phase"
+window boot
+printf '%s\n' boot calculator > "$stage/selected.list"
+record boot complete 100
+record calculator running 50
+echo components > "$stage/phase"
+window components
+record calculator complete 100
+echo verifying > "$stage/phase"
+window verifying
+record calculator failed 100
+touch "$stage/FAILED"
+window failed
+rm -r "$stage"
+summary "$stage"
+window complete
+echo 'Packaged progress, phase indicators, counts and Close contrast passed.'

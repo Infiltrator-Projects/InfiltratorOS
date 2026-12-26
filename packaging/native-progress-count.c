@@ -42,7 +42,7 @@ NativeProgressPhase native_progress_phase(const char *status_directory)
     if (fclose(stream) != 0) valid = false;
     if (!valid) return NATIVE_PHASE_UNKNOWN;
     static const char *const names[] = {
-        "", "unpacking\n", "fonts\n", "icons\n", "host\n", "releases\n", "components\n", "finalising\n"
+        "", "unpacking\n", "fonts\n", "icons\n", "boot\n", "components\n", "verifying\n"
     };
     for (unsigned int i = 1; i < sizeof(names) / sizeof(names[0]); ++i)
         if (strcmp(token, names[i]) == 0) return (NativeProgressPhase)i;
@@ -104,28 +104,48 @@ int native_progress_total_jobs(const char *status_directory)
     return count;
 }
 
-const char *native_progress_run_status(const char *status_directory)
+int native_progress_summary(const char *directory, NativeProgressSummary *summary)
 {
+    if (!summary) return -1;
+    memset(summary, 0, sizeof(*summary));
     NativeProgressJobs jobs;
-    if (native_progress_load_jobs(status_directory, &jobs) < 0)
-        return "running";
-    bool failed = false;
-    for (int index = 0; index < jobs.count; ++index) {
+    if (native_progress_load_jobs(directory, &jobs) < 0) return -1;
+    summary->total = jobs.count;
+    for (int i = 0; i < jobs.count; ++i) {
         char path[4096];
-        InstallerStatus status;
-        if (snprintf(path, sizeof(path), "%s/%s-install.status", status_directory,
-                     jobs.slugs[index]) >= (int)sizeof(path) ||
-            !installer_status_read(path, &status)) {
-            native_progress_free_jobs(&jobs);
-            return "running";
+        InstallerStatus row;
+        const char *slug = jobs.slugs[i];
+        int size = snprintf(path, sizeof(path), "%s/%s-install.status", directory, slug);
+        if (size < 0 || size >= (int)sizeof(path) || !installer_status_read(path, &row)) {
+            ++summary->queued;
+            continue;
         }
-        if (strcmp(status.state, "failed") == 0)
-            failed = true;
-        else if (strcmp(status.state, "complete") != 0) {
-            native_progress_free_jobs(&jobs);
-            return "running";
+        if (row.progress > 0) summary->fraction += row.progress / 100.0;
+        if (!strcmp(row.state, "complete")) ++summary->complete;
+        else if (!strcmp(row.state, "failed") || !strcmp(row.state, "timeout")) {
+            ++summary->failed;
+            if (!strcmp(slug, "boot")) summary->boot_failed = 1;
+            if (!summary->first_failure[0])
+                snprintf(summary->first_failure, sizeof(summary->first_failure), "%s", slug);
+        } else {
+            bool active = !strcmp(row.state, "running");
+            if ((active && summary->running == 0) || !summary->active[0]) {
+                snprintf(summary->active, sizeof(summary->active), "%s", slug);
+                snprintf(summary->activity, sizeof(summary->activity), "%s", row.stage);
+            }
+            if (active) ++summary->running;
+            else ++summary->queued;
         }
     }
     native_progress_free_jobs(&jobs);
-    return failed ? "failed" : "complete";
+    summary->fraction /= summary->total;
+    return summary->total;
+}
+
+const char *native_progress_run_status(const char *status_directory)
+{
+    NativeProgressSummary summary;
+    if (native_progress_summary(status_directory, &summary) < 0 ||
+        summary.queued || summary.running) return "running";
+    return summary.failed ? "failed" : "complete";
 }
