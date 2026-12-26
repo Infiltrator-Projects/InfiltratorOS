@@ -1,7 +1,7 @@
-name: InfiltratorOS 1.0.164 full UEFI VM
+name: InfiltratorOS 1.0.164 Mint Secure Boot • 104 components
 on:
   push:
-    branches: ['test/mint-1.0.164']
+    branches: ['test/secure-boot-1.0.164']
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,9 +38,15 @@ jobs:
         run: bash tests/uefi-vm.sh populate
       - name: Cold boot the initial Mint disk without setup media
         run: bash tests/uefi-vm.sh mintboot
-      - name: Check Mint desktop and firmware
+      - name: Verify Secure Boot, enrolled owner and Mint Cinnamon
         run: bash tests/uefi-vm.sh desktop
-      - name: Reproduce 1.0.159 failure then upgrade 1.0.155 to 1.0.164 with all components
+      - name: Save the baseline security measurements
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: secure-baseline
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 5
+      - name: Install the unmodified 1.0.164 release with all 104 components on a clean Mint guest
         run: bash tests/uefi-vm.sh install
       - name: Observe BOOT and component queue
         id: first
@@ -118,9 +124,9 @@ jobs:
         run: bash tests/uefi-vm.sh watch 10200
       - name: Audit all package identities and the EFI partition
         run: bash tests/uefi-vm.sh audit
-      - name: Cold boot installed disk without seed media
+      - name: Cold boot with the same Secure Boot firmware and installed disk only
         run: bash tests/uefi-vm.sh reboot
-      - name: Verify boot entry, desktop, package state and all 104 results
+      - name: Verify Shim, signed BOOT, enforced Secure Boot, Cinnamon and all 104 results
         run: bash tests/uefi-vm.sh verify
       - name: Collect boot and install evidence
         if: always()
@@ -128,7 +134,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: uefi-install-evidence
+          name: secure-boot-evidence
           path: ${{ runner.temp }}/vm/evidence
           retention-days: 14
           if-no-files-found: warn

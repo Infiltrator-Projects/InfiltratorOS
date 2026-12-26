@@ -31,8 +31,8 @@ launch() {
     cpu=host
     echo "accel=$accel cpu=$cpu threads=$threads memoryMiB=$mem" | tee -a "$out/machine"
     rm -f monitor vm.pid
-    qemu-system-x86_64 -name ios-check -machine q35,accel="$accel" -cpu "$cpu" -smp "$threads" -m "$mem" \
-        -drive if=pflash,unit=0,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+    qemu-system-x86_64 -name ios-check -machine q35,accel="$accel",smm=on -global cfi.pflash01.secure=on -cpu "$cpu" -smp "$threads" -m "$mem" \
+        -drive if=pflash,unit=0,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd \
         -drive if=pflash,unit=1,format=raw,file="$dir/variables.fd" \
         -drive if=virtio,format=qcow2,file="$dir/guest.qcow2",discard=unmap,cache=writeback \
         -device virtio-net-pci,netdev=nic0,mac=52:54:00:16:10:04 \
@@ -62,7 +62,7 @@ case $1 in
 start)
     df -h .
     sudo apt-get -o Acquire::Retries=3 update -qq
-    sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf cloud-image-utils genisoimage netpbm socat acl aria2 p7zip-full > host-apt.log
+    sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf cloud-image-utils genisoimage netpbm socat acl aria2 p7zip-full python3-virt-firmware > host-apt.log
     mint=https://mirrors.edge.kernel.org/linuxmint/stable/22.3
     curl --retry 2 --max-time 45 -fsSL "$mint/sha256sum.txt" -o mint-checks
     grep -F "$iso" mint-checks > "$out/mint.sha256"
@@ -94,7 +94,7 @@ bootstrap)
     qemu-img info "$image"
     mv "$image" guest.qcow2
     qemu-img resize -f qcow2 guest.qcow2 52G
-    cp /usr/share/OVMF/OVMF_VARS_4M.fd variables.fd
+    cp /usr/share/OVMF/OVMF_VARS_4M.ms.fd variables.fd
     ssh-keygen -q -t ed25519 -N '' -f guest-key
     cat > user-data <<EOF
 #cloud-config
@@ -123,6 +123,8 @@ EOF
 populate)
     scp -P 22022 "${opts[@]}" "$repo/tests/mint-guest-image.sh" oscheck@127.0.0.1:
     guest 'sudo bash /home/oscheck/mint-guest-image.sh' | tee "$out/mint-setup"
+    guest 'sudo openssl x509 -in /root/owner-public.crt -outform PEM' > owner-public.crt
+    openssl x509 -noout -in owner-public.crt -fingerprint -sha256 | tee "$out/owner-fingerprint"
     ;;
 mintboot)
     guest 'sudo sync && sudo systemctl poweroff' || true
@@ -130,7 +132,10 @@ mintboot)
     [[ ! -s vm.pid ]]
     rm -f hosts guest.qcow2 seed.img filesystem.squashfs
     mv mint.qcow2 guest.qcow2
-    cp /usr/share/OVMF/OVMF_VARS_4M.fd variables.fd
+    virt-fw-vars --input /usr/share/OVMF/OVMF_VARS_4M.ms.fd --sb \
+        --add-mok "$(cat /proc/sys/kernel/random/uuid)" owner-public.crt --output mint-variables.fd
+    mv mint-variables.fd variables.fd
+    sha256sum /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/OVMF/OVMF_VARS_4M.ms.fd > "$out/firmware.sha256"
     phase=mint
     launch
     wait_boot 270
@@ -141,29 +146,18 @@ mintboot)
     scp -P 22022 "${opts[@]}" inventory.tsv "$repo/tests/vm-guest.sh" oscheck@127.0.0.1:
     ;;
 desktop)
+    run_guest trust | tee "$out/secure-baseline"
     run_guest desktop | tee "$out/baseline"
+    sleep 10
     picture baseline
     ;;
 install)
-    # Test both the reported legacy updater and the current published upgrade.
-    for version in 1.0.155 1.0.159 1.0.164; do
-        pkg="infiltratoros_${version}_amd64.deb"
-        base="https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v$version"
-        for ((i=0;i<60;i++)); do
-            if curl -fsSL -o sums "$base/SHA256SUMS.txt"; then break; fi
-            sleep 20
-        done
-        download "$base/$pkg" "$pkg"
-        grep -F "  $pkg" sums | sha256sum -c -
-        case "$version" in
-            1.0.155) expected=a2c07a0320d212b19829cc6e45006a800f4f0aa4909d3194b2b8e9ec1451eba3 ;;
-            1.0.159) expected=359f9ddc69145c30870ee0232ec7a628a75c6bf3182df5391ca36c1486129ea5 ;;
-            1.0.164) expected=257f53f09ddbdce448b9b4640452a0398b55a29e0b55659023b97db0d145f14b ;;
-        esac
-        echo "$expected  $pkg" | sha256sum -c -
-        sha256sum "$pkg" >> "$out/package.sha256"
-        scp -P 22022 "${opts[@]}" "$pkg" oscheck@127.0.0.1:
-    done
+    download "$base/$deb" "$deb"
+    download "$base/SHA256SUMS.txt" sums
+    grep -F "  $deb" sums | sha256sum -c -
+    echo "257f53f09ddbdce448b9b4640452a0398b55a29e0b55659023b97db0d145f14b  $deb" | sha256sum -c -
+    sha256sum "$deb" > "$out/package.sha256"
+    scp -P 22022 "${opts[@]}" "$deb" oscheck@127.0.0.1:
     run_guest install | tee "$out/apt-install"
     picture installing
     ;;
@@ -178,11 +172,19 @@ watch)
     run_guest report > "$out/records-current"
     run_guest activity > "$out/activity"
     run_guest errors > "$out/diagnostics-current"
+    run_guest bootlog > "$out/native-boot.log"
+    if grep -q '^boot complete ' "$out/records-current"; then
+        run_guest signed-files > "$out/efi-early" || echo 'Inspect signed file report'
+    fi
     picture "progress-$2"
     df -h .
     echo "progress=$(echo "$line" | tr -cd 'A-Za-z0-9 -' | tr ' ' '-')" >> "$GITHUB_OUTPUT"
     ;;
 audit)
+    run_guest trust | tee "$out/secure-before"
+    run_guest packages > "$out/packages-before.tsv"
+    run_guest bootlog > "$out/native-boot.log"
+    run_guest signed-files > "$out/efi-before" || echo 'Inspect signed file report'
     run_guest snapshot | tee "$out/before-reboot"
     run_guest report > "$out/records-before"
     run_guest errors > "$out/diagnostics-before"
@@ -213,6 +215,8 @@ reboot)
     sleep 35
     picture installed-desktop
     guest 'DISPLAY=:0 xwininfo -root -tree | head -100' > "$out/desktop-windows" || true
+    run_guest trust | tee "$out/secure-after"
+    run_guest signed-files > "$out/efi-after" || echo 'Inspect signed file report'
     run_guest snapshot | tee "$out/after-reboot"
     run_guest packages > "$out/installed-packages.tsv"
     run_guest report > "$out/records-after"
@@ -222,7 +226,11 @@ verify)
     test "$(wc -l < "$out/records-after")" -eq 104
     grep -qx 'state=complete' "$out/summary"
     test "$(grep -c ' complete ' "$out/records-after")" -eq 104
+    cmp "$out/records-before" "$out/records-after"
+    cmp "$out/packages-before.tsv" "$out/installed-packages.tsv"
+    cmp "$out/efi-before" "$out/efi-after"
     run_guest verify
+    grep -Fi 'InfiltratorOS' "$out/installed.serial" | head -c 1500 || true
     ;;
 collect)
     if [[ -s vm.pid ]]; then

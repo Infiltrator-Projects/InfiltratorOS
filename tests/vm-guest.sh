@@ -40,31 +40,65 @@ desktop)
     findmnt /boot/efi
     df -h /
     ;;
-install)
-    old=/Temporary/InfiltratorOS
-    env INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_FILESYSTEMS='' INFILTRATOROS_SELECTED_TEMPORAL='' \
-        apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 -y install ./infiltratoros_1.0.155_amd64.deb > /root/baseline.log 2>&1 || { tail -55 /root/baseline.log; exit 1; }
-    for ((i=0;i<240;i++)); do
-        grep -qx state=running "$old/last-provision.status" || break
-        sleep 3
+trust)
+    efi=/sys/firmware/efi/efivars
+    guid=8be4df61-93ca-11d2-aa0d-00e098032b8c
+    for flag in SecureBoot SetupMode; do
+        value=$(od -An -tu1 -j4 -N1 "$efi/$flag-$guid" | tr -d '[:space:]')
+        echo "$flag=$value"
+        if [[ $flag == SecureBoot ]]; then test "$value" = 1; else test "$value" = 0; fi
     done
-    cat "$old/last-provision.status"
-    if grep -qx state=running "$old/last-provision.status"; then exit 1; fi
-    dpkg-query -W infiltratoros
-    efibootmgr -v
-    chmod 1777 /Temporary
-    chown 1000:1000 "$old"
-    chmod 0755 "$old"
+    for flag in "$efi"/MokSBStateRT-*; do
+        [[ -e $flag ]] || continue
+        value=$(od -An -tu1 -j4 -N1 "$flag" | tr -d '[:space:]')
+        echo "MokSBStateRT=$value"
+        test "$value" = 0
+    done
+    export LC_ALL=C
+    mokutil --sb-state | tee /dev/stderr | grep -Fx 'SecureBoot enabled'
+    cat /sys/kernel/security/lockdown
+    grep -Eq '\[(integrity|confidentiality)\]' /sys/kernel/security/lockdown
+    mokutil --test-key /root/vm-owner/boot.cer | grep -E 'is (already )?enrolled'
+    openssl x509 -in /root/vm-owner/boot.crt -noout -subject -fingerprint -sha256
+    dpkg-query -W shim-signed grub-efi-amd64-signed mokutil
+    sbverify --list /boot/efi/EFI/ubuntu/shimx64.efi
+    sbverify --list "/boot/vmlinuz-$(uname -r)"
+    dmesg | grep -iE 'secure ?boot|locked down|UEFI:.*MokList|disposable VM owner' | head -30 || true
+    ;;
+bootlog)
+    status_folder
+    if [[ -e $status/boot-native.log ]]; then
+        grep -iE 'shim|signing|enrolled|secure boot|MOK|BootOrder|Boot Manager|firmware|not trusted|failure|error:' "$status/boot-native.log" | tail -70 || true
+    fi
+    ;;
+signed-files)
+    target=/boot/efi/EFI/InfiltratorOS/BOOT
+    [[ -s $target/BOOTX64.EFI && -s $target/shimx64.efi ]]
+    cmp "$target/shimx64.efi" /boot/efi/EFI/ubuntu/shimx64.efi
+    sha256sum "$target/shimx64.efi" "$target/BOOTX64.EFI"
+    sbverify --cert /root/vm-owner/boot.crt "$target/BOOTX64.EFI"
+    test -z "$(find "$target" -iname '*.key' -print -quit)"
+    count=0
+    while IFS= read -r -d '' driver; do
+        sbverify --cert /root/vm-owner/boot.crt "$driver" > /dev/null
+        sha256sum "$driver"
+        count=$((count+1))
+    done < <(find "$target" -type f -ipath '*/drivers*/*.efi' -print0 | sort -z)
+    echo "signed_drivers=$count"
+    ((count>0))
+    ;;
+install)
+    test ! -e /boot/efi/EFI/InfiltratorOS
+    test ! -e /var/lib/dpkg/info/infiltratoros.list
+    # Reuse the reported public scratch layout, without preinstalling BOOT.
+    old=/Temporary/InfiltratorOS
+    install -d -m 1777 /Temporary
+    install -d -m 0755 -o 1000 -g 1000 "$old"
     mkdir -p "$old/legacy/public" "$old/native-worker.example/font-rollback"
     echo 'preserve' > "$old/legacy/public/notes"
     echo 'previous' > "$old/native-worker.example/font-rollback/test"
     chmod 0600 "$old/legacy/public/notes"
     stat -c '%n %u:%g %a' /Temporary "$old"
-    if apt-get -y install ./infiltratoros_1.0.159_amd64.deb > /root/reproduce.log 2>&1; then
-        echo "1.0.159 unexpectedly accepted the user-owned directory"
-        exit 1
-    fi
-    grep -F 'unsafe or inaccessible temporary directory: /Temporary/InfiltratorOS' /root/reproduce.log
     apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 -y install ./infiltratoros_1.0.164_amd64.deb > /root/install.log 2>&1 || { tail -60 /root/install.log; exit 1; }
     stat -c '%n %u:%g %a' /Temporary "$old" "$old/legacy/public" "$old/legacy/public/notes" "$root"
     grep -qx previous "$root"/legacy.*/native-worker.example/font-rollback/test
@@ -134,7 +168,11 @@ packages)
 verify)
     current=$(efibootmgr | awk '/BootCurrent:/ {print $2}')
     [[ -n $current ]]
-    efibootmgr -v | grep -i "^Boot$current" | grep -iF '\EFI\InfiltratorOS\BOOT\BOOTX64.EFI'
+    efibootmgr -v | grep -i "^Boot$current" | grep -iF '\EFI\InfiltratorOS\BOOT\shimx64.efi'
+    [[ $(efibootmgr | awk -F'[: ,]+' '/^BootOrder:/ {print $2}') == "$current" ]]
+    test "$(tail -c 24 /sys/firmware/efi/efivars/Boot"$current"-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d '\000')" = BOOTX64.EFI
+    bash "$0" signed-files
+    bash "$0" trust
     test -s /boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI
     test "$(dpkg-query -W -f='${Version}' infiltratoros)" = 1.0.164
     bash "$0" packages | awk -F'\t' '$2!="install ok installed" || $4!="present" {print; err++} END {if(NR!=103||err) exit 1}'
@@ -144,6 +182,6 @@ verify)
     test -z "$(find "$root" -maxdepth 1 -name 'native-worker.*' -print -quit)"
     grep -qx previous "$root"/legacy.*/native-worker.example/font-rollback/test
     sudo -u nobody grep -qx public /Temporary/InfiltratorOS/legacy/public/notes
-    echo 'All 104 results verified, 103 installed packages, BOOT selected and Cinnamon active.'
+    echo 'All 104 results verified, 103 installed packages, signed BOOT through Shim, Secure Boot enforced and Cinnamon active.'
     ;;
 esac
