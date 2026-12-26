@@ -1,3 +1,9 @@
+## 1.0.165 — Distinguish local builds from portable packages
+
+- Run each selected project's verified native installer when the same release is installed with a plain version. Reuse matching native packages that still own their required files.
+- Add `+native1` to plain versions produced by local installers. Preserve existing native and PGO versions, the compressed payload and the separate BOOT installation.
+- Require the Bcachefs recognition module. VMFS6 currently ships its manual only.
+
 ## 1.0.164 — Handle first installs and separate boot partitions
 
 - Treat a Debian package name referenced only by another package as a first install. Continue to check existing packages and preserve rollback archives.

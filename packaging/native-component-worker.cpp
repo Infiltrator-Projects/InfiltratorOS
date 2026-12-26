@@ -536,21 +536,21 @@ static Asset native_asset(const Entry &entry, const std::string &tag,
     if (sha.empty()) throw std::runtime_error("GitHub has not published the native installer digest");
     return {version,"https://github.com"+path,sha,0};
 }
-// Compare the release's own version with the actual installed package.
-// Native compilation suffixes identify build variants of that same release,
-// not separate upstream versions. Do not depend on a cached attestation.
-static bool installed_package_matches(const std::string &record, const std::string &version) {
-    const auto fields = tabs(record);
-    if (version.empty() || fields.size() != 3 || fields[0] != "install ok installed" ||
-        fields[2] != "amd64")
-        return false;
-    const auto &installed = fields[1];
-    if (installed == version || installed == version + "+native1") return true;
+static bool native_version_matches(const std::string &installed, const std::string &version) {
+    if (version.empty()) return false;
+    if (installed == version + "+native1") return true;
     const auto prefix = version + "+nativepgo";
     if (installed.rfind(prefix, 0) != 0) return false;
     const auto revision = installed.substr(prefix.size());
     return !revision.empty() && revision[0] != '0' &&
            revision.find_first_not_of("0123456789") == std::string::npos;
+}
+// A plain version can be the portable APT build. Run the component's own
+// installer once even when its base release is already installed.
+static bool installed_package_matches(const std::string &record, const std::string &version) {
+    const auto fields = tabs(record);
+    return fields.size() == 3 && fields[0] == "install ok installed" &&
+           fields[2] == "amd64" && native_version_matches(fields[1], version);
 }
 
 // BOOT is not a Debian package. Its own native installer embeds the release
@@ -785,6 +785,54 @@ fs::path native_package_from(const fs::path &folder, const Entry &entry) {
         if (output({"/usr/bin/dpkg-deb", "-f", package.string(), name}) != value)
             throw std::runtime_error("Invalid component-built DEB identity");
     return package;
+}
+
+// Only called for the verified RUN's freshly built package in private staging.
+// Some projects emit the plain release number even for a local build. Replace
+// just its control archive and copy the original compressed payload verbatim.
+static void apply_native_version(const fs::path &package, const std::string &release) {
+    const auto version = output({"/usr/bin/dpkg-deb", "-f", package.string(), "Version"});
+    if (native_version_matches(version, release)) return;
+    if (release.empty() || version != release)
+        throw std::runtime_error("Native package version " + version + " differs from release " + release);
+    const auto members = lines(output({"/usr/bin/ar", "t", package.string()}));
+    if (members.size() != 3 || members[0] != "debian-binary" ||
+        !std::regex_match(members[1], std::regex(R"(control\.tar(\.(xz|zst|gz))?)")) ||
+        !std::regex_match(members[2], std::regex(R"(data\.tar(\.(xz|zst|gz|bz2|lzma))?)")))
+        throw std::runtime_error("Unexpected Debian archive members in native build");
+
+    TempDir temp(package.parent_path(), "native-version-");
+    const auto metadata = temp.path / "DEBIAN";
+    required({"/usr/bin/dpkg-deb", "--control", package.string(), metadata.string()});
+    for (const auto &item : fs::directory_iterator(metadata))
+        if (!regular(item.path()))
+            throw std::runtime_error("Unexpected native package control entry");
+    const auto control = metadata / "control";
+    std::istringstream input(read_file(control));
+    std::string line, rewritten;
+    const auto native = release + "+native1";
+    bool found = false;
+    while (std::getline(input, line)) {
+        if (lowercase(line).rfind("version:", 0) == 0) {
+            if (found || trim(line.substr(8)) != release)
+                throw std::runtime_error("Ambiguous native package version");
+            found = true;
+            line = "Version: " + native;
+        }
+        rewritten += line + "\n";
+    }
+    if (!found) throw std::runtime_error("Missing native package version");
+    save(control, rewritten);
+    const auto archive = temp.path / "control.tar";
+    const auto rebuilt = temp.path / "native.deb";
+    required({"/usr/bin/tar", "--format=gnu", "--owner=0", "--group=0", "--numeric-owner",
+              "--sort=name", "-cf", archive.string(), "-C", metadata.string(), "."});
+    required({"/usr/bin/ar", "x", "--output=" + temp.path.string(), package.string(), members[0], members[2]});
+    required({"/usr/bin/ar", "qcD", rebuilt.string(), (temp.path / members[0]).string(),
+              archive.string(), (temp.path / members[2]).string()});
+    if (output({"/usr/bin/dpkg-deb", "-f", rebuilt.string(), "Version"}) != native)
+        throw std::runtime_error("Could not verify local package version");
+    fs::rename(rebuilt, package);
 }
 // Debian package replacement recovery. Repack the currently installed
 // package before touching it, so existing locally compiled versions do not
@@ -1046,6 +1094,7 @@ static void build(Job &job, const fs::path &logs, const std::vector<int> &cpus) 
         throw std::runtime_error("Native build failed: " + job.entry.slug() +
                                  " (exit " + std::to_string(result) + "); see " + logfile.string());
     job.package = native_package_from(job.folder, job.entry);
+    apply_native_version(job.package, job.asset.version);
     if (!job.asset.url.empty()) {
         fs::remove(job.run);
     }

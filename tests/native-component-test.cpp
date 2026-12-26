@@ -123,20 +123,24 @@ static int rollback_fixture(const fs::path &base) {
     int result = 1;
     try {
         const auto old = package("1.0.1", "previous\n");
-        const auto next = package("1.0.2", "replacement\n");
         required({"/usr/bin/dpkg", "-i", old.string()});
+        fs::rename(old, fixture.path / "previous.deb");
+        const auto next = package("1.0.1", "replacement\n");
+        apply_native_version(next, "1.0.1");
         Entry entry{"fixture", "fixture", "InfiltratorOS-CI-Rollback-Fixture", name, path, "application"};
-        bool restored = false;
+        bool restored = false, upgraded = false;
         try {
             replace_deb_with_recovery(entry, next, fixture.path, [&] {
+                check(pkg_query(name, "${Version}") == "1.0.1+native1", "same-release native upgrade");
                 check(read_file(path) == "replacement\n", "replacement installed before injected verification failure");
+                upgraded = true;
                 throw std::runtime_error("injected post-install verification failure");
             });
         } catch (const std::exception &error) {
             restored = std::string(error.what()).find("previous package restored and verified") != std::string::npos;
             if (!restored) std::cerr << error.what() << '\n';
         }
-        check(restored && pkg_query(name, "${Version}") == "1.0.1" &&
+        check(upgraded && restored && pkg_query(name, "`{Version}") == "1.0.1" &&
               read_file(path) == "previous\n", "failed replacement restores actual previous Debian package");
         std::cout << "Native Debian package rollback fixture passed\n";
         result = 0;
@@ -212,16 +216,18 @@ int main(int argc, char **argv) {
             check(waitpid(-1, &status, WNOHANG) == -1 && errno == ECHILD,
                   "Oversized capture left an unreaped child");
         }
-        check(installed_package_matches("install ok installed\t1.2.3\tamd64", "1.2.3"),
-              "Current generic release is skipped");
+        check(!installed_package_matches("install ok installed\t1.2.3\tamd64", "1.2.3"),
+              "Current generic release still needs its independent native RUN");
         check(installed_package_matches("install ok installed\t1.2.3+native1\tamd64", "1.2.3"),
               "Current native release is skipped");
         check(installed_package_matches("install ok installed\t1.2.3+nativepgo12\tamd64", "1.2.3"),
               "Current PGO release is skipped");
         check(!installed_package_matches("install ok installed\t1.2.30+native1\tamd64", "1.2.3") &&
               !installed_package_matches("install ok installed\t1.2.2+native1\tamd64", "1.2.3") &&
-              !installed_package_matches("install ok unpacked\t1.2.3\tamd64", "1.2.3") &&
-              !installed_package_matches("install ok installed\t1.2.3\tarm64", "1.2.3") &&
+              !installed_package_matches("install ok installed\t1.2.3+native1+native1\tamd64", "1.2.3") &&
+              !installed_package_matches("install ok installed\t1.2.3+nativepgo0\tamd64", "1.2.3") &&
+              !installed_package_matches("install ok unpacked\t1.2.3+native1\tamd64", "1.2.3") &&
+              !installed_package_matches("install ok installed\t1.2.3+native1\tarm64", "1.2.3") &&
               !installed_package_matches("install ok installed\t1.2.3", "1.2.3") &&
               !installed_package_matches("", "1.2.3"),
               "Different, incomplete, wrong-architecture and absent packages are not skipped");
@@ -302,7 +308,11 @@ int main(int argc, char **argv) {
         check(std::none_of(additional.begin(), additional.end(), [](const Entry &entry) {
             return entry.id == "minix";
         }), "obsolete combined MINIX identity is not selected");
-        const std::set<std::string> documentation_ids{"bcachefs", "vmfs6"};
+        check(std::any_of(additional.begin(), additional.end(), [](const Entry &entry) {
+            return entry.id == "bcachefs" && entry.kind != "documentation" &&
+                   entry.resource == "/System/Filesystems/BCACHEFS.so";
+        }), "Bcachefs requires its recognition module");
+        const std::set<std::string> documentation_ids{"vmfs6"};
         std::set<std::string> observed_documentation;
         for (const auto &entry : additional) {
             if (entry.kind != "documentation") continue;
@@ -435,6 +445,9 @@ int main(int argc, char **argv) {
                 save(package_tree / "DEBIAN/control", "Package: " + app.package +
                      "\nVersion: " + version + "\nArchitecture: amd64\n"
                      "Maintainer: Test <test@example.invalid>\nDescription: disposable scheduler fixture\n");
+                save(package_tree / "payload", app.id + "\n");
+                save(package_tree / "DEBIAN/postinst", "#!/bin/sh\nexit 0\n");
+                check(chmod((package_tree / "DEBIAN/postinst").c_str(), 0755) == 0, "fixture script mode");
                 required({"/usr/bin/dpkg-deb", "--build", "--root-owner-group",
                           package_tree.string(), (dir / "input.deb").string()});
                 auto run = dir / "native.run";
@@ -483,6 +496,25 @@ int main(int argc, char **argv) {
                   "Current component completes without running a missing installer");
             for (const auto &job : jobs) {
                 check(regular(job.package), "scheduler returns verified real Debian package");
+                const auto input = (job.folder.parent_path() / "input.deb").string();
+                const auto expected = job.entry.id == "calendar" ? "1.2.3+nativepgo1" : "1.2.3+native1";
+                check(output({"/usr/bin/dpkg-deb", "-f", job.package.string(), "Version"}) == expected,
+                      "native version after running independent installer");
+                const auto data = lines(output({"/usr/bin/ar", "t", input})).at(2);
+                std::string before, after;
+                check(execute({"/usr/bin/ar", "p", input, data}, &before) == 0 && !before.empty() &&
+                      execute({"/usr/bin/ar", "p", job.package.string(), data}, &after) == 0 && before == after,
+                      "compressed native payload is byte-identical");
+                const auto control = job.folder / "metadata";
+                required({"/usr/bin/dpkg-deb", "--control", job.package.string(), control.string()});
+                check(read_file(control / "postinst") == "#!/bin/sh\nexit 0\n" &&
+                      access((control / "postinst").c_str(), X_OK) == 0, "maintainer script and mode preserved");
+                const auto hash = digest(job.package);
+                if (job.entry.id != "system-monitor" && job.entry.id != "calculator")
+                    check(hash == digest(input), "existing native DEB left intact");
+                apply_native_version(job.package, "1.2.3");
+                rejects([&]() { apply_native_version(job.package, "1.2.4"); }, "wrong source release");
+                check(digest(job.package) == hash, "idempotence and mismatch leave the package intact");
                 auto wrong = job.entry;
                 wrong.package = "not-the-component";
                 rejects([&]() { (void)native_package_from(job.folder, wrong); },

@@ -218,9 +218,8 @@
     "name": "Bcachefs",
     "repository": "Filesystem-Bcachefs",
     "package": "infiltrator-filesystem-bcachefs",
-    "resource": "/System/Resources/Documentation/Filesystem-Bcachefs.pdf",
-    "kind": "documentation",
-    "qualification": "documentation only; no runtime provider installed"
+    "resource": "/System/Filesystems/BCACHEFS.so",
+    "qualification": "recognition of checksummed single-member superblocks and journal buckets only"
   },
   {
     "id": "cpm",

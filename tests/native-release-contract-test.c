@@ -29,8 +29,8 @@ int main(void)
     int result = native_package_version_matches(path, "files", "1.2.3+native1") ? 7 : 0;
     if (!native_package_version_matches(path, "files", "1.2.2+native1")) result = 8;
     if (native_package_version_matches(path, "not-installed", "1.2.2+native1")) result = 9;
-    /* System Monitor's native installer retains the unsuffixed Debian version,
-     * unlike Files. Reject a fabricated +native1 requirement for that product. */
+    /* Release URLs retain the base version. The worker marks the local build
+     * only after the independent installer has produced a validated DEB. */
     char monitor_version[128];
     const char *monitor_prefix =
         "https://github.com/Infiltrator-Projects/System-Monitor/releases/download/";
