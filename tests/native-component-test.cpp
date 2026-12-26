@@ -138,9 +138,9 @@ static int rollback_fixture(const fs::path &base) {
             });
         } catch (const std::exception &error) {
             restored = std::string(error.what()).find("previous package restored and verified") != std::string::npos;
-            if (!restored) std::cerr << error.what() << '\n';
+            if (!upgraded || !restored) std::cerr << error.what() << '\n';
         }
-        check(upgraded && restored && pkg_query(name, "`{Version}") == "1.0.1" &&
+        check(upgraded && restored && pkg_query(name, "${Version}") == "1.0.1" &&
               read_file(path) == "previous\n", "failed replacement restores actual previous Debian package");
         std::cout << "Native Debian package rollback fixture passed\n";
         result = 0;
