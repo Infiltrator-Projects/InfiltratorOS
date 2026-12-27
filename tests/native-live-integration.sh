@@ -10,7 +10,9 @@ set -euo pipefail
 tools=$(realpath "$2")
 logs=$(realpath "$3")
 mkdir -p "$logs"
-for name in infiltrator-filesystem-ofs infiltrator-clock-binary; do
+slugs=(filesystem-ofs clock-binary filesystem-efs calendar-islamic-umalqura filesystem-vmfs6)
+for slug in "${slugs[@]}"; do
+    name="infiltrator-$slug"
     if dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q '^install ok installed$'; then
         echo "Unexpected pre-existing package: $name" >&2
         exit 1
@@ -44,23 +46,35 @@ for file in filesystem-resources.json filesystem-additional.json temporal-resour
     install -m0644 "$tools/$file" "$stage/$file"
 done
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
-printf '%s\n' filesystem-ofs clock-binary > "$stage/selected.list"
+printf '%s\n' "${slugs[@]}" > "$stage/selected.list"
 env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --queue
-for slug in filesystem-ofs clock-binary; do
+for slug in "${slugs[@]}"; do
     grep -qx 'state=complete' "$stage/status/$slug-install.status"
     grep -qx 'progress=100' "$stage/status/$slug-install.status"
     test "$(dpkg-query -W -f='${Status}' "infiltrator-$slug")" = 'install ok installed'
+    version=$(dpkg-query -W -f='${Version}' "infiltrator-$slug")
+    [[ "$version" =~ \+native(1|pgo[0-9]+)$ ]]
+    printf '%s %s\n' "$slug" "$version" >> "$logs/installed-versions.txt"
 done
-test -s /System/Filesystems/OFS.so
-"$stage/native-component-worker" --validate-common-v2 /System/Filesystems/OFS.so ofs
+for id in ofs efs vmfs6; do
+    resource="/System/Filesystems/${id^^}.so"
+    test -s "$resource"
+    "$stage/native-component-worker" --validate-common-v2 "$resource" "$id"
+done
+test -s /System/Resources/Documentation/Filesystem-VMFS6.pdf
+test -s '/System/Resources/Calendars/Islamic Umm al-Qura Calendar.so'
+for pair in filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18; do
+    version=$(dpkg-query -W -f='${Version}' "infiltrator-${pair%=*}")
+    dpkg --compare-versions "${version%%+native*}" ge "${pair#*=}"
+done
 test ! -e "$stage/status/boot-install.status"
 echo "Real provider build, installation and descriptor contracts passed"
-# Repeat both selections through the direct single-component entry point.
+# Repeat every selection through the direct single-component entry point.
 # A verified current version must not be compiled or installed a second time.
-for slug in filesystem-ofs clock-binary; do
+for slug in "${slugs[@]}"; do
     cp "$stage/status/$slug-install.status" "$logs/$slug-first.status"
     env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --component "$slug"
     grep -qx 'state=complete' "$stage/status/$slug-install.status"
     grep -qx 'stage=Already current' "$stage/status/$slug-install.status"
 done
-echo "Single-component reinstall recognised both verified current packages"
+echo "Single-component reinstall recognised all five verified current packages"

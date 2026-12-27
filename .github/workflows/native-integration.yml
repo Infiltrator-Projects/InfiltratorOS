@@ -21,7 +21,7 @@ jobs:
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev jq xz-utils
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev jq xz-utils git cmake libicu-dev libglib2.0-dev gettext ghostscript
       - name: Compile the production worker
         shell: bash
         run: |
@@ -34,7 +34,7 @@ jobs:
             $(pkg-config --libs libcurl json-c openssl) -ldl
           cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
              packaging/temporal-resources.json "$RUNNER_TEMP/native-tools/"
-      - name: Install actual independent native filesystem and clock packages
+      - name: Install actual independent native filesystem, calendar and clock packages
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"
