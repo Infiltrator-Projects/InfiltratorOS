@@ -250,11 +250,16 @@ int main(int argc, char **argv) {
         const std::set<std::string> provider_prerequisites{
             "build-essential", "binutils", "dpkg-dev", "pkg-config", "gettext", "git",
             "libglib2.0-dev", "libicu-dev", "cmake", "libssl-dev", "libsqlite3-dev",
-            "exfatprogs", "dosfstools", "genisoimage", "btrfs-progs", "xfsprogs",
+            "exfatprogs", "dosfstools", "genisoimage", "xfsprogs",
             "e2fsprogs", "util-linux", "autoconf", "automake", "libtool", "libgcrypt20-dev"};
         for (const auto *group : {&temporal, &established, &additional}) {
             for (const auto &entry : *group) {
                 const auto deps = build_dependency_packages(entry);
+                if (entry.id == "btrfs")
+                    check(std::set<std::string>(deps.begin(), deps.end()) ==
+                          std::set<std::string>{"build-essential", "binutils", "dpkg-dev",
+                                                "cmake", "git", "pkg-config"},
+                          "Standalone Btrfs needs only its toolchain");
                 for (const auto &dep : deps)
                     check(provider_prerequisites.count(dep) == 1, "Unexpected provider prerequisite");
                 if (entry.kind == "calendar" || entry.kind == "clock") {

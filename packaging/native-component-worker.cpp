@@ -1426,6 +1426,10 @@ static Strings build_dependency_packages(const Entry &e) {
     if (e.kind == "calendar" || e.kind == "clock")
         packages.insert(packages.end(), {"pkg-config", "gettext", "git",
                                          "libglib2.0-dev", "libicu-dev"});
+    if (e.id == "btrfs") {
+        packages.insert(packages.end(), {"cmake", "git", "pkg-config"});
+        return packages;
+    }
     if (e.slug().rfind("filesystem-", 0) == 0)
         packages.insert(packages.end(), {"cmake", "git", "pkg-config", "libssl-dev", "libsqlite3-dev"});
     if (e.id == "exfat")
@@ -1433,7 +1437,6 @@ static Strings build_dependency_packages(const Entry &e) {
     // UDF uses genisoimage as an independent media test oracle during its native build.
     // Runtime filesystem operations remain exclusively inside the Common V2 provider.
     if (e.id == "udf") packages.push_back("genisoimage");
-    if (e.id == "btrfs") packages.push_back("btrfs-progs");
     if (e.id == "xfs") packages.push_back("xfsprogs");
     if (e.id == "ext2" || e.id == "ext3" || e.id == "ext4")
         packages.push_back("e2fsprogs");
@@ -1462,7 +1465,7 @@ static bool can_build(const Entry &e) {
     if ((e.kind == "calendar" || e.kind == "clock") &&
         execute({"pkg-config", "--exists", "glib-2.0", "icu-i18n"}) != 0)
         return false;
-    if (e.slug().rfind("filesystem-", 0) == 0 &&
+    if (e.id != "btrfs" && e.slug().rfind("filesystem-", 0) == 0 &&
         execute({"/usr/bin/pkg-config", "--exists", "openssl", "sqlite3"}) != 0)
         return false;
     if (e.id == "ntfs") {

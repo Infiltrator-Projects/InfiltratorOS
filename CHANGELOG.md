@@ -1,3 +1,8 @@
+## 1.0.168 — Build standalone Btrfs on the upgrade path
+
+- Use the native Btrfs provider with built-in zlib, LZO and Zstandard support. Request only the build tools needed by its source installer.
+- Exercise Btrfs through the real queue, check the installed shared object for imports and embedded drivers, and verify repeat installation skips the current package.
+
 ## 1.0.167 — Use checked provider metadata
 
 - Remove the JSON command and PDF generator from automatic calendar and clock build prerequisites. Use the provider releases with validated build metadata and prebuilt guides.

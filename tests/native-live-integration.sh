@@ -10,7 +10,7 @@ set -euo pipefail
 tools=$(realpath "$2")
 logs=$(realpath "$3")
 mkdir -p "$logs"
-slugs=(filesystem-ofs clock-binary filesystem-efs calendar-islamic-umalqura filesystem-vmfs6)
+slugs=(filesystem-btrfs filesystem-ofs clock-binary filesystem-efs calendar-islamic-umalqura filesystem-vmfs6)
 for slug in "${slugs[@]}"; do
     name="infiltrator-$slug"
     if dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q '^install ok installed$'; then
@@ -56,14 +56,22 @@ for slug in "${slugs[@]}"; do
     [[ "$version" =~ \+native(1|pgo[0-9]+)$ ]]
     printf '%s %s\n' "$slug" "$version" >> "$logs/installed-versions.txt"
 done
-for id in ofs efs vmfs6; do
+for id in btrfs ofs efs vmfs6; do
     resource="/System/Filesystems/${id^^}.so"
     test -s "$resource"
     "$stage/native-component-worker" --validate-common-v2 "$resource" "$id"
 done
 test -s /System/Resources/Documentation/Filesystem-VMFS6.pdf
 test -s '/System/Resources/Calendars/Islamic Umm al-Qura Calendar.so'
-for pair in filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18; do
+module=/System/Filesystems/BTRFS.so
+test -z "$(nm -D --undefined-only "$module")"
+readelf -dW "$module" > "$logs/btrfs-dynamic.txt"
+readelf -SW "$module" > "$logs/btrfs-sections.txt"
+if grep -F '(NEEDED)' "$logs/btrfs-dynamic.txt" || grep -F '.infiltrator_boot' "$logs/btrfs-sections.txt"; then
+    echo 'Btrfs must be a single standalone driver' >&2
+    exit 1
+fi
+for pair in filesystem-btrfs=1.0.22 filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18; do
     version=$(dpkg-query -W -f='${Version}' "infiltrator-${pair%=*}")
     dpkg --compare-versions "${version%%+native*}" ge "${pair#*=}"
 done
@@ -77,4 +85,4 @@ for slug in "${slugs[@]}"; do
     grep -qx 'state=complete' "$stage/status/$slug-install.status"
     grep -qx 'stage=Already current' "$stage/status/$slug-install.status"
 done
-echo "Single-component reinstall recognised all five verified current packages"
+echo "Single-component reinstall recognised all verified current packages"
