@@ -1,3 +1,8 @@
+## 1.0.167 — Use checked provider metadata
+
+- Remove the JSON command and PDF generator from automatic calendar and clock build prerequisites. Use the provider releases with validated build metadata and prebuilt guides.
+- Check the planned prerequisites for all 98 filesystem, calendar and clock providers. Existing system packages are left in place.
+
 ## 1.0.166 — Require the VMFS6 provider
 
 - Require the VMFS6 shared object and native compiler dependencies for the 44th filesystem. A PDF alone cannot satisfy the installation check.

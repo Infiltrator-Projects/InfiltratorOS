@@ -1424,7 +1424,7 @@ static Strings build_dependency_packages(const Entry &e) {
     if (e.kind == "application") return application_build_dependencies(e);
     Strings packages{"build-essential", "binutils", "dpkg-dev"};
     if (e.kind == "calendar" || e.kind == "clock")
-        packages.insert(packages.end(), {"pkg-config", "jq", "ghostscript", "gettext", "git",
+        packages.insert(packages.end(), {"pkg-config", "gettext", "git",
                                          "libglib2.0-dev", "libicu-dev"});
     if (e.slug().rfind("filesystem-", 0) == 0)
         packages.insert(packages.end(), {"cmake", "git", "pkg-config", "libssl-dev", "libsqlite3-dev"});

@@ -247,6 +247,24 @@ int main(int argc, char **argv) {
         auto established = catalogue("packaging/filesystem-resources.json", 5);
         auto additional = catalogue("packaging/filesystem-additional.json", 39);
         check(temporal.size() == 54, "temporal cardinality");
+        const std::set<std::string> provider_prerequisites{
+            "build-essential", "binutils", "dpkg-dev", "pkg-config", "gettext", "git",
+            "libglib2.0-dev", "libicu-dev", "cmake", "libssl-dev", "libsqlite3-dev",
+            "exfatprogs", "dosfstools", "genisoimage", "btrfs-progs", "xfsprogs",
+            "e2fsprogs", "util-linux", "autoconf", "automake", "libtool", "libgcrypt20-dev"};
+        for (const auto *group : {&temporal, &established, &additional}) {
+            for (const auto &entry : *group) {
+                const auto deps = build_dependency_packages(entry);
+                for (const auto &dep : deps)
+                    check(provider_prerequisites.count(dep) == 1, "Unexpected provider prerequisite");
+                if (entry.kind == "calendar" || entry.kind == "clock") {
+                    check(std::find(deps.begin(), deps.end(), "ghostscript") == deps.end(),
+                          "provider builds use the released guide");
+                    check(std::find(deps.begin(), deps.end(), "libicu-dev") != deps.end(),
+                          "temporal builds retain ICU development files");
+                }
+            }
+        }
         check(established.size() == 5, "established cardinality");
         check(additional.size() == 39, "additional cardinality");
         // Repository renames do not necessarily change published package identities.

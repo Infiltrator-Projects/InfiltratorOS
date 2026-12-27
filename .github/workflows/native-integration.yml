@@ -21,7 +21,7 @@ jobs:
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev jq xz-utils git cmake libicu-dev libglib2.0-dev gettext ghostscript
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libicu-dev libglib2.0-dev gettext
       - name: Compile the production worker
         shell: bash
         run: |
