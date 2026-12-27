@@ -21,7 +21,7 @@ Publication uses the built DEB and checksum manifest, and checks that the workfl
 
 - **Temporal:** `tests/native-component-test.cpp` checks the release asset and immutable source identity contract for the 54 providers. The full native installation requires local or separate integration qualification.
 - **Established filesystems:** `tests/native-component-test.cpp` checks the five fixed identities, release integrity and Common V2 symbol export, identity and callback-table validation against the released Common ABI, in a bounded privilege-dropped process.
-- **Additional filesystems:** the native component and progress tests cover catalogue and discovery contracts for the additional 39 filesystem-project components (38 runtime providers and the VMFS6 manual). The full 44-component filesystem-project deployment must be qualified on the target.
+- **Additional filesystems:** the native component and progress tests cover catalogue and discovery contracts for the additional 39 runtime providers including VMFS6. The full 44-component filesystem-project deployment must be qualified on the target.
 - `tests/component-plan.sh` checks all 104 entries, each of the 44 filesystem selections, empty groups, mixed subsets, invalid selections and BOOT alone.
 - `tests/boot-state.sh` checks unchanged configuration reuse and reconfiguration after a failed attempt, a missing initrd or changes to the theme, hooks, bootloader or kernel.
 - `tests/packaged-installer.sh` checks the window during unpacking, boot, installation, verification, failure and success. It also checks counts, the failed component name and Close button contrast.

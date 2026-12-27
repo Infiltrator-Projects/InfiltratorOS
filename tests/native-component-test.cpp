@@ -312,7 +312,7 @@ int main(int argc, char **argv) {
             return entry.id == "bcachefs" && entry.kind != "documentation" &&
                    entry.resource == "/System/Filesystems/BCACHEFS.so";
         }), "Bcachefs requires its recognition module");
-        const std::set<std::string> documentation_ids{"vmfs6"};
+        const std::set<std::string> documentation_ids{};
         std::set<std::string> observed_documentation;
         for (const auto &entry : additional) {
             if (entry.kind != "documentation") continue;
@@ -349,11 +349,11 @@ int main(int argc, char **argv) {
             const auto deps = build_dependency_packages(*entry);
             check(std::find(deps.begin(), deps.end(), "build-essential") != deps.end(), "native compilation dependencies");
         }
-        for (const auto *id : {"ocfs2", "vmfs"}) {
+        for (const auto *id : {"ocfs2", "vmfs", "vmfs6"}) {
             const auto entry = std::find_if(additional.begin(), additional.end(),
                 [&](const Entry &e) { return e.id == id; });
             check(entry != additional.end() && entry->kind != "documentation", "qualified runtime entry");
-            const std::string name = id == std::string_view("ocfs2") ? "OCFS2" : "VMFS";
+            const std::string name = id == std::string_view("ocfs2") ? "OCFS2" : id == std::string_view("vmfs6") ? "VMFS6" : "VMFS";
             check(entry->resource == "/System/Filesystems/" + name + ".so", "native shared-object path");
             const auto deps = build_dependency_packages(*entry);
             check(std::find(deps.begin(), deps.end(), "build-essential") != deps.end(), "runtime build prerequisites");

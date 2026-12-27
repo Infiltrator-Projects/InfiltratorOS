@@ -1,3 +1,8 @@
+## 1.0.166 — Require the VMFS6 provider
+
+- Require the VMFS6 shared object and native compiler dependencies for the 44th filesystem. A PDF alone cannot satisfy the installation check.
+- Preserve the separate portable and native release identifiers. Test file operations and temporal results against packaged binaries.
+
 ## 1.0.165 — Distinguish local builds from portable packages
 
 - Run each selected project's verified native installer when the same release is installed with a plain version. Reuse matching native packages that still own their required files.

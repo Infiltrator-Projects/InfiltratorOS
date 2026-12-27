@@ -282,9 +282,8 @@
     "name": "VMFS6",
     "repository": "Filesystem-VMFS6",
     "package": "infiltrator-filesystem-vmfs6",
-    "resource": "/System/Resources/Documentation/Filesystem-VMFS6.pdf",
-    "kind": "documentation",
-    "qualification": "documentation only; no runtime provider installed"
+    "resource": "/System/Filesystems/VMFS6.so",
+    "qualification": "offline single-extent reads and bounded direct-block overwrites on unshared preallocated files; generated image qualification only"
   },
   {
     "id": "qnx4",
