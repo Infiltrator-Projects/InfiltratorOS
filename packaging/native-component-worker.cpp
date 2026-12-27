@@ -1468,12 +1468,8 @@ static bool can_build(const Entry &e) {
     if (e.id != "btrfs" && e.slug().rfind("filesystem-", 0) == 0 &&
         execute({"/usr/bin/pkg-config", "--exists", "openssl", "sqlite3"}) != 0)
         return false;
-    if (e.id == "ntfs") {
-        const std::string status = std::string("$") + "{Status}";
-        if (pkg_query("libntfs-3g89t64", status) != "install ok installed" &&
-            pkg_query("libntfs-3g89", status) != "install ok installed")
-            return false;
-    }
+    // NTFS compiles its helpers from pinned source. A preinstalled NTFS
+    // shared library is not a prerequisite of the standalone driver.
     return true;
 }
 // Dependency transactions are exclusive; no active compilation can observe a partial APT change.

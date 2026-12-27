@@ -1,3 +1,8 @@
+## 1.0.169 — Check standalone filesystem installations
+
+- Remove the obsolete host NTFS shared library check. The NTFS provider builds its helpers from pinned source.
+- Install and retry NTFS and Btrfs through the live worker alongside OFS, EFS and VMFS6. Check all five installed drivers for unresolved imports, shared dependencies and embedded drivers.
+
 ## 1.0.168 — Build standalone Btrfs on the upgrade path
 
 - Use the native Btrfs provider with built-in zlib, LZO and Zstandard support. Request only the build tools needed by its source installer.
