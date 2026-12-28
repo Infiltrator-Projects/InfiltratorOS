@@ -21,26 +21,29 @@ Publication uses the built DEB and checksum manifest, and checks that the workfl
 
 - **Temporal:** `tests/native-component-test.cpp` checks the release asset and immutable source identity contract for the 54 providers. The full native installation requires local or separate integration qualification.
 - **Established filesystems:** `tests/native-component-test.cpp` checks the five fixed identities, release integrity and Common V2 symbol export, identity and callback-table validation against the released Common ABI, in a bounded privilege-dropped process.
-- **Additional filesystems:** the native component and progress tests cover catalogue and discovery contracts for the additional 39 runtime providers including VMFS6. The full 44-component filesystem-project deployment must be qualified on the target.
-- `tests/component-plan.sh` checks all 104 entries, each of the 44 filesystem selections, empty groups, mixed subsets, invalid selections and BOOT alone.
+- **Additional filesystems:** the native component and progress tests cover catalogue and discovery contracts for the 41 additional runtime providers, including separate MINIX1, MINIX2 and MINIX3 releases.
+- `tests/component-plan.sh` checks all 106 entries, each of the 46 filesystem selections, empty groups, mixed subsets, invalid selections and BOOT alone.
 - `tests/boot-state.sh` checks unchanged configuration reuse and reconfiguration after a failed attempt, a missing initrd or changes to the theme, hooks, bootloader or kernel.
 - `tests/packaged-installer.sh` checks the window during unpacking, boot, installation, verification, failure and success. It also checks counts, the failed component name and Close button contrast.
-- **Aggregate progress:** `tests/native-progress-count-test.c` verifies the 104-job manifest-derived total, including Calendar and BOOT, and rejection of missing or malformed manifests.
+- **Aggregate progress:** `tests/native-progress-count-test.c` verifies the 106-job manifest-derived total, including Calendar and BOOT, and rejection of missing or malformed manifests.
 
 The native worker tests direct release asset identity, matching GitHub-published SHA-256, and tagged source identity. Debian payload and Common V2 descriptor validation remain independent of release publication.
 
 ## Installed-state acceptance rules
 
-Each independently installed product must match its published native version,
-package ownership and build profile. The worker checks the installed files
-with Debian verification. For filesystem providers it also checks for a
-defined Common V2 function in the x86-64 ELF dynamic symbol table without
-executing the module. The worker test covers a valid export, an obsolete
-entry point, a data symbol and an undefined import.
+After installing a component, the worker checks the exact package version,
+amd64 architecture, installed state and ownership of the required resource.
+If a replacement fails and the previous package is restored, the worker also
+runs `dpkg --verify` on that restored package.
+
+The live integration job separately checks the ELF export and loads each
+filesystem descriptor in an isolated, privilege-dropped process. The worker
+tests cover a valid export, an obsolete entry point, a data symbol and an
+undefined import.
 
 Calendar/clock and filesystem two-file packages have the `.so` and one illustrated PDF as their expected installed provider files, with native source, optimisation and SHA-256 attestations held in Debian metadata. Obsolete persistent `BUILD-INFO` files are not required for these providers. The fast path may skip recompilation when installed status, current release version, amd64 architecture and package-owned resource match; this is not proof of a fresh native build or complete functional qualification. Pre-existing unowned legacy documents are preserved: a familiar filename and missing dpkg ownership cannot prove origin. New packages still own only one illustrated PDF. Removing older files requires independently established provenance.
 
-Calculator likewise requires its one PDF manual, exact package version, executable and desktop integration, but no retired `BUILD-INFO`. Files retains its separate recorded two-pass PGO contract. Defragmenter's OS worker currently claims CPU-native optimisation and LTO, **not** demonstrated two-pass PGO. Fresh calendar/clock installs also require their recorded source revision to match the exact published release commit, not just a correctly formatted SHA; the fresh path re-runs the same package-ownership and immutable-source checks used for cached modules. The established filesystem ABI regression explicitly requires the FAT Boot/Defragmenter and exFAT Defragmenter exports. The scheduler tests cover plain and suffixed local versions, identical compressed payloads, executable maintainer scripts, rejection of different releases and repeat processing. The disposable CI test upgrades a plain package to the same release with `+native1` and checks rollback after a forced verification failure.
+Calculator likewise requires its one PDF manual, exact package version, executable and desktop integration, but no retired `BUILD-INFO`. Files retains its separate recorded two-pass PGO contract. Defragmenter's OS worker currently claims CPU-native optimisation and LTO, **not** demonstrated two-pass PGO. Fresh calendar/clock installs also require their recorded source revision to match the exact published release commit, not just a correctly formatted SHA; the fresh path re-runs the same package-ownership and immutable-source checks used for cached modules. The live filesystem checks require the Common V2 descriptor for each selected format. The scheduler tests cover plain and suffixed local versions, identical compressed payloads, executable maintainer scripts, rejection of different releases and repeat processing. The disposable CI test upgrades a plain package to the same release with `+native1` and checks rollback after a forced verification failure.
 
 For native-performance claims, record exact source and toolchain, target CPU, measured trained PGO when asserted, build flags, package hashes, functional parity and a repeatable benchmark workload. Flags or a `+native` package suffix alone are not evidence of performance improvement.
 
@@ -68,4 +71,6 @@ The native worker regression suite includes the production implementation and fo
 
 ### Real native component integration
 
-The `Real native provider integration` workflow runs manually or when its workflow or live test changes on main. It installs the published OFS and Binary Clock packages on a disposable GitHub-hosted Ubuntu VM, checks the installed OFS Common V2 descriptor and retains logs. This test runs independently from publication and leaves BOOT untouched.
+The `Real native provider integration` workflow runs on a disposable GitHub-hosted Ubuntu VM. It sends all 46 filesystem providers, the Binary Clock and the Islamic Umm al-Qura Calendar through the production worker. Each package must install with a native version suffix. A second request must recognise each package as current. The workflow checks package ownership, the Common V2 identity, unresolved imports, shared dependencies and embedded drivers for every installed filesystem module.
+
+The next step runs without root privileges. It uses the three installed MINIX modules to format anonymous images with 512-byte and 4096-byte sectors. It writes a binary payload and requires an exact comparison after closing and reopening each image. The workflow retains the package versions and logs. It runs independently of DEB publication and leaves BOOT untouched.

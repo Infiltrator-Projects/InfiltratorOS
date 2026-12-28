@@ -1,3 +1,10 @@
+## 1.0.170 — Install all 46 filesystem providers
+
+- Add separate MINIX1 and MINIX2 native installers alongside MINIX3. The full installation now selects 106 components.
+- Check the packaged selection and progress counts, individual filesystem choices and mixed MINIX selections.
+- Install all 46 filesystem providers on a disposable GitHub runner. Check package ownership, Common V2 identities, standalone linkage and repeat installation.
+- Check binary file contents after remounting MINIX1, MINIX2 and MINIX3 images with 512-byte and 4096-byte sectors.
+
 ## 1.0.169 — Check standalone filesystem installations
 
 - Remove the obsolete host NTFS shared library check. The NTFS provider builds its helpers from pinned source.

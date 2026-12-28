@@ -27,15 +27,16 @@ Keep the identities of both input revisions and the test data with the results.
 With the sources option, check out each filesystem under its repository name
 in the sources directory with its pinned Libraries headers. Install genisoimage
 for the independent UDF fixture. The harness compiles the provider test
-programs with assertions enabled. Sixteen providers have no default formatter.
-They run a populated-media suite using the selected package binary. Both
+programs with assertions enabled. The harness selects populated-media suites for the 16 providers listed in
+`MEDIA_DRIVERS`. These suites use the selected package binary. Both
 sector sizes are exercised in the same invocation. A failed suite, missing
 source or missing tool fails the run. For VMFS6 the hosted suite also
 exercises a fragmented overwrite and injected failures. The synthetic image
 does not establish ESXi compatibility.
 
-The other 28 providers each have two records. A full successful run has
-72 JSON records for 44 distinct repositories. When a second package tree
+The other 30 providers each have two records, one for each sector size.
+A full run with `--sources` therefore expects 76 JSON records for 46 distinct
+repositories. When a second package tree
 is supplied, each reader must process the fixtures on its own. The formatting
 suites check cross-build interchange where possible.
 

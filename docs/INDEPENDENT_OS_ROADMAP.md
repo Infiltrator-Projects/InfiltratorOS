@@ -4,7 +4,7 @@ This is the integration sequence, not a declaration of completion. The Debian/Li
 
 ## 1. Establish the hosted baseline
 
-The existing catalogue selects five applications, BOOT, 54 temporal providers and 44 filesystem-project components (42 runtime, two documentation-only as of 1.0.151). Qualify the exact current package and provisioning outcome. Preserve independent native RUN acquisition, per-component failures, concurrent compilation, serial package transactions and package ownership. Do not reinstate a central release catalogue, mandatory remote preflight or fixed concurrency limit.
+The existing catalogue selects five applications, BOOT, 54 temporal providers and 46 filesystem providers with separate native installers. Qualify the exact current package and provisioning outcome. Preserve independent native RUN acquisition, per-component failures, concurrent compilation, serial package transactions and package ownership. Do not reinstate a central release catalogue, mandatory remote preflight or fixed concurrency limit.
 
 Evidence: package installation and removal in a disposable Debian/Mint environment, native provisioning terminal state and logs, application launch and capability tests, failed/interrupted transaction recovery. The package build alone does not establish this result. A truly offline installation path must be demonstrated separately: current selected workers contact GitHub for release discovery, including the current-version shortcut.
 
