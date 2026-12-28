@@ -53,7 +53,7 @@ jobs:
               dpkg --compare-versions "$desktop" ge 6.4
               deps='cinnamon gir1.2-glib-2.0-dev gjs debhelper gettext libicu-dev desktop-file-utils libglib2.0-dev libgtk-3-dev nodejs' ;;
             defragmenter) deps='libgtk-3-dev libssl-dev gir1.2-gtk-3.0 libsqlite3-dev e2fsprogs desktop-file-utils udisks2 policykit-1' ;;
-            files) deps='libgtk-4-dev libarchive-dev ninja-build xdotool' ;;
+            files) deps='libgtk-4-dev libarchive-dev ninja-build xdotool xclip scrot at-spi2-core' ;;
             calculator) deps='libgtk-4-dev debhelper python3-reportlab' ;;
             system-monitor) deps='libgtk-3-dev strace' ;;
           esac

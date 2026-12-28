@@ -43,29 +43,47 @@ files)
     mkdir "$work/source" "$work/destination" "$work/moved"
     printf 'test\000bytes\377\001\n' > "$work/source/Copy me.bin"
     printf 'second\n' > "$work/source/Second file.txt"
-    /Programs/files "$work/source" &
+    # Each transfer uses two real windows. Identify each by its loaded
+    # location, so a transient GTK window cannot receive the keyboard input.
+    /Programs/files "$work/source" "$work/destination" "$work/moved" &
     pid=$!
-    window=$(timeout 25 xdotool search --sync --onlyvisible --all --pid "$pid" --name '.' | head -n1)
-    xdotool windowfocus --sync "$window"
+    trap 'xdotool search --onlyvisible --name . getwindowname %@ || true
+          find "$work" -maxdepth 2 -type f -print
+          scrot -o "$evidence/files-screen.png" || true' ERR
+    focus_folder() {
+        local window
+        window=$(timeout 25 xdotool search --sync --onlyvisible --all --pid "$pid" --name "/$1$" | head -n1)
+        xdotool windowraise "$window" windowfocus --sync "$window"
+        test "$(xdotool getwindowfocus)" = "$window"
+        xdotool getwindowname "$window"
+        sleep 1
+    }
     sleep 2
     for action in copy move; do
-        xdotool key --clearmodifiers ctrl+a
-        sleep .5
         if [[ $action == copy ]]; then
-            xdotool key ctrl+c
-            target=$work/destination
+            source=source
+            dest=destination
+            key=c
+            clipboard_mode=copy
         else
-            xdotool key ctrl+x
-            target=$work/moved
+            source=destination
+            dest=moved
+            key=x
+            clipboard_mode=cut
         fi
+        focus_folder "$source"
+        xdotool key --clearmodifiers --delay 80 ctrl+a
         sleep .5
-        xdotool key ctrl+l
+        xdotool key --clearmodifiers --delay 80 "ctrl+$key"
         sleep .5
-        xdotool key ctrl+a
-        xdotool type --delay 16 "$target"
-        xdotool key Return
-        sleep 2
-        xdotool key ctrl+v
+        target=$work/$dest
+        timeout 5 xclip -selection clipboard -o -target x-special/gnome-copied-files > "$work/transfer"
+        cat "$work/transfer"
+        grep -Fxq "$clipboard_mode" "$work/transfer"
+        grep -Fxq "file://$work/$source/Copy%20me.bin" "$work/transfer"
+        grep -Fxq "file://$work/$source/Second%20file.txt" "$work/transfer"
+        focus_folder "$dest"
+        xdotool key --clearmodifiers --delay 80 ctrl+v
         for i in {1..60}; do
             if [[ -s "$target/Copy me.bin" && -s "$target/Second file.txt" ]]; then break; fi
             kill -0 "$pid"
