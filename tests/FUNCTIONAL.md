@@ -34,8 +34,8 @@ source or missing tool fails the run. For VMFS6 the hosted suite also
 exercises a fragmented overwrite and injected failures. The synthetic image
 does not establish ESXi compatibility.
 
-The other 30 providers each have two records, one for each sector size.
-A full run with `--sources` therefore expects 76 JSON records for 46 distinct
+The other 32 providers each have two records, one for each sector size.
+A full run with `--sources` therefore expects 80 JSON records for 48 distinct
 repositories. When a second package tree
 is supplied, each reader must process the fixtures on its own. The formatting
 suites check cross-build interchange where possible.

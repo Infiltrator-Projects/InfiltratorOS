@@ -160,6 +160,9 @@ int main(int argc,char **argv)
     TRY("probe",c->probe(&h,&variant));
     if(variant!=p.probe_variant)return 1;
     if(!c->mount || !c->unmount){
+        if((strcmp(api->format_id,"swap") && strcmp(api->format_id,"swap0")) ||
+           c->mount || c->unmount || p.layout!=IFS_FS_LAYOUT_NO_NAMESPACE ||
+           c->header.capabilities!=IFS_FS_CORE_PROBE)return 1;
         puts("NO_MOUNT");
         if(dlclose(so))return 2;
         int rc=argc==5?other_build(argv[4],argv[2],&d,h,variant,0,NULL,NULL,0):0;

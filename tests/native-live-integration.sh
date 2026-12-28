@@ -13,8 +13,8 @@ mkdir -p "$logs"
 # Select every shipped driver through the same manifest used by the installer.
 "$tools/native-component-worker" --catalogue > "$logs/inventory.list"
 mapfile -t filesystems < <(grep '^filesystem-' "$logs/inventory.list")
-test "${#filesystems[@]}" -eq 46
-test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 46
+test "${#filesystems[@]}" -eq 48
+test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 48
 slugs=("${filesystems[@]}" clock-binary calendar-islamic-umalqura)
 for slug in "${slugs[@]}"; do
     name="infiltrator-$slug"
@@ -80,12 +80,12 @@ for slug in "${filesystems[@]}"; do
 done
 test -s /System/Resources/Documentation/Filesystem-VMFS6.pdf
 test -s '/System/Resources/Calendars/Islamic Umm al-Qura Calendar.so'
-for pair in filesystem-btrfs=1.0.23 filesystem-ntfs=1.0.38 filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18 filesystem-minix1=1.0.4 filesystem-minix2=1.0.4; do
+for pair in filesystem-swap0=0.1.1 filesystem-swap=1.1.0 filesystem-xfs4=0.1.0 filesystem-xfs=1.1.0 filesystem-qnx6=0.5.0 filesystem-btrfs=1.0.23 filesystem-ntfs=1.0.38 filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18 filesystem-minix1=1.0.4 filesystem-minix2=1.0.4; do
     version=$(dpkg-query -W -f='${Version}' "infiltrator-${pair%=*}")
     dpkg --compare-versions "${version%%+native*}" ge "${pair#*=}"
 done
 test ! -e "$stage/status/boot-install.status"
-echo "All 46 installed filesystem packages passed ownership, descriptor and standalone linkage checks"
+echo "All 48 installed filesystem packages passed ownership, descriptor and standalone linkage checks"
 cat "$logs/installed-versions.txt"
 # Repeat every selection through the direct single-component entry point.
 # A verified current version must not be compiled or installed a second time.

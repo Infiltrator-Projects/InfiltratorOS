@@ -42,24 +42,31 @@ jobs:
             $(pkg-config --libs libcurl json-c openssl) -ldl
           cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
              packaging/temporal-resources.json "$RUNNER_TEMP/native-tools/"
-      - name: Install and retry all 46 filesystems, a calendar and a clock
+      - name: Install and retry all 48 filesystems, a calendar and a clock
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"
-      - name: Exercise all three installed MINIX versions on both sector sizes
+      - name: Exercise every installed filesystem on both sector sizes
         run: |
           set -euo pipefail
           test "$(id -u)" -ne 0
           cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Isrc/infiltratr-common/include \
             tests/functional-filesystem.c -o "$RUNNER_TEMP/fs-check" -ldl
-          for id in minix1 minix2 minix3; do
+          while read -r slug; do
+            [[ "$slug" == filesystem-* ]] || continue
+            id=${slug#filesystem-}
+            module=/System/Filesystems/${id^^}.so
+            if [[ $id == exfat ]]; then module=/System/Filesystems/exFAT.so; fi
             for sector in 512 4096; do
               log="$RUNNER_TEMP/native-integration-logs/$id-$sector.txt"
               echo "Checking $id with $sector-byte sectors"
-              timeout 120 "$RUNNER_TEMP/fs-check" "/System/Filesystems/${id^^}.so" "$id" "$sector" | tee "$log"
-              grep -w 'compare' "$log"
+              timeout 120 "$RUNNER_TEMP/fs-check" "$module" "$id" "$sector" | tee "$log"
+              case "$id" in
+                swap|swap0) grep -w 'NO_MOUNT' "$log" ;;
+                *) grep -w 'compare' "$log" ;;
+              esac
             done
-          done
+          done < "$RUNNER_TEMP/native-integration-logs/inventory.list"
       - name: Retain actual scheduling and installation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

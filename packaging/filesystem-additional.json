@@ -28,8 +28,15 @@
     "resource": "/System/Filesystems/EXT4.so"
   },
   {
+    "id": "xfs4",
+    "name": "XFS4",
+    "repository": "Filesystem-XFS4",
+    "package": "infiltrator-filesystem-xfs4",
+    "resource": "/System/Filesystems/XFS4.so"
+  },
+  {
     "id": "xfs",
-    "name": "XFS",
+    "name": "XFS5",
     "repository": "Filesystem-XFS5",
     "package": "infiltrator-filesystem-xfs",
     "resource": "/System/Filesystems/XFS.so"
@@ -119,8 +126,15 @@
     "resource": "/System/Filesystems/APFS.so"
   },
   {
+    "id": "swap0",
+    "name": "Swap0",
+    "repository": "Filesystem-Swap0",
+    "package": "infiltrator-filesystem-swap0",
+    "resource": "/System/Filesystems/SWAP0.so"
+  },
+  {
     "id": "swap",
-    "name": "SWAP",
+    "name": "Swap1",
     "repository": "Filesystem-Swap1",
     "package": "infiltrator-filesystem-swap",
     "resource": "/System/Filesystems/SWAP.so"

@@ -1,3 +1,9 @@
+## 1.0.171 — Select all 48 filesystem providers
+
+- Add the Swap0 bitmap and classic XFS4 packages. Retain the deployed package names for Swap1 and XFS5.
+- Select 108 components for a complete installation. Keep the eight System V family layouts under one provider.
+- Check the four package identities, mixed selections, progress totals and installed modules on 512-byte and 4096-byte hosts.
+
 ## 1.0.170 — Install all 46 filesystem providers
 
 - Add separate MINIX1 and MINIX2 native installers alongside MINIX3. The full installation now selects 106 components.

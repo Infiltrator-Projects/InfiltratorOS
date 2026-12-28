@@ -21,9 +21,20 @@ This repository currently implements only the Linux-hosted upgrader. Standalone 
 | Kernel | The independent InfiltratorOS Kernel is a separate project. BOOT installation is not contingent on compiling or installing that kernel; the distribution kernel and existing GRUB installation remain independent. Kernel installation and physical boot qualification require their own workflow. |
 | Applications | Five independent installers: [System Monitor](https://github.com/Infiltrator-Projects/System-Monitor), [Calculator](https://github.com/Infiltrator-Projects/Calculator), [Calendar](https://github.com/Infiltrator-Projects/Calendar), [Files](https://github.com/Infiltrator-Projects/Files) and [Defragmenter](https://github.com/Infiltrator-Projects/Defragmenter) |
 | Time capabilities | 31 independently released calendars and 23 clocks, specified by [the temporal catalogue](packaging/temporal-resources.json) |
-| Filesystems | Five established providers (FAT12, FAT16, FAT32, OFS and exFAT) plus 41 additional runtime providers, specified by [the filesystem catalogues](packaging/filesystem-resources.json) and [additional catalogue](packaging/filesystem-additional.json) |
+| Filesystems | Five established providers (FAT12, FAT16, FAT32, OFS and exFAT) plus 43 additional runtime providers, specified by [the filesystem catalogues](packaging/filesystem-resources.json) and [additional catalogue](packaging/filesystem-additional.json) |
 
-InfiltratorOS itself is a portable Debian installer. The full selection uses 106 independent `.run` installers. Five applications, 54 calendar and clock modules and 46 filesystem providers compile locally. BOOT builds and installs its own EFI image and records its release in SBAT.
+InfiltratorOS itself is a portable Debian installer. The full selection uses 108 independent `.run` installers. Five applications, 54 calendar and clock modules and 48 filesystem providers compile locally. BOOT builds and installs its own EFI image and records its release in SBAT.
+
+The 48 filesystem modules cover 55 named disk formats. [SYSV.so](https://github.com/Infiltrator-Projects/Filesystem-SysV-R4) implements eight related layouts with 32 format selectors. One installation of `filesystem-sysv` covers that family. Swap0 and Swap1 are page stores and cannot hold boot files.
+
+| Format | Selection | Installed module |
+|---|---|---|
+| Swap0 bitmap | `swap0` | `SWAP0.so` |
+| Swap1 header | `swap` | `SWAP.so` |
+| XFS version 4 | `xfs4` | `XFS4.so` |
+| XFS version 5 | `xfs` | `XFS.so` |
+
+Existing Swap1 and XFS5 selections retain their package identifiers. For installations with legacy media, include `swap0` and `xfs4` in the selection. All four are included by default.
 
 MINIX1, MINIX2 and MINIX3 have separate packages and modules. The default selection includes all three. The filesystem selection `INFILTRATOROS_SELECTED_FILESYSTEMS=minix1,minix2` requests MINIX1 and MINIX2 together. Each provider advertises its own filesystem capabilities. Installing a module alone cannot establish interoperability with its original operating system.
 

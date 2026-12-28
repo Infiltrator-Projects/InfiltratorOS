@@ -44,8 +44,8 @@ Description: InfiltratorOS branding and native application integration
  Five established filesystem modules are installed by their own
  checksum-verified CPU-native source packages, with distinct FAT12.so,
  FAT16.so, FAT32.so, OFS.so and exFAT.so ownership under /System/Filesystems.
- The additional catalogue selects 41 runtime filesystem providers
- including independent MINIX1, MINIX2, MINIX3 and VMFS6 drivers. System-package mode installs each runtime SO and its
+ The additional catalogue selects 43 runtime filesystem providers
+ including separate Swap0, Swap1, XFS4 and XFS5 drivers. System-package mode installs each runtime SO and its
  illustrated PDF. It does not stage kernel or firmware adapters.
  .
  All five applications and independent provider source builds are eligible; concurrency is determined by CPU,

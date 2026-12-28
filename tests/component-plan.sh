@@ -8,10 +8,10 @@ unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILT
 "$worker" --catalogue > "$work/all"
 "$worker" --plan > "$work/plan"
 cmp "$work/all" "$work/plan"
-[ "$(sort -u "$work/all" | wc -l)" -eq 106 ]
-[ "$(wc -l < "$work/all")" -eq 106 ]
+[ "$(sort -u "$work/all" | wc -l)" -eq 108 ]
+[ "$(wc -l < "$work/all")" -eq 108 ]
 grep '^filesystem-' "$work/all" > "$work/filesystems"
-[ "$(wc -l < "$work/filesystems")" -eq 46 ]
+[ "$(wc -l < "$work/filesystems")" -eq 48 ]
 export INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' INFILTRATOROS_SELECTED_FILESYSTEMS=''
 [ "$("$worker" --plan)" = boot ]
 "$worker" --catalogue | cmp - "$work/all"
@@ -19,6 +19,8 @@ while IFS= read -r slug; do
     INFILTRATOROS_SELECTED_FILESYSTEMS=${slug#filesystem-} "$worker" --plan > "$work/plan"
     printf '%s\n' boot "$slug" | cmp - "$work/plan"
 done < "$work/filesystems"
+INFILTRATOROS_SELECTED_FILESYSTEMS='swap,xfs,xfs4,swap0,sysv,swap' "$worker" --plan > "$work/plan"
+printf '%s\n' boot filesystem-xfs4 filesystem-xfs filesystem-swap0 filesystem-swap filesystem-sysv | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_FILESYSTEMS='minix3,minix1,minix2,minix1' "$worker" --plan > "$work/plan"
 printf '%s\n' boot filesystem-minix1 filesystem-minix2 filesystem-minix3 | cmp - "$work/plan"
 if INFILTRATOROS_SELECTED_FILESYSTEMS=minix "$worker" --plan > "$work/plan" 2>/dev/null; then exit 1; fi
@@ -31,4 +33,4 @@ for group in APPLICATIONS TEMPORAL FILESYSTEMS; do
     [ ! -s "$work/plan" ]
 done
 if "$worker" --component ../files 2>/dev/null; then exit 1; fi
-echo 'All 106 native entries, all 46 filesystem selections and mixed subsets passed.'
+echo 'All 108 native entries, all 48 filesystem selections and mixed subsets passed.'

@@ -245,7 +245,7 @@ int main(int argc, char **argv) {
               !boot_release_matches(sbat, "0.1.698"), "BOOT's own SBAT release identity");
         auto temporal = catalogue("packaging/temporal-resources.json", 54);
         auto established = catalogue("packaging/filesystem-resources.json", 5);
-        auto additional = catalogue("packaging/filesystem-additional.json", 41);
+        auto additional = catalogue("packaging/filesystem-additional.json", 43);
         check(temporal.size() == 54, "temporal cardinality");
         const std::set<std::string> provider_prerequisites{
             "build-essential", "binutils", "dpkg-dev", "pkg-config", "gettext", "git",
@@ -255,6 +255,9 @@ int main(int argc, char **argv) {
         for (const auto *group : {&temporal, &established, &additional}) {
             for (const auto &entry : *group) {
                 const auto deps = build_dependency_packages(entry);
+                if (entry.id == "xfs4" || entry.id == "xfs")
+                    check(std::find(deps.begin(), deps.end(), "xfsprogs") != deps.end(),
+                          "Both XFS native builds require xfsprogs");
                 if (entry.id == "minix1" || entry.id == "minix2" || entry.id == "minix3")
                     check(std::find(deps.begin(), deps.end(), "util-linux") != deps.end(),
                           "MINIX builds require util-linux");
@@ -274,17 +277,21 @@ int main(int argc, char **argv) {
             }
         }
         check(established.size() == 5, "established cardinality");
-        check(additional.size() == 41, "additional cardinality");
+        check(additional.size() == 43, "additional cardinality");
         // Repository renames do not necessarily change published package identities.
         // Each MINIX version owns its own installer, package and module.
         struct RenamedProvider {
             const char *id, *repo, *package, *resource, *tag, *asset;
         };
         for (const auto &expected : std::vector<RenamedProvider>{
+            {"xfs4", "Filesystem-XFS4", "infiltrator-filesystem-xfs4",
+             "/System/Filesystems/XFS4.so", "v0.1.0", "filesystem-xfs4-0.1.0-native-installer.run"},
+            {"swap0", "Filesystem-Swap0", "infiltrator-filesystem-swap0",
+             "/System/Filesystems/SWAP0.so", "v0.1.1", "filesystem-swap0-0.1.1-native-installer.run"},
             {"xfs", "Filesystem-XFS5", "infiltrator-filesystem-xfs",
-             "/System/Filesystems/XFS.so", "v1.0.20", "filesystem-xfs-1.0.20-native-installer.run"},
+             "/System/Filesystems/XFS.so", "v1.1.0", "filesystem-xfs-1.1.0-native-installer.run"},
             {"swap", "Filesystem-Swap1", "infiltrator-filesystem-swap",
-             "/System/Filesystems/SWAP.so", "v1.0.16", "filesystem-swap-1.0.16-native-installer.run"},
+             "/System/Filesystems/SWAP.so", "v1.1.0", "filesystem-swap-1.1.0-native-installer.run"},
             {"fosfat", "Filesystem-FOS", "infiltrator-filesystem-fosfat",
              "/System/Filesystems/FOSFAT.so", "v0.1.0", "filesystem-fosfat-0.1.0-native-installer.run"},
             {"sysv", "Filesystem-SysV-R4", "infiltrator-filesystem-sysv",

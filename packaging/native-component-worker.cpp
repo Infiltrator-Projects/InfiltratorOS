@@ -1437,7 +1437,7 @@ static Strings build_dependency_packages(const Entry &e) {
     // UDF uses genisoimage as an independent media test oracle during its native build.
     // Runtime filesystem operations remain exclusively inside the Common V2 provider.
     if (e.id == "udf") packages.push_back("genisoimage");
-    if (e.id == "xfs") packages.push_back("xfsprogs");
+    if (e.id == "xfs" || e.id == "xfs4") packages.push_back("xfsprogs");
     if (e.id == "ext2" || e.id == "ext3" || e.id == "ext4")
         packages.push_back("e2fsprogs");
     if (e.id == "fat12" || e.id == "fat16" || e.id == "fat32")
