@@ -11,11 +11,21 @@ on:
 permissions:
   contents: read
 jobs:
-  applications:
-    runs-on: ubuntu-24.04
+  application:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: calculator, runner: ubuntu-24.04 }
+          - { app: files, runner: ubuntu-24.04 }
+          - { app: system-monitor, runner: ubuntu-24.04 }
+          - { app: defragmenter, runner: ubuntu-24.04 }
+          - { app: calendar, runner: ubuntu-26.04 }
+    runs-on: ${{ matrix.runner }}
     if: github.ref == 'refs/heads/main'
-    timeout-minutes: 65
+    timeout-minutes: 60
     env:
+      APP: ${{ matrix.app }}
       GDK_BACKEND: x11
       GSK_RENDERER: cairo
       LC_ALL: C.UTF-8
@@ -24,54 +34,42 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: matrix.app == 'defragmenter'
         with:
           repository: Infiltrator-Projects/Defragmenter
           ref: b7a96a483b204ec9f312cf1839569b941978fa34
           submodules: true
           persist-credentials: false
           path: consumer
-      - name: Prepare the disposable application host
+      - name: Prepare a clean application host
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           mkdir evidence
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libicu-dev libglib2.0-dev gettext libsqlite3-dev util-linux e2fsprogs libgtk-3-dev libgtk-4-dev libarchive-dev gir1.2-gtk-3.0 xvfb dbus-x11 xauth xdotool strace gjs gir1.2-glib-2.0-dev ninja-build debhelper desktop-file-utils python3-reportlab udisks2 policykit-1
-      - name: Install five native apps and their test providers from 1.0.170
-        id: native
-        run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" bash tests/release-install.sh --disposable-ci apps "$PWD/evidence"
-      - name: Calculator precedence, precision, powers and invalid input
-        if: "!cancelled() && steps.native.outcome == 'success'"
+          case "$APP" in
+            calendar)
+              desktop=$(apt-cache policy cinnamon | awk '/Candidate:/{print $2}')
+              echo "Cinnamon candidate $desktop"
+              dpkg --compare-versions "$desktop" ge 6.4
+              deps='cinnamon gir1.2-glib-2.0-dev gjs debhelper gettext libicu-dev desktop-file-utils libglib2.0-dev libgtk-3-dev nodejs' ;;
+            defragmenter) deps='libgtk-3-dev libssl-dev gir1.2-gtk-3.0 libsqlite3-dev e2fsprogs desktop-file-utils udisks2 policykit-1' ;;
+            files) deps='libgtk-4-dev libarchive-dev ninja-build xdotool' ;;
+            calculator) deps='libgtk-4-dev debhelper python3-reportlab' ;;
+            system-monitor) deps='libgtk-3-dev strace' ;;
+          esac
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev \
+            xz-utils git cmake util-linux xvfb dbus-x11 xauth $deps
+      - name: Install ${{ matrix.app }} and its providers through the 1.0.170 worker
+        run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" bash tests/release-install.sh --disposable-ci "app-$APP" "$PWD/evidence"
+      - name: Exercise ${{ matrix.app }} as an unprivileged desktop user
         shell: bash
         run: |
           set -eo pipefail
-          timeout 120 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh calculator 2>&1 | tee evidence/calculator.log
-      - name: Calendar grid, date arithmetic, event store and clock switching
-        if: "!cancelled() && steps.native.outcome == 'success'"
-        shell: bash
-        run: |
-          set -eo pipefail
-          timeout 120 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh calendar 2>&1 | tee evidence/calendar.log
-      - name: System Monitor live CPU and process collection
-        if: "!cancelled() && steps.native.outcome == 'success'"
-        shell: bash
-        run: |
-          set -eo pipefail
-          timeout 120 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh system-monitor 2>&1 | tee evidence/system-monitor.log
-      - name: Files desktop copy and move with binary comparison
-        if: "!cancelled() && steps.native.outcome == 'success'"
-        shell: bash
-        run: |
-          set -eo pipefail
-          timeout 120 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh files 2>&1 | tee evidence/files.log
-      - name: Defragmenter map, compact and growth operations on an EXT2 image
-        if: "!cancelled() && steps.native.outcome == 'success'"
-        shell: bash
-        run: |
-          set -eo pipefail
-          timeout 900 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh defragmenter 2>&1 | tee evidence/defragmenter.log
+          timeout 1500 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh "$APP" 2>&1 | tee "evidence/$APP.log"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: installed-application-evidence
+          name: installed-${{ matrix.app }}
           path: evidence/
           if-no-files-found: error

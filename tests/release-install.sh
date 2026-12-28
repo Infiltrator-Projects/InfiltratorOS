@@ -48,11 +48,13 @@ case "$group" in
     filesystem) count=46 ;;
     calendar) count=31 ;;
     clock) count=23 ;;
-    apps) count=9 ;;
+    app-calendar) count=4; selection=(calendar calendar-gregorian clock-standard-24 clock-standard-12) ;;
+    app-defragmenter) count=2; selection=(defragmenter filesystem-ext2) ;;
+    app-files|app-calculator|app-system-monitor) count=1; selection=("${group#app-}") ;;
     *) exit 2 ;;
 esac
-if [[ $group = apps ]]; then
-    printf '%s\n' system-monitor files calculator defragmenter calendar calendar-gregorian clock-standard-24 clock-standard-12 filesystem-ext2 > "$stage/selected.list"
+if [[ $group = app-* ]]; then
+    printf '%s\n' "${selection[@]}" > "$stage/selected.list"
 else
     grep "^$group-" "$stage/catalogue.list" > "$stage/selected.list"
 fi
