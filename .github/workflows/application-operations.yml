@@ -1,0 +1,77 @@
+name: Installed application operations
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/application-operations.yml
+      - tests/release-install.sh
+      - tests/release-apps.sh
+      - tests/release-calendar.js
+permissions:
+  contents: read
+jobs:
+  applications:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 65
+    env:
+      GDK_BACKEND: x11
+      GSK_RENDERER: cairo
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: Infiltrator-Projects/Defragmenter
+          ref: b7a96a483b204ec9f312cf1839569b941978fa34
+          submodules: true
+          persist-credentials: false
+          path: consumer
+      - name: Prepare the disposable application host
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          mkdir evidence
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libicu-dev libglib2.0-dev gettext libsqlite3-dev util-linux e2fsprogs libgtk-3-dev libgtk-4-dev libarchive-dev gir1.2-gtk-3.0 xvfb dbus-x11 xauth xdotool strace gjs gir1.2-glib-2.0-dev ninja-build debhelper desktop-file-utils python3-reportlab udisks2 policykit-1
+      - name: Install five native apps and their test providers from 1.0.170
+        id: native
+        run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" bash tests/release-install.sh --disposable-ci apps "$PWD/evidence"
+      - name: Calculator precedence, precision, powers and invalid input
+        if: "!cancelled() && steps.native.outcome == 'success'"
+        shell: bash
+        run: |
+          set -eo pipefail
+          timeout 120 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh calculator 2>&1 | tee evidence/calculator.log
+      - name: Calendar grid, date arithmetic, event store and clock switching
+        if: "!cancelled() && steps.native.outcome == 'success'"
+        shell: bash
+        run: |
+          set -eo pipefail
+          timeout 120 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh calendar 2>&1 | tee evidence/calendar.log
+      - name: System Monitor live CPU and process collection
+        if: "!cancelled() && steps.native.outcome == 'success'"
+        shell: bash
+        run: |
+          set -eo pipefail
+          timeout 120 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh system-monitor 2>&1 | tee evidence/system-monitor.log
+      - name: Files desktop copy and move with binary comparison
+        if: "!cancelled() && steps.native.outcome == 'success'"
+        shell: bash
+        run: |
+          set -eo pipefail
+          timeout 120 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh files 2>&1 | tee evidence/files.log
+      - name: Defragmenter map, compact and growth operations on an EXT2 image
+        if: "!cancelled() && steps.native.outcome == 'success'"
+        shell: bash
+        run: |
+          set -eo pipefail
+          timeout 900 xvfb-run -a dbus-run-session -- bash tests/release-apps.sh defragmenter 2>&1 | tee evidence/defragmenter.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: installed-application-evidence
+          path: evidence/
+          if-no-files-found: error
