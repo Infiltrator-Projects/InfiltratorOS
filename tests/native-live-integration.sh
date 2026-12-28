@@ -10,7 +10,12 @@ set -euo pipefail
 tools=$(realpath "$2")
 logs=$(realpath "$3")
 mkdir -p "$logs"
-slugs=(filesystem-btrfs filesystem-ntfs filesystem-ofs clock-binary filesystem-efs calendar-islamic-umalqura filesystem-vmfs6)
+# Select every shipped driver through the same manifest used by the installer.
+"$tools/native-component-worker" --catalogue > "$logs/inventory.list"
+mapfile -t filesystems < <(grep '^filesystem-' "$logs/inventory.list")
+test "${#filesystems[@]}" -eq 46
+test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 46
+slugs=("${filesystems[@]}" clock-binary calendar-islamic-umalqura)
 for slug in "${slugs[@]}"; do
     name="infiltrator-$slug"
     if dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q '^install ok installed$'; then
@@ -56,8 +61,11 @@ for slug in "${slugs[@]}"; do
     [[ "$version" =~ \+native(1|pgo[0-9]+)$ ]]
     printf '%s %s\n' "$slug" "$version" >> "$logs/installed-versions.txt"
 done
-for id in btrfs ntfs ofs efs vmfs6; do
+for slug in "${filesystems[@]}"; do
+    id=${slug#filesystem-}
     resource="/System/Filesystems/${id^^}.so"
+    if [[ "$id" == exfat ]]; then resource=/System/Filesystems/exFAT.so; fi
+    dpkg-query -L "infiltrator-$slug" | grep -Fx "$resource" > /dev/null
     test -s "$resource"
     "$stage/native-component-worker" --validate-common-v2 "$resource" "$id"
     nm -D --undefined-only "$resource" > "$logs/$id-imports.txt"
@@ -71,12 +79,13 @@ for id in btrfs ntfs ofs efs vmfs6; do
 done
 test -s /System/Resources/Documentation/Filesystem-VMFS6.pdf
 test -s '/System/Resources/Calendars/Islamic Umm al-Qura Calendar.so'
-for pair in filesystem-btrfs=1.0.23 filesystem-ntfs=1.0.38 filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18; do
+for pair in filesystem-btrfs=1.0.23 filesystem-ntfs=1.0.38 filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18 filesystem-minix1=1.0.4 filesystem-minix2=1.0.4; do
     version=$(dpkg-query -W -f='${Version}' "infiltrator-${pair%=*}")
     dpkg --compare-versions "${version%%+native*}" ge "${pair#*=}"
 done
 test ! -e "$stage/status/boot-install.status"
-echo "Real provider build, installation and descriptor contracts passed"
+echo "All 46 installed filesystem packages passed ownership, descriptor and standalone linkage checks"
+cat "$logs/installed-versions.txt"
 # Repeat every selection through the direct single-component entry point.
 # A verified current version must not be compiled or installed a second time.
 for slug in "${slugs[@]}"; do

@@ -44,8 +44,8 @@ if [ "${1:-}" = "--verify-installer-bundle" ]; then
     "$inspect/native-component-worker" --catalogue > "$inspect/all"
     "$inspect/native-component-worker" --plan > "$inspect/plan"
     cmp -s "$inspect/all" "$inspect/plan"
-    test "$(wc -l < "$inspect/all")" -eq 104
-    test "$(sort -u "$inspect/all" | wc -l)" -eq 104
+    test "$(wc -l < "$inspect/all")" -eq 106
+    test "$(sort -u "$inspect/all" | wc -l)" -eq 106
     grep -Fxq boot "$inspect/all"
     echo 'Embedded native worker catalogue enumeration passed.'
     exit 0

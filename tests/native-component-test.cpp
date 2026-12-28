@@ -245,7 +245,7 @@ int main(int argc, char **argv) {
               !boot_release_matches(sbat, "0.1.698"), "BOOT's own SBAT release identity");
         auto temporal = catalogue("packaging/temporal-resources.json", 54);
         auto established = catalogue("packaging/filesystem-resources.json", 5);
-        auto additional = catalogue("packaging/filesystem-additional.json", 39);
+        auto additional = catalogue("packaging/filesystem-additional.json", 41);
         check(temporal.size() == 54, "temporal cardinality");
         const std::set<std::string> provider_prerequisites{
             "build-essential", "binutils", "dpkg-dev", "pkg-config", "gettext", "git",
@@ -255,6 +255,9 @@ int main(int argc, char **argv) {
         for (const auto *group : {&temporal, &established, &additional}) {
             for (const auto &entry : *group) {
                 const auto deps = build_dependency_packages(entry);
+                if (entry.id == "minix1" || entry.id == "minix2" || entry.id == "minix3")
+                    check(std::find(deps.begin(), deps.end(), "util-linux") != deps.end(),
+                          "MINIX builds require util-linux");
                 if (entry.id == "btrfs")
                     check(std::set<std::string>(deps.begin(), deps.end()) ==
                           std::set<std::string>{"build-essential", "binutils", "dpkg-dev",
@@ -271,9 +274,9 @@ int main(int argc, char **argv) {
             }
         }
         check(established.size() == 5, "established cardinality");
-        check(additional.size() == 39, "additional cardinality");
+        check(additional.size() == 41, "additional cardinality");
         // Repository renames do not necessarily change published package identities.
-        // MINIX3 is different: the released provider has its own slug and module.
+        // Each MINIX version owns its own installer, package and module.
         struct RenamedProvider {
             const char *id, *repo, *package, *resource, *tag, *asset;
         };
@@ -286,6 +289,10 @@ int main(int argc, char **argv) {
              "/System/Filesystems/FOSFAT.so", "v0.1.0", "filesystem-fosfat-0.1.0-native-installer.run"},
             {"sysv", "Filesystem-SysV-R4", "infiltrator-filesystem-sysv",
              "/System/Filesystems/SYSV.so", "v1.0.0", "filesystem-sysv-1.0.0-native-installer.run"},
+            {"minix1", "Filesystem-Minix1", "infiltrator-filesystem-minix1",
+             "/System/Filesystems/MINIX1.so", "v1.0.4", "filesystem-minix1-1.0.4-native-installer.run"},
+            {"minix2", "Filesystem-Minix2", "infiltrator-filesystem-minix2",
+             "/System/Filesystems/MINIX2.so", "v1.0.4", "filesystem-minix2-1.0.4-native-installer.run"},
             {"minix3", "Filesystem-Minix3", "infiltrator-filesystem-minix3",
              "/System/Filesystems/MINIX3.so", "v1.0.0", "filesystem-minix3-1.0.0-native-installer.run"}
         }) {

@@ -77,6 +77,20 @@
     "resource": "/System/Filesystems/HFSPLUS.so"
   },
   {
+    "id": "minix1",
+    "name": "MINIX1",
+    "repository": "Filesystem-Minix1",
+    "package": "infiltrator-filesystem-minix1",
+    "resource": "/System/Filesystems/MINIX1.so"
+  },
+  {
+    "id": "minix2",
+    "name": "MINIX2",
+    "repository": "Filesystem-Minix2",
+    "package": "infiltrator-filesystem-minix2",
+    "resource": "/System/Filesystems/MINIX2.so"
+  },
+  {
     "id": "minix3",
     "name": "MINIX3",
     "repository": "Filesystem-Minix3",

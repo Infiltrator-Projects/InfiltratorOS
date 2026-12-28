@@ -3,7 +3,15 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [.github/workflows/native-integration.yml, tests/native-live-integration.sh]
+    paths:
+      - .github/workflows/native-integration.yml
+      - tests/native-live-integration.sh
+      - tests/functional-filesystem.c
+      - packaging/filesystem-*.json
+      - packaging/temporal-resources.json
+      - packaging/native-component-worker.cpp
+      - packaging/native-build-*.h
+      - src/infiltratr-common
 permissions:
   contents: read
 concurrency:
@@ -12,7 +20,7 @@ concurrency:
 jobs:
   real-native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -21,7 +29,7 @@ jobs:
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libicu-dev libglib2.0-dev gettext
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libicu-dev libglib2.0-dev gettext libsqlite3-dev util-linux genisoimage dosfstools exfatprogs xfsprogs e2fsprogs autoconf automake libtool libgcrypt20-dev
       - name: Compile the production worker
         shell: bash
         run: |
@@ -34,10 +42,24 @@ jobs:
             $(pkg-config --libs libcurl json-c openssl) -ldl
           cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
              packaging/temporal-resources.json "$RUNNER_TEMP/native-tools/"
-      - name: Install actual independent native filesystem, calendar and clock packages
+      - name: Install and retry all 46 filesystems, a calendar and a clock
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"
+      - name: Exercise all three installed MINIX versions on both sector sizes
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Isrc/infiltratr-common/include \
+            tests/functional-filesystem.c -o "$RUNNER_TEMP/fs-check" -ldl
+          for id in minix1 minix2 minix3; do
+            for sector in 512 4096; do
+              log="$RUNNER_TEMP/native-integration-logs/$id-$sector.txt"
+              echo "Checking $id with $sector-byte sectors"
+              timeout 120 "$RUNNER_TEMP/fs-check" "/System/Filesystems/${id^^}.so" "$id" "$sector" | tee "$log"
+              grep -w 'compare' "$log"
+            done
+          done
       - name: Retain actual scheduling and installation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
