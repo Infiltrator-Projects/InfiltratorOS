@@ -54,6 +54,23 @@ def temporal_source(root, record, version):
     return command("git", "rev-parse", "HEAD", cwd=source)
 
 
+def filesystem_releases(records):
+    # Compare the two inventories before loading any installed driver.
+    # Native packages have different ELF hashes from portable packages.
+    # Compare release versions, then record each installed digest below.
+    pins = ROOT / "consumer/defragger/tests/qualified-releases.tsv"
+    minimum = {}
+    for line in pins.read_text().splitlines():
+        repo, ident, tag, digest, asset, source, binary = line.split("\t")
+        if repo in minimum or not re.fullmatch(r"v[0-9]+([.][0-9]+){2}", tag):
+            raise ValueError(f"Invalid filesystem release for {repo}")
+        minimum[repo] = (ident, tag[1:])
+    if {repo: ident for repo, (ident, _) in minimum.items()} != {
+            r["repository"]: r["id"] for r in records}:
+        raise ValueError("Filesystem inventory differs from the pinned Common V2 consumer")
+    return minimum
+
+
 def filesystem(record, exe):
     path = Path(record["resource"])
     if not path.is_file() or path.is_symlink():
@@ -89,19 +106,7 @@ def main(kind, logs):
     with tempfile.TemporaryDirectory() as tmp, concurrent.futures.ThreadPoolExecutor(4) as pool:
         work = Path(tmp)
         if kind == "filesystem":
-            # Compare the two inventories before loading any installed driver.
-            # Native packages have different ELF hashes from portable packages.
-            # Compare release versions, then record each installed digest below.
-            pins = ROOT / "consumer/defragger/tests/qualified-releases.tsv"
-            minimum = {}
-            for line in pins.read_text().splitlines():
-                repo, ident, tag, digest, asset, source, binary = line.split("\t")
-                if repo in minimum or not re.fullmatch(r"v[0-9]+(\\.[0-9]+){2}", tag):
-                    raise ValueError(f"Invalid filesystem release for {repo}")
-                minimum[repo] = (ident, tag[1:])
-            if {repo: ident for repo, (ident, _) in minimum.items()} != {
-                    r["repository"]: r["id"] for r in records}:
-                raise ValueError("Filesystem inventory differs from the pinned Common V2 consumer")
+            minimum = filesystem_releases(records)
             exe = work / "operations"
             command("cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                     "-Iconsumer/defragger/shared/infiltratr-common/include", "consumer/defragger/tests/fs_file_lifecycle.c",
@@ -134,4 +139,7 @@ def main(kind, logs):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1], Path(sys.argv[2])))
+    if sys.argv[1:] == ["--check-filesystem-inventory"]:
+        print(f"Validated {len(filesystem_releases(inventory('filesystem')))} native filesystem release requirements")
+    else:
+        sys.exit(main(sys.argv[1], Path(sys.argv[2])))

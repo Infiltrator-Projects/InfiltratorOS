@@ -34,6 +34,9 @@ jobs:
           submodules: true
           persist-credentials: false
           path: consumer
+      - name: Check every filesystem release and identifier before installing packages
+        if: matrix.kind == 'filesystem'
+        run: python3 tests/release-operations.py --check-filesystem-inventory
       - name: Prepare disposable GitHub runner
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
