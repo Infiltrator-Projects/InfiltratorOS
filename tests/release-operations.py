@@ -64,6 +64,8 @@ def filesystem_releases(records):
         repo, ident, tag, digest, asset, source, binary = line.split("\t")
         if repo in minimum or not re.fullmatch(r"v[0-9]+([.][0-9]+){2}", tag):
             raise ValueError(f"Invalid filesystem release for {repo}")
+        if not all(re.fullmatch(r"[0-9a-f]{64}", value) for value in (digest, binary)):
+            raise ValueError(f"Invalid filesystem digests for {repo}")
         if not re.fullmatch(r"[0-9a-f]{40}", source):
             raise ValueError(f"Invalid filesystem source revision for {repo}")
         minimum[repo] = (ident, tag[1:], source)
@@ -113,7 +115,17 @@ def filesystem(record, exe, version, pin):
             expected_trees = 1 + extra if nested else 0
             trees = check.stdout.count("nested-remount-pass ")
             result["geometry"][size]["nested_remounts"] = trees
-            if (check.returncode or rejected != excluded or trees != expected_trees
+            native = {"ffs": int(size), "udf": max(2048, int(size))}.get(record["id"])
+            geometry_ok = True
+            if native:
+                widths = [int(n) for n in re.findall(r"native-block=(\d+) ", check.stdout)]
+                result["geometry"][size]["block_bytes"] = widths
+                geometry_ok = widths == [native] * (1 + extra)
+            if record["id"] == "hfs":
+                offsets = [int(n) for n in re.findall(r"hfs-bitmap=(\d+) ", check.stdout)]
+                result["geometry"][size]["bitmap_offsets"] = offsets
+                geometry_ok = len(offsets) == 1 and offsets[0] >= 4096
+            if (check.returncode or not geometry_ok or rejected != excluded or trees != expected_trees
                     or not check.stdout.rstrip().endswith(expected)):
                 result["failures"].append(dict(sector=size, code=check.returncode, expected=expected,
                                                expected_remounts=expected_trees, observed_remounts=trees))
