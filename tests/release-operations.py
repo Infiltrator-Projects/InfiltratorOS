@@ -121,6 +121,10 @@ def filesystem(record, exe, version, pin):
                 widths = [int(n) for n in re.findall(r"native-block=(\d+) ", check.stdout)]
                 result["geometry"][size]["block_bytes"] = widths
                 geometry_ok = widths == [native] * (1 + extra)
+            if record["id"] == "omfs":
+                widths = [int(n) for n in re.findall(r"omfs-system=(\d+) ", check.stdout)]
+                result["geometry"][size]["system_blocks"] = widths
+                geometry_ok = widths == [max(2048, int(size))]
             if record["id"] == "hfs":
                 offsets = [int(n) for n in re.findall(r"hfs-bitmap=(\d+) ", check.stdout)]
                 result["geometry"][size]["bitmap_offsets"] = offsets
