@@ -30,7 +30,8 @@ cleanup() {
     rc=$?
     trap - EXIT
     if [[ -d "$stage/status" ]]; then
-        cp -a "$stage/status/." "$logs/" || true
+        # Preserve the runner's ownership of the parent for the unprivileged media checks.
+        cp -a "$stage/status" "$logs/" || true
         if [[ $rc != 0 ]]; then
             for log in "$stage"/status/*-build.log; do
                 [[ ! -f "$log" ]] || tail -n 25 "$log" >&2
