@@ -22,7 +22,18 @@ A second extracted tree can hold the locally compiled modules, using the same
 resource paths. Compare the separate JSON records by repository and binary digest.
 Keep the identities of both input revisions and the test data with the results.
 
-## Filesystems
+## Installed filesystem operations on GitHub
+
+The provider operations workflow installs the 48 native builds. It compares
+their identities and minimum release versions with the pinned Defragmenter
+manifest, then loads the installed modules as a standard user. The test checks
+each default and the additional System V, Amiga, VMFS, swap, MINIX, HFS+,
+CP/M and QNX6 selectors. It checks six QNX6 geometries that cannot be written
+on 4096-byte logical sectors for rejection before any write. The JSON records
+distinguish those checks from compatible geometries. Swap areas have no
+file namespace. The two installed and portable builds have separate digests.
+
+## Extracted filesystem packages
 
 With the sources option, check out each filesystem under its repository name
 in the sources directory with its pinned Libraries headers. Install genisoimage

@@ -60,6 +60,7 @@ def filesystem(record, exe):
         raise ValueError("driver missing")
     result = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), sectors={}, failures=[])
     extra = {"ofs": 3, "ffs": 3, "pfs3": 1, "vmfs": 1,
+             "cpm": 3, "hfsplus": 5, "qnx6": 7, "minix1": 1, "minix2": 1,
              "sysv": 32, "swap0": 15, "swap": 10}.get(record["id"], 0)
     result["additional_selectors"] = extra
     for size in ("512", "4096"):
@@ -68,7 +69,11 @@ def filesystem(record, exe):
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             result["sectors"][size] = check.stdout.strip()
             expected = f"{record['id']} sector={size} default and {extra} additional selectors PASS"
-            if check.returncode or not check.stdout.rstrip().endswith(expected):
+            excluded = 6 if record["id"] == "qnx6" and size == "4096" else 0
+            rejected = check.stdout.count("incompatible block/sector geometry rejected without writes PASS")
+            result.setdefault("geometry", {})[size] = dict(
+                compatible=1 + extra - excluded, expected_rejections=excluded, observed_rejections=rejected)
+            if check.returncode or rejected != excluded or not check.stdout.rstrip().endswith(expected):
                 result["failures"].append(dict(sector=size, code=check.returncode, expected=expected))
         except subprocess.TimeoutExpired:
             result["failures"].append(dict(sector=size, reason="timeout"))
@@ -84,6 +89,19 @@ def main(kind, logs):
     with tempfile.TemporaryDirectory() as tmp, concurrent.futures.ThreadPoolExecutor(4) as pool:
         work = Path(tmp)
         if kind == "filesystem":
+            # Compare the two inventories before loading any installed driver.
+            # Native packages have different ELF hashes from portable packages.
+            # Compare release versions, then record each installed digest below.
+            pins = ROOT / "consumer/defragger/tests/qualified-releases.tsv"
+            minimum = {}
+            for line in pins.read_text().splitlines():
+                repo, ident, tag, digest, asset, source, binary = line.split("\t")
+                if repo in minimum or not re.fullmatch(r"v[0-9]+(\\.[0-9]+){2}", tag):
+                    raise ValueError(f"Invalid filesystem release for {repo}")
+                minimum[repo] = (ident, tag[1:])
+            if {repo: ident for repo, (ident, _) in minimum.items()} != {
+                    r["repository"]: r["id"] for r in records}:
+                raise ValueError("Filesystem inventory differs from the pinned Common V2 consumer")
             exe = work / "operations"
             command("cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                     "-Iconsumer/defragger/shared/infiltratr-common/include", "consumer/defragger/tests/fs_file_lifecycle.c",
@@ -97,11 +115,10 @@ def main(kind, logs):
             row = dict(project=name, version=versions[record["package"]])
             try:
                 if kind == "filesystem":
-                    wanted = {"ofs": "0.1.32", "ffs": "1.0.39", "pfs3": "1.1.4",
-                              "sysv": "1.0.4", "vmfs": "0.4.0"}.get(record["id"])
-                    if wanted:
-                        command("dpkg", "--compare-versions",
-                                row["version"].split("+native")[0], "ge", wanted)
+                    wanted = minimum[name][1]
+                    command("dpkg", "--compare-versions",
+                            row["version"].split("+native")[0], "ge", wanted)
+                    row["minimum_version"] = wanted
                     row.update(filesystem(record, exe))
                 else:
                     row["source"] = sources[name].result()

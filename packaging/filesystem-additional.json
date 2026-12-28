@@ -60,7 +60,8 @@
     "name": "SFS",
     "repository": "Filesystem-SFS",
     "package": "infiltrator-filesystem-sfs",
-    "resource": "/System/Filesystems/SFS.so"
+    "resource": "/System/Filesystems/SFS.so",
+    "qualification": "4 KiB offline writer with up to 25 extent leaves in the first administration area"
   },
   {
     "id": "pfs3",
@@ -81,21 +82,24 @@
     "name": "HFSPLUS",
     "repository": "Filesystem-HFSPlus",
     "package": "infiltrator-filesystem-hfsplus",
-    "resource": "/System/Filesystems/HFSPLUS.so"
+    "resource": "/System/Filesystems/HFSPLUS.so",
+    "qualification": "HFS+ and HFSX with explicit journalling and HFSX catalogue comparison choices"
   },
   {
     "id": "minix1",
     "name": "MINIX1",
     "repository": "Filesystem-Minix1",
     "package": "infiltrator-filesystem-minix1",
-    "resource": "/System/Filesystems/MINIX1.so"
+    "resource": "/System/Filesystems/MINIX1.so",
+    "qualification": "MINIX V1 with original 14-byte or explicit Linux 30-byte names"
   },
   {
     "id": "minix2",
     "name": "MINIX2",
     "repository": "Filesystem-Minix2",
     "package": "infiltrator-filesystem-minix2",
-    "resource": "/System/Filesystems/MINIX2.so"
+    "resource": "/System/Filesystems/MINIX2.so",
+    "qualification": "MINIX V2 with original 14-byte or explicit Linux 30-byte names"
   },
   {
     "id": "minix3",
@@ -145,7 +149,7 @@
     "repository": "Filesystem-SFS2",
     "package": "infiltrator-filesystem-sfs2",
     "resource": "/System/Filesystems/SFS2.so",
-    "qualification": "read-only; independent-media defrag and recovery not qualified"
+    "qualification": "4 KiB offline writer with 16-byte extent records and up to 25 leaves in the first administration area"
   },
   {
     "id": "ufs1",
@@ -175,7 +179,7 @@
     "repository": "Filesystem-ADFS",
     "package": "infiltrator-filesystem-adfs",
     "resource": "/System/Filesystems/ADFS.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "FileCore new-map media with bounded offline updates"
   },
   {
     "id": "befs",
@@ -183,7 +187,7 @@
     "repository": "Filesystem-BeFS",
     "package": "infiltrator-filesystem-befs",
     "resource": "/System/Filesystems/BEFS.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "Both byte orders on read, bounded little-endian offline writer"
   },
   {
     "id": "fosfat",
@@ -191,7 +195,7 @@
     "repository": "Filesystem-FOS",
     "package": "infiltrator-filesystem-fosfat",
     "resource": "/System/Filesystems/FOSFAT.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "Smaky FOS media with bounded offline updates"
   },
   {
     "id": "hpfs",
@@ -199,7 +203,7 @@
     "repository": "Filesystem-HPFS",
     "package": "infiltrator-filesystem-hpfs",
     "resource": "/System/Filesystems/HPFS.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "Offline creation and mutation within the provider's supported geometry"
   },
   {
     "id": "omfs",
@@ -207,7 +211,7 @@
     "repository": "Filesystem-OMFS",
     "package": "infiltrator-filesystem-omfs",
     "resource": "/System/Filesystems/OMFS.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "Bounded offline updates with bitmap and extent checks"
   },
   {
     "id": "qnx6",
@@ -215,7 +219,7 @@
     "repository": "Filesystem-QNX6",
     "package": "infiltrator-filesystem-qnx6",
     "resource": "/System/Filesystems/QNX6.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "Power-Safe little- and big-endian offline formats with blocks from 512 to 4096 bytes. Audi MMI recognition does not imply write support."
   },
   {
     "id": "reiserfs",
@@ -223,7 +227,7 @@
     "repository": "Filesystem-ReiserFS",
     "package": "infiltrator-filesystem-reiserfs",
     "resource": "/System/Filesystems/REISERFS.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "3.5 and 3.6 reader, bounded 3.6 offline writer"
   },
   {
     "id": "sysv",
@@ -231,7 +235,7 @@
     "repository": "Filesystem-SysV-R4",
     "package": "infiltrator-filesystem-sysv",
     "resource": "/System/Filesystems/SYSV.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "One provider covers eight formats and 32 formatter choices. Ambiguous layouts require explicit hints."
   },
   {
     "id": "udf",
@@ -239,7 +243,7 @@
     "repository": "Filesystem-UDF",
     "package": "infiltrator-filesystem-udf",
     "resource": "/System/Filesystems/UDF.so",
-    "qualification": "read-only; only advertised Common V2 capabilities supported"
+    "qualification": "Offline updates within the supported UDF 1.02 profile"
   },
   {
     "id": "bcachefs",
@@ -247,7 +251,7 @@
     "repository": "Filesystem-Bcachefs",
     "package": "infiltrator-filesystem-bcachefs",
     "resource": "/System/Filesystems/BCACHEFS.so",
-    "qualification": "recognition of checksummed single-member superblocks and journal buckets only"
+    "qualification": "Single-member offline profile with 4 KiB blocks and uncompressed data"
   },
   {
     "id": "cpm",
@@ -255,7 +259,7 @@
     "repository": "Filesystem-CPM",
     "package": "infiltrator-filesystem-cpm",
     "resource": "/System/Filesystems/CPM.so",
-    "qualification": "read-only; explicitly marked PCW180 geometry; native payload tests passed"
+    "qualification": "PCW180 and PCW720 with optional CP/M Plus timestamps and numbered user areas"
   },
   {
     "id": "f2fs",
@@ -263,7 +267,7 @@
     "repository": "Filesystem-F2FS",
     "package": "infiltrator-filesystem-f2fs",
     "resource": "/System/Filesystems/F2FS.so",
-    "qualification": "read-only; clean baseline checkpoint, native NAT/SIT and direct file mapping; independent populated media passed"
+    "qualification": "Offline checkpoint updates require durable exclusive access"
   },
   {
     "id": "gfs2",
@@ -271,7 +275,7 @@
     "repository": "Filesystem-GFS2",
     "package": "infiltrator-filesystem-gfs2",
     "resource": "/System/Filesystems/GFS2.so",
-    "qualification": "read-only; clean single-journal lock_nolock profile, bounded namespace; no mutation"
+    "qualification": "Offline single-resource-group and single-journal profile only"
   },
   {
     "id": "jfs",
@@ -279,7 +283,7 @@
     "repository": "Filesystem-JFS",
     "package": "infiltrator-filesystem-jfs",
     "resource": "/System/Filesystems/JFS.so",
-    "qualification": "read-only; clean Linux JFS, inline directory leaf profile; independent populated media outstanding"
+    "qualification": "Offline JFS v1 with 4 KiB blocks and inline log"
   },
   {
     "id": "nilfs2",
@@ -287,7 +291,7 @@
     "repository": "Filesystem-NILFS2",
     "package": "infiltrator-filesystem-nilfs2",
     "resource": "/System/Filesystems/NILFS2.so",
-    "qualification": "read-only; clean committed 4 KiB checkpoint profile; independent populated-media tests passed"
+    "qualification": "Offline 4 KiB checkpoint profile"
   },
   {
     "id": "ocfs2",
@@ -295,7 +299,7 @@
     "repository": "Filesystem-OCFS2",
     "package": "infiltrator-filesystem-ocfs2",
     "resource": "/System/Filesystems/OCFS2.so",
-    "qualification": "read-only; local single-slot 4 KiB profile; independently formatted baseline, structural payload; populated independent media outstanding"
+    "qualification": "Offline single-slot updates only, no live cluster writes"
   },
   {
     "id": "vmfs",
@@ -303,7 +307,7 @@
     "repository": "Filesystem-VMFS",
     "package": "infiltrator-filesystem-vmfs",
     "resource": "/System/Filesystems/VMFS.so",
-    "qualification": "read-only VMFS3; captured native namespace and structural payload tests; VMFS5 recognition only, no VMFS6 mount"
+    "qualification": "Separate VMFS3 and VMFS5 profiles for exclusively owned offline volumes. No shared-datastore updates."
   },
   {
     "id": "vmfs6",
@@ -311,7 +315,7 @@
     "repository": "Filesystem-VMFS6",
     "package": "infiltrator-filesystem-vmfs6",
     "resource": "/System/Filesystems/VMFS6.so",
-    "qualification": "offline single-extent reads and bounded direct-block overwrites on unshared preallocated files; generated image qualification only"
+    "qualification": "Bounded offline direct-block profile. Original ESXi interoperability remains unverified."
   },
   {
     "id": "qnx4",

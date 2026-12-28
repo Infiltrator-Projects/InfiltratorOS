@@ -7,6 +7,8 @@ on:
       - .github/workflows/provider-operations.yml
       - tests/release-install.sh
       - tests/release-operations.py
+      - packaging/filesystem-additional.json
+      - packaging/filesystem-resources.json
       - tests/functional-temporal.py
 permissions:
   contents: read
@@ -28,7 +30,7 @@ jobs:
         if: matrix.kind == 'filesystem'
         with:
           repository: Infiltrator-Projects/Defragmenter
-          ref: 6f112a3410e48b1673410c5dcda941711a5103f3
+          ref: 9129fb0a9c329d4099c324d569a499b4a1bd25c0
           submodules: true
           persist-credentials: false
           path: consumer
