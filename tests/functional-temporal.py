@@ -20,13 +20,12 @@ def field(value):
         return "__NULL__"
     return value if isinstance(value, str) else json.dumps(value, allow_nan=False)
 
-def exercise(record, args, work):
+def exercise(record, sources, binary, work):
     name = record["repository"]
-    src = args.sources / name
+    src = sources / name
     spec = json.loads((src / "SOURCE-MANIFEST.json").read_text())
     if (spec["id"], spec["name"]) != (record["id"], record["name"]):
         raise ValueError("manifest identity differs from installer")
-    binary = args.packages / name / record["resource"].lstrip("/")
     if binary.is_symlink() or not binary.is_file():
         raise ValueError("missing packaged module")
     common = src / "common"
@@ -85,7 +84,8 @@ def main():
             if args.only and name not in args.only:
                 continue
             try:
-                row = exercise(record, args, Path(d))
+                binary = args.packages / name / record["resource"].lstrip("/")
+                row = exercise(record, args.sources, binary, Path(d))
             except (KeyError, OSError, ValueError, subprocess.SubprocessError) as exc:
                 row = dict(project=name, failures=[dict(reason=str(exc))])
             print(json.dumps(row), flush=True)

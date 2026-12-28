@@ -1,0 +1,53 @@
+name: Installed driver, calendar and clock operations
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/provider-operations.yml
+      - tests/release-install.sh
+      - tests/release-operations.py
+      - tests/functional-temporal.py
+permissions:
+  contents: read
+jobs:
+  installed:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [filesystem, calendar, clock]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: matrix.kind == 'filesystem'
+        with:
+          repository: Infiltrator-Projects/Defragmenter
+          ref: b7a96a483b204ec9f312cf1839569b941978fa34
+          persist-credentials: false
+          path: consumer
+      - name: Prepare disposable GitHub runner
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          mkdir evidence
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libicu-dev libglib2.0-dev gettext libsqlite3-dev util-linux genisoimage dosfstools exfatprogs xfsprogs e2fsprogs autoconf automake libtool libgcrypt20-dev
+      - name: Install from the verified 1.0.170 native worker
+        run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" bash tests/release-install.sh --disposable-ci "${{ matrix.kind }}" "$PWD/evidence"
+      - name: Exercise installed native modules as a standard user
+        shell: bash
+        run: |
+          set -eo pipefail
+          test "$(id -u)" -ne 0
+          python3 tests/release-operations.py "${{ matrix.kind }}" evidence | tee evidence/results.jsonl
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: installed-${{ matrix.kind }}
+          path: evidence/
+          if-no-files-found: error

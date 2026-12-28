@@ -1,0 +1,78 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Only run via the disposable GitHub-hosted component jobs. BOOT is tested
+# separately by tests/uefi-vm.sh inside a fresh guest with its own EFI disk.
+set -euo pipefail
+[[ $# = 3 && $1 = --disposable-ci && $(id -u) = 0 && $RUNNER_ENVIRONMENT = github-hosted ]]
+group=$2
+logs=$(realpath "$3")
+[[ ! -e /System/Installation && -d $logs ]]
+install -d -m 0755 /System/Installation
+install -d -m 0777 /Temporary
+stage=$(mktemp -d /System/Installation/native-worker.verify.XXXXXXXX)
+control=$(mktemp -d)
+cleanup() {
+    rc=$?
+    trap - EXIT
+    if [[ -d "$stage/status" ]]; then
+        cp -a "$stage/status" "$logs/" || true
+        if [[ $rc != 0 ]]; then
+            for status in "$stage"/status/*-install.status; do
+                [[ -f "$status" ]] || continue
+                if ! grep -qx state=complete "$status"; then
+                    cat "$status"
+                    tail -n 24 "${status%-install.status}-build.log" || true
+                fi
+            done
+        fi
+    fi
+    for file in "$stage/selected.list" "$stage/catalogue.list"; do
+        [[ ! -f "$file" ]] || cp "$file" "$logs/"
+    done
+    chmod -R a+rX "$logs"
+    rm -rf -- "$stage" "$control"
+    exit "$rc"
+}
+trap cleanup EXIT
+deb=$control/os.deb
+curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-time 240 \
+    https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.170/infiltratoros_1.0.170_amd64.deb -o "$deb"
+echo "1610f39ff1dc77c859c7985651ace8ff529f7efec6f5af24b681f1a4aa7aebce  $deb" | sha256sum -c -
+dpkg-deb -e "$deb" "$control/scripts"
+sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
+    "$control/scripts/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$stage"
+mkdir -p "$stage/status"
+"$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
+test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq 106
+case "$group" in
+    filesystem) count=46 ;;
+    calendar) count=31 ;;
+    clock) count=23 ;;
+    apps) count=9 ;;
+    *) exit 2 ;;
+esac
+if [[ $group = apps ]]; then
+    printf '%s\n' system-monitor files calculator defragmenter calendar calendar-gregorian clock-standard-24 clock-standard-12 filesystem-ext2 > "$stage/selected.list"
+else
+    grep "^$group-" "$stage/catalogue.list" > "$stage/selected.list"
+fi
+test "$(sort -u "$stage/selected.list" | wc -l)" -eq "$count"
+while read -r slug; do
+    [[ $slug != boot ]]
+    grep -Fxq "$slug" "$stage/catalogue.list"
+done < "$stage/selected.list"
+env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --queue
+test ! -e "$stage/status/boot-install.status"
+while read -r slug; do
+    grep -qx 'state=complete' "$stage/status/$slug-install.status"
+    grep -qx 'progress=100' "$stage/status/$slug-install.status"
+    case "$slug" in
+        filesystem-*|calendar-*|clock-*) pkg=infiltrator-$slug ;;
+        *) pkg=$slug ;;
+    esac
+    test "$(dpkg-query -W -f='${Status}' "$pkg")" = 'install ok installed'
+    version=$(dpkg-query -W -f='${Version}' "$pkg")
+    [[ "$version" == *+native* ]]
+    printf '%s\t%s\n' "$pkg" "$version" | tee -a "$logs/installed.tsv"
+done < "$stage/selected.list"
+test "$(wc -l < "$logs/installed.tsv")" -eq "$count"
