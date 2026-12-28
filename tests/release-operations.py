@@ -101,7 +101,9 @@ def filesystem(record, exe, version, pin):
              "cpm": 3, "hfsplus": 5, "qnx6": 7, "minix1": 1, "minix2": 1,
              "sysv": 32, "swap0": 15, "swap": 10}.get(record["id"], 0)
     result["additional_selectors"] = extra
-    for size in ("512", "4096"):
+    for size in ("512", "512e", "4096"):
+        logical = 512 if size == "512e" else int(size)
+        physical = 4096 if size == "512e" else logical
         try:
             check = subprocess.run([exe, path, record["id"], size], text=True, timeout=180,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -110,13 +112,18 @@ def filesystem(record, exe, version, pin):
             excluded = 6 if record["id"] == "qnx6" and size == "4096" else 0
             rejected = check.stdout.count("incompatible block/sector geometry rejected without writes PASS")
             result.setdefault("geometry", {})[size] = dict(
-                compatible=1 + extra - excluded, expected_rejections=excluded, observed_rejections=rejected)
+                logical=logical, physical=physical, compatible=1 + extra - excluded, expected_rejections=excluded, observed_rejections=rejected)
             nested = record["id"] in {"ofs", "ffs", "pfs3", "sfs", "sfs2"}
             expected_trees = 1 + extra if nested else 0
             trees = check.stdout.count("nested-remount-pass ")
             result["geometry"][size]["nested_remounts"] = trees
-            native = {"ffs": int(size), "udf": max(2048, int(size))}.get(record["id"])
+            native = {"ffs": logical, "udf": max(2048, logical)}.get(record["id"])
             geometry_ok = True
+            prefix = {"pfs3": 8, "sfs": 31, "sfs2": 31}.get(record["id"])
+            if prefix:
+                observed = [int(n) for n in re.findall(r"directory-prefix=(\d+) ", check.stdout)]
+                result["geometry"][size]["entries_before_kernel"] = observed
+                geometry_ok = observed == [prefix] * expected_trees
             if native:
                 widths = [int(n) for n in re.findall(r"native-block=(\d+) ", check.stdout)]
                 result["geometry"][size]["block_bytes"] = widths
@@ -124,7 +131,7 @@ def filesystem(record, exe, version, pin):
             if record["id"] == "omfs":
                 widths = [int(n) for n in re.findall(r"omfs-system=(\d+) ", check.stdout)]
                 result["geometry"][size]["system_blocks"] = widths
-                geometry_ok = widths == [max(2048, int(size))]
+                geometry_ok = widths == [max(2048, logical)]
             if record["id"] == "hfs":
                 offsets = [int(n) for n in re.findall(r"hfs-bitmap=(\d+) ", check.stdout)]
                 result["geometry"][size]["bitmap_offsets"] = offsets
