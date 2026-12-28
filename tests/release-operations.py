@@ -59,13 +59,17 @@ def filesystem(record, exe):
     if not path.is_file() or path.is_symlink():
         raise ValueError("driver missing")
     result = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), sectors={}, failures=[])
+    extra = {"ofs": 3, "ffs": 3, "pfs3": 1, "vmfs": 1,
+             "sysv": 32, "swap0": 15, "swap": 10}.get(record["id"], 0)
+    result["additional_selectors"] = extra
     for size in ("512", "4096"):
         try:
             check = subprocess.run([exe, path, record["id"], size], text=True, timeout=180,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             result["sectors"][size] = check.stdout.strip()
-            if check.returncode or not check.stdout.rstrip().endswith(" PASS"):
-                result["failures"].append(dict(sector=size, code=check.returncode))
+            expected = f"{record['id']} sector={size} default and {extra} additional selectors PASS"
+            if check.returncode or not check.stdout.rstrip().endswith(expected):
+                result["failures"].append(dict(sector=size, code=check.returncode, expected=expected))
         except subprocess.TimeoutExpired:
             result["failures"].append(dict(sector=size, reason="timeout"))
     return result
@@ -93,6 +97,11 @@ def main(kind, logs):
             row = dict(project=name, version=versions[record["package"]])
             try:
                 if kind == "filesystem":
+                    wanted = {"ofs": "0.1.32", "ffs": "1.0.39", "pfs3": "1.1.4",
+                              "sysv": "1.0.4", "vmfs": "0.4.0"}.get(record["id"])
+                    if wanted:
+                        command("dpkg", "--compare-versions",
+                                row["version"].split("+native")[0], "ge", wanted)
                     row.update(filesystem(record, exe))
                 else:
                     row["source"] = sources[name].result()

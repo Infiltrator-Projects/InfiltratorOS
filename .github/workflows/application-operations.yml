@@ -37,7 +37,7 @@ jobs:
         if: matrix.app == 'defragmenter'
         with:
           repository: Infiltrator-Projects/Defragmenter
-          ref: f42e11ecd4322c88e7ab54ddca9df3fb75ab6a0a
+          ref: 6f112a3410e48b1673410c5dcda941711a5103f3
           submodules: true
           persist-credentials: false
           path: consumer
