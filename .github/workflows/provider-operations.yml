@@ -30,7 +30,7 @@ jobs:
         if: matrix.kind == 'filesystem'
         with:
           repository: Infiltrator-Projects/Defragmenter
-          ref: 9129fb0a9c329d4099c324d569a499b4a1bd25c0
+          ref: 98476c72bd90a1bfa461416691e6b59314d52f14
           submodules: true
           persist-credentials: false
           path: consumer
