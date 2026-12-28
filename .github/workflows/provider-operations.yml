@@ -28,7 +28,8 @@ jobs:
         if: matrix.kind == 'filesystem'
         with:
           repository: Infiltrator-Projects/Defragmenter
-          ref: b7a96a483b204ec9f312cf1839569b941978fa34
+          ref: f42e11ecd4322c88e7ab54ddca9df3fb75ab6a0a
+          submodules: true
           persist-credentials: false
           path: consumer
       - name: Prepare disposable GitHub runner
@@ -37,7 +38,7 @@ jobs:
           mkdir evidence
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libicu-dev libglib2.0-dev gettext libsqlite3-dev util-linux genisoimage dosfstools exfatprogs xfsprogs e2fsprogs autoconf automake libtool libgcrypt20-dev
-      - name: Install from the verified 1.0.170 native worker
+      - name: Install from the verified 1.0.171 native worker
         run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" bash tests/release-install.sh --disposable-ci "${{ matrix.kind }}" "$PWD/evidence"
       - name: Exercise installed native modules as a standard user
         shell: bash

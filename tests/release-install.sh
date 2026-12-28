@@ -36,20 +36,20 @@ cleanup() {
 trap cleanup EXIT
 deb=$control/os.deb
 curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-time 240 \
-    https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.170/infiltratoros_1.0.170_amd64.deb -o "$deb"
-echo "1610f39ff1dc77c859c7985651ace8ff529f7efec6f5af24b681f1a4aa7aebce  $deb" | sha256sum -c -
+    https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.171/infiltratoros_1.0.171_amd64.deb -o "$deb"
+echo "75c19e9e514b70c65c449cabe58938d34a201d94cd96bfe3c7858b59a8ca36fe  $deb" | sha256sum -c -
 dpkg-deb -e "$deb" "$control/scripts"
 sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
     "$control/scripts/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$stage"
 mkdir -p "$stage/status"
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
-test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq 106
+test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq 108
 case "$group" in
-    filesystem) count=46 ;;
+    filesystem) count=48 ;;
     calendar) count=31 ;;
     clock) count=23 ;;
     app-calendar) count=4; selection=(calendar calendar-gregorian clock-standard-24 clock-standard-12) ;;
-    app-defragmenter) count=2; selection=(defragmenter filesystem-ext2) ;;
+    app-defragmenter) count=6; selection=(defragmenter filesystem-ext2 filesystem-xfs4 filesystem-xfs filesystem-swap0 filesystem-swap) ;;
     app-files|app-calculator|app-system-monitor) count=1; selection=("${group#app-}") ;;
     *) exit 2 ;;
 esac

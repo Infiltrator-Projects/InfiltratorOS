@@ -23,7 +23,7 @@ def inventory(kind):
     else:
         items = [r for r in json.loads((REGISTRY / "temporal-resources.json").read_text())
                  if r["kind"] == kind]
-    required = {"filesystem": 46, "calendar": 31, "clock": 23}[kind]
+    required = {"filesystem": 48, "calendar": 31, "clock": 23}[kind]
     if len(items) != required or any(len({r[k] for r in items}) != required
                                      for k in ("resource", "package", "repository", "id")):
         raise RuntimeError("incomplete or duplicate inventory")
@@ -82,7 +82,7 @@ def main(kind, logs):
         if kind == "filesystem":
             exe = work / "operations"
             command("cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                    "-Isrc/infiltratr-common/include", "consumer/defragger/tests/fs_file_lifecycle.c",
+                    "-Iconsumer/defragger/shared/infiltratr-common/include", "consumer/defragger/tests/fs_file_lifecycle.c",
                     "-ldl", "-o", exe)
         else:
             exercise = runpy.run_path(str(ROOT / "tests/functional-temporal.py"))["exercise"]

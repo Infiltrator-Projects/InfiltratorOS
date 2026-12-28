@@ -100,7 +100,7 @@ files)
     ;;
 defragmenter)
     # The pinned consumer supplies the fixture writer and result verifier only.
-    # Use the installed application engine, mapper and EXT2 module for the operation.
+    # Use the installed application engine, mapper and installed filesystem modules for the operation.
     engine=/System/Commands/Defragmenter/defragmenter-operation-engine
     mapper=/System/Commands/Defragmenter/defragmenter-mapper
     cd consumer/defragger
@@ -115,18 +115,26 @@ defragmenter)
       "$common"/src/{arithmetic,core,token,posix,posix_io,posix_path,filesystem_module_loader,format,escape,posix_numeric}.c \
       -o "$work/media" -lpthread -lcrypto -ldl -lm
     "$engine" --list-installed-modules
-    for op in defrag growth-defrag; do
-        image=$work/$op.img
-        "$work/media" qualify-create ext2 "$image"
-        [[ -f $image && ! -L $image && -O $image ]]
-        "$work/media" verify ext2 "$image"
-        "$engine" analyse-json "$image" --filesystem ext2 > "$evidence/$op-before.json"
-        "$mapper" "$image" --fstype ext2 --cells 128 > "$evidence/$op-map.json"
-        "$engine" "$op" "$image" --filesystem ext2 --write --confirm "$image"
-        "$engine" analyse-json "$image" --filesystem ext2 > "$evidence/$op-after.json"
-        if [[ $op == defrag ]]; then check=verify-packed; else check=verify-growth; fi
-        "$work/media" "$check" ext2 "$image"
-        python3 - "$evidence/$op" <<'PY'
+    # Neither generation of swap has a file namespace.
+    for fs in swap0 swap; do
+        image=$work/$fs.img
+        "$work/media" qualify-create "$fs" "$image"
+        "$work/media" verify "$fs" "$image"
+        rm -f "$image"
+    done
+    for fs in ext2 xfs4 xfs; do
+      for op in defrag growth-defrag; do
+          image=$work/${fs}-$op.img
+          "$work/media" qualify-create "$fs" "$image"
+          [[ -f $image && ! -L $image && -O $image ]]
+          "$work/media" verify "$fs" "$image"
+          "$engine" analyse-json "$image" --filesystem "$fs" > "$evidence/${fs}-$op-before.json"
+          "$mapper" "$image" --fstype "$fs" --cells 128 > "$evidence/${fs}-$op-map.json"
+          "$engine" "$op" "$image" --filesystem "$fs" --write --confirm "$image"
+          "$engine" analyse-json "$image" --filesystem "$fs" > "$evidence/${fs}-$op-after.json"
+          if [[ $op == defrag ]]; then check=verify-packed; else check=verify-growth; fi
+          "$work/media" "$check" "$fs" "$image"
+          python3 - "$evidence/${fs}-$op" <<'PY'
 import json, sys
 with open(sys.argv[1] + "-before.json") as f:
     before = json.load(f)
@@ -139,6 +147,8 @@ assert before["regular_files"] == after["regular_files"] > 0
 assert mapped["fragmented_files"] == before["fragmented_files"] > 0
 assert after["fragmented_files"] == 0
 PY
+          rm -f "$image"
+      done
     done
     ;;
 *) exit 2 ;;

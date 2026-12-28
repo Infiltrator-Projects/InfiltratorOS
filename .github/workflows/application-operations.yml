@@ -37,7 +37,7 @@ jobs:
         if: matrix.app == 'defragmenter'
         with:
           repository: Infiltrator-Projects/Defragmenter
-          ref: b7a96a483b204ec9f312cf1839569b941978fa34
+          ref: f42e11ecd4322c88e7ab54ddca9df3fb75ab6a0a
           submodules: true
           persist-credentials: false
           path: consumer
@@ -52,7 +52,7 @@ jobs:
               echo "Cinnamon candidate $desktop"
               dpkg --compare-versions "$desktop" ge 6.4
               deps='cinnamon gir1.2-glib-2.0-dev gjs debhelper gettext libicu-dev desktop-file-utils libglib2.0-dev libgtk-3-dev nodejs' ;;
-            defragmenter) deps='libgtk-3-dev libssl-dev gir1.2-gtk-3.0 libsqlite3-dev e2fsprogs desktop-file-utils udisks2 policykit-1' ;;
+            defragmenter) deps='libgtk-3-dev libssl-dev gir1.2-gtk-3.0 libsqlite3-dev e2fsprogs xfsprogs desktop-file-utils udisks2 policykit-1' ;;
             files) deps='libgtk-4-dev libarchive-dev ninja-build xdotool xclip scrot at-spi2-core' ;;
             calculator) deps='libgtk-4-dev debhelper python3-reportlab' ;;
             system-monitor) deps='libgtk-3-dev strace' ;;
@@ -60,7 +60,7 @@ jobs:
           sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev \
             xz-utils git cmake util-linux xvfb dbus-x11 xauth $deps
-      - name: Install ${{ matrix.app }} and its providers through the 1.0.170 worker
+      - name: Install ${{ matrix.app }} and its providers through the 1.0.171 worker
         run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" bash tests/release-install.sh --disposable-ci "app-$APP" "$PWD/evidence"
       - name: Exercise ${{ matrix.app }} as an unprivileged desktop user
         shell: bash

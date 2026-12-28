@@ -8,8 +8,8 @@ dir=$RUNNER_TEMP/vm
 mkdir -p "$dir/evidence"
 cd "$dir"
 out=$dir/evidence
-deb=infiltratoros_1.0.170_amd64.deb
-base=https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.170
+deb=infiltratoros_1.0.171_amd64.deb
+base=https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.171
 opts=(-i "$dir/guest-key" -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$dir/hosts" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=6 -o LogLevel=ERROR)
 guest() { ssh -p 22022 "${opts[@]}" oscheck@127.0.0.1 "$@"; }
 run_guest() { guest sudo bash /home/oscheck/vm-guest.sh "$@"; }
@@ -109,7 +109,7 @@ users:
 ssh_pwauth: false
 disable_root: true
 EOF
-    printf 'instance-id: ios-170\nlocal-hostname: ios-vm\n' > meta-data
+    printf 'instance-id: ios-171\nlocal-hostname: ios-vm\n' > meta-data
     cloud-localds seed.img user-data meta-data
     phase=initial
     launch -drive if=virtio,format=raw,file="$dir/seed.img",readonly=on \
@@ -148,8 +148,8 @@ for source in sys.argv[1:]:
         print(entry["package"], entry["resource"], sep="\t")
 PY
     printf '%s\t%s\n' system-monitor /Programs/system-monitor calculator /Programs/calculator calendar /usr/libexec/calendar-about files /Programs/files defragmenter /Programs/defragmenter >> inventory.tsv
-    test "$(wc -l < inventory.tsv)" -eq 105
-    test "$(cut -f1 inventory.tsv | sort -u | wc -l)" -eq 105
+    test "$(wc -l < inventory.tsv)" -eq 107
+    test "$(cut -f1 inventory.tsv | sort -u | wc -l)" -eq 107
     scp -P 22022 "${opts[@]}" inventory.tsv "$repo/tests/vm-guest.sh" oscheck@127.0.0.1:
     ;;
 desktop)
@@ -162,7 +162,7 @@ install)
     download "$base/$deb" "$deb"
     download "$base/SHA256SUMS.txt" sums
     grep -F "  $deb" sums | sha256sum -c -
-    echo "1610f39ff1dc77c859c7985651ace8ff529f7efec6f5af24b681f1a4aa7aebce  $deb" | sha256sum -c -
+    echo "75c19e9e514b70c65c449cabe58938d34a201d94cd96bfe3c7858b59a8ca36fe  $deb" | sha256sum -c -
     sha256sum "$deb" > "$out/package.sha256"
     scp -P 22022 "${opts[@]}" "$deb" oscheck@127.0.0.1:
     run_guest install | tee "$out/apt-install"
@@ -197,7 +197,7 @@ audit)
     run_guest report > "$out/records-before"
     run_guest errors > "$out/diagnostics-before"
     guest 'sudo cat /proc/sys/kernel/random/boot_id' > "$out/before.id"
-    guest 'sudo test ! -e /run/ios-170-random-boot-test && sudo touch /run/ios-170-random-boot-test'
+    guest 'sudo test ! -e /run/ios-171-random-boot-test && sudo touch /run/ios-171-random-boot-test'
     guest 'sudo cat /System/Installation/last-provision.status' | tee "$out/summary"
     if grep -q '^state=running$' "$out/summary"; then echo 'Queue still active, refusing power off'; exit 1; fi
     picture before-poweroff
@@ -216,7 +216,7 @@ reboot)
         exit 1
     fi
     ! cmp -s "$out/before.id" "$out/installed.id" || exit 1
-    guest 'test ! -e /run/ios-170-random-boot-test'
+    guest 'test ! -e /run/ios-171-random-boot-test'
     for ((i=0;i<60;i++)); do guest 'pgrep -x -u oscheck cinnamon >/dev/null' && break; sleep 2; done
     sleep 7
     picture cinnamon-start
@@ -232,13 +232,13 @@ reboot)
     ;;
 verify)
     for phase in started finished installed; do
-        test "$(awk -v p="$phase" '$2==p {sub(/;$/,"",$3);print $3}' "$out/native-builds" | sort -u | wc -l)" -eq 105
+        test "$(awk -v p="$phase" '$2==p {sub(/;$/,"",$3);print $3}' "$out/native-builds" | sort -u | wc -l)" -eq 107
     done
     if grep -q 'ms skipped ' "$out/native-builds"; then exit 1; fi
     grep -q '^boot complete Installed Independent BOOT installer completed' "$out/records-after"
-    test "$(wc -l < "$out/records-after")" -eq 106
+    test "$(wc -l < "$out/records-after")" -eq 108
     grep -qx 'state=complete' "$out/summary"
-    test "$(grep -c ' complete ' "$out/records-after")" -eq 106
+    test "$(grep -c ' complete ' "$out/records-after")" -eq 108
     cmp "$out/records-before" "$out/records-after"
     cmp "$out/packages-before.tsv" "$out/installed-packages.tsv"
     cmp "$out/efi-before" "$out/efi-after"
