@@ -1,0 +1,67 @@
+name: InfiltratorOS 1.0.170 full Mint install and Secure Boot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/uefi-install.yml
+      - tests/uefi-vm.sh
+      - tests/vm-guest.sh
+      - tests/mint-guest-image.sh
+permissions:
+  contents: read
+concurrency:
+  group: mint-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  install-and-boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 230
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare host and verify Mint checksum list
+        run: bash tests/uefi-vm.sh start
+      - name: Cache the checksum-pinned ISO for repeat VM runs
+        id: media-cache
+        uses: actions/cache/restore@v4
+        with:
+          key: mint-22.3-cinnamon-64bit-a081ab202cfda17f
+          path: ${{ runner.temp }}/vm/linuxmint-22.3-cinnamon-64bit.iso
+      - name: Download and verify Linux Mint 22.3 Cinnamon
+        run: bash tests/uefi-vm.sh media
+      - name: Retain only the verified public installation ISO
+        if: steps.media-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          key: mint-22.3-cinnamon-64bit-a081ab202cfda17f
+          path: ${{ runner.temp }}/vm/linuxmint-22.3-cinnamon-64bit.iso
+      - name: Boot temporary installation media under OVMF
+        run: bash tests/uefi-vm.sh bootstrap
+      - name: Install Linux Mint filesystem on an empty virtual disk
+        run: bash tests/uefi-vm.sh populate
+      - name: Cold boot the initial Mint disk without setup media
+        run: bash tests/uefi-vm.sh mintboot
+      - name: Verify Secure Boot, enrolled owner and Mint Cinnamon
+        run: bash tests/uefi-vm.sh desktop
+      - name: Install the published 1.0.170 DEB with all 106 components
+        run: bash tests/uefi-vm.sh install
+      - name: Wait for the native build queue and serial package transactions
+        run: bash tests/uefi-vm.sh watch 10200
+      - name: Audit installed packages and signed EFI files
+        run: bash tests/uefi-vm.sh audit
+      - name: Cold boot from the installed disk
+        run: bash tests/uefi-vm.sh reboot
+      - name: Verify the active BOOT entry, Secure Boot, Cinnamon and all 106 results
+        run: bash tests/uefi-vm.sh verify
+      - name: Collect boot and install evidence
+        if: always()
+        run: bash tests/uefi-vm.sh collect
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: secure-boot-evidence
+          path: ${{ runner.temp }}/vm/evidence
+          retention-days: 14
+          if-no-files-found: warn
