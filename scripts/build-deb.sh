@@ -111,6 +111,15 @@ install -m 0755 "$ROOT/debian/postrm" "$PKGROOT/DEBIAN/postrm"
 for script in preinst postinst postrm; do
     sed -i "s/@VERSION@/$VERSION/g" "$PKGROOT/DEBIAN/$script"
 done
+compile_c -std=c11 -Os -s -Wall -Wextra -Wpedantic -Werror \
+    "$ROOT/packaging/installer-lock.c" -o "$WORK/provision-lock"
+lock_payload=$(base64 -w0 "$WORK/provision-lock")
+lock_digest=$(sha256sum < "$WORK/provision-lock" | cut -d ' ' -f1)
+sed -e "s|@LOCK_PAYLOAD@|$lock_payload|" -e "s|@LOCK_SHA256@|$lock_digest|" \
+    "$ROOT/packaging/installer-lock.sh" > "$WORK/installer-lock.sh"
+for script in preinst postinst prerm; do
+    sed -i "/^# @INSTALL_LOCK_FUNCTION@$/r $WORK/installer-lock.sh" "$PKGROOT/DEBIAN/$script"
+done
 # Share the rollback implementation between Debian's two control scripts;
 # it is not an installed OS command or a persistent resource.
 for script in preinst postrm; do

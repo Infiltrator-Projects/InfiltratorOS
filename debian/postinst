@@ -3,6 +3,7 @@
 # InfiltratorOS installation entry point. The embedded native workers are
 # installation-only; they are never installed in /System/Commands.
 set -eu
+# @INSTALL_LOCK_FUNCTION@
 
 STATUS_ROOT=/System/Installation
 # Only this protected directory provides privileged installer input.
@@ -64,24 +65,26 @@ if [ -L "$STATUS_ROOT/provision.lock" ]; then
 fi
 # Hold a run-wide lock across the detached monitor lifetime. A reinstall
 # during active native compilation must not spawn duplicate jobs.
-if ! command -v flock >/dev/null 2>&1; then
-    echo 'InfiltratorOS requires util-linux flock to coordinate native setup.' >&2
-    exit 1
-fi
 exec 9>"$STATUS_ROOT/provision.lock"
-if ! flock -n 9; then
+provision_lock try 9 || {
+    rc=$?
+    [ "$rc" -eq 1 ] || exit "$rc"
     echo 'InfiltratorOS provisioning is active; scheduling the upgraded installer after it finishes.'
+    [ ! -L "$STATUS_ROOT/provision-pending.lock" ] || exit 1
     exec 8>"$STATUS_ROOT/provision-pending.lock"
-    if flock -n 8; then
+    if provision_lock try 8; then
         (
-            flock 9
-            flock -u 9
-            flock -u 8
+            provision_lock wait 9 || exit 1
+            provision_lock unlock 9 || exit 1
+            provision_lock unlock 8 || exit 1
             exec /bin/sh "$0" configure
         ) </dev/null >>"$STATUS_ROOT/deferred-provision.log" 2>&1 &
+    else
+        rc=$?
+        [ "$rc" -eq 1 ] || exit "$rc"
     fi
     exit 0
-fi
+}
 recover_abandoned_supervisor "$STATUS_ROOT"
 prepare_disposable_logs "$STATUS_ROOT" || echo "InfiltratorOS: disposable log directory unavailable; existing diagnostics retained." >&2
 

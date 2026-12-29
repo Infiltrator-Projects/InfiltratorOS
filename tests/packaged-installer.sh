@@ -11,6 +11,15 @@ c++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic tests/native-package-layout-
 "$work/layout" "$deb"
 sudo sh tests/documentation-upgrade.sh
 dpkg-deb -e "$deb" "$work/control"
+for phase in preinst postinst prerm; do
+    sed -n '/^provision_lock() ($/,/^)/p' "$work/control/$phase" > "$work/$phase.lock"
+    test -s "$work/$phase.lock"
+    cmp "$work/preinst.lock" "$work/$phase.lock"
+done
+sh tests/installer-lock.sh "$work/preinst.lock" "$work"
+if dpkg-deb -f "$deb" Pre-Depends Depends | grep -Eq '(^|[[:space:],|])(util-linux|fdisk)([[:space:],|:]|$)'; then
+    exit 1
+fi
 dpkg-deb -x "$deb" "$work/image"
 mkdir "$work/runtime"
 sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \

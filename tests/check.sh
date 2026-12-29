@@ -101,7 +101,13 @@ cc -std=c11 -O2 -DNDEBUG -Wall -Wextra -Werror -Wpedantic \
 "$WORK/native-progress-count-test"
 grep -Fq 'native_progress_summary(' packaging/native-install-progress.c
 grep -Fq '"--aggregate"' packaging/start-native-install.c
-grep -Fq 'flock -n 9' debian/postinst
+grep -Fq 'provision_lock try 9' debian/postinst
+if grep -En 'util-linux|(^|[[:space:]/])(flock|findmnt|mountpoint|sfdisk|lsblk|udevadm|partx)([[:space:]"]|$)' \
+    debian/control.in debian/preinst debian/postinst debian/prerm packaging/installer-lock.sh \
+    packaging/boot-state.sh packaging/native-component-worker.cpp; then
+    echo "Unexpected external installer tool" >&2
+    exit 1
+fi
 grep -Fq 'provision.lock' debian/postinst
 grep -Fq 'Worker exited without a terminal status' packaging/native-orchestrator.cpp
 if grep -Fq 'failed_filesystem_prerequisite' packaging/native-orchestrator.cpp; then echo "Unexpected match on installer contract" >&2; exit 1; fi

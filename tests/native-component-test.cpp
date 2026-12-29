@@ -243,6 +243,16 @@ int main(int argc, char **argv) {
         check(boot_release_matches(sbat, "0.1.697") &&
               !boot_release_matches(sbat, "0.1.69") &&
               !boot_release_matches(sbat, "0.1.698"), "BOOT's own SBAT release identity");
+        const std::string fat_mount = "13 1 8:1 / /boot/efi rw shared:4 - vfat /dev/sda1 rw\n";
+        std::istringstream esp(fat_mount), parent_only(fat_mount), stacked(fat_mount + fat_mount),
+            wrong_fs("13 1 8:1 / /boot/efi rw - ext4 /dev/sda1 rw\n"),
+            truncated("13 1 8:1 / /boot/efi rw - vfat\n");
+        check(efi_mounted(esp, "/boot/efi") && !efi_mounted(parent_only, "/boot") &&
+              !efi_mounted(stacked, "/boot/efi") && !efi_mounted(wrong_fs, "/boot/efi") &&
+              !efi_mounted(truncated, "/boot/efi"), "Exact unambiguous EFI mount");
+        const auto defrag_deps = application_build_dependencies(application("defragmenter"));
+        check(std::find(defrag_deps.begin(), defrag_deps.end(), "util-linux") == defrag_deps.end(),
+              "Defragmenter must not request util-linux");
         auto temporal = catalogue("packaging/temporal-resources.json", 54);
         auto established = catalogue("packaging/filesystem-resources.json", 5);
         auto additional = catalogue("packaging/filesystem-additional.json", 43);
@@ -251,16 +261,15 @@ int main(int argc, char **argv) {
             "build-essential", "binutils", "dpkg-dev", "pkg-config", "gettext", "git",
             "libglib2.0-dev", "libicu-dev", "cmake", "libssl-dev", "libsqlite3-dev",
             "exfatprogs", "dosfstools", "genisoimage", "xfsprogs",
-            "e2fsprogs", "util-linux", "autoconf", "automake", "libtool", "libgcrypt20-dev"};
+            "e2fsprogs", "autoconf", "automake", "libtool", "libgcrypt20-dev"};
         for (const auto *group : {&temporal, &established, &additional}) {
             for (const auto &entry : *group) {
                 const auto deps = build_dependency_packages(entry);
                 if (entry.id == "xfs4" || entry.id == "xfs")
                     check(std::find(deps.begin(), deps.end(), "xfsprogs") != deps.end(),
                           "Both XFS native builds require xfsprogs");
-                if (entry.id == "minix1" || entry.id == "minix2" || entry.id == "minix3")
-                    check(std::find(deps.begin(), deps.end(), "util-linux") != deps.end(),
-                          "MINIX builds require util-linux");
+                check(std::find(deps.begin(), deps.end(), "util-linux") == deps.end(),
+                      "Providers must not request util-linux");
                 if (entry.id == "btrfs")
                     check(std::set<std::string>(deps.begin(), deps.end()) ==
                           std::set<std::string>{"build-essential", "binutils", "dpkg-dev",

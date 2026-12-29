@@ -1,16 +1,18 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 set -eu
+# @INSTALL_LOCK_FUNCTION@
 
 if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
-    root=/System/Installation
+    STATUS_ROOT=/System/Installation
+    root=$STATUS_ROOT
     if [ -d "$root" ]; then
         [ ! -L /System ] && [ ! -L "$root" ] || exit 1
         [ ! -L "$root/provision.lock" ] && [ ! -L "$root/provision-pending.lock" ] || exit 1
         exec 9>"$root/provision.lock"
         exec 8>"$root/provision-pending.lock"
         # Never wait for a worker that may be waiting for our dpkg lock.
-        if ! flock -n 9 || ! flock -n 8; then
+        if ! provision_lock try 9 || ! provision_lock try 8; then
             echo 'InfiltratorOS provisioning is active or deferred; refusing removal during an installation.' >&2
             exit 1
         fi

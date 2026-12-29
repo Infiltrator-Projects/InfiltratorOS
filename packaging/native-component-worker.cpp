@@ -570,9 +570,27 @@ static bool boot_release_matches(const std::string &image, const std::string &ve
     }
     return false;
 }
+// Check the exact EFI mount in this process's namespace. A covering
+// parent, a non-FAT volume or stacked mounts are insufficient proof.
+static bool efi_mounted(std::istream &mounts, const std::string &path) {
+    std::string line;
+    bool found = false;
+    while (std::getline(mounts, line)) {
+        std::istringstream fields(line);
+        std::string id, parent, device, root, target, options, token, type, source, flags;
+        if (!(fields >> id >> parent >> device >> root >> target >> options)) return false;
+        if (target != path) continue;
+        while (fields >> token && token != "-") {}
+        if (found || token != "-" || !(fields >> type >> source >> flags) || type != "vfat")
+            return false;
+        found = true;
+    }
+    return found && mounts.eof() && !mounts.bad();
+}
 static bool installed_boot_matches(const std::string &version) {
     for (const char *mount : {"/boot/efi", "/efi", "/boot"}) {
-        if (output({"/usr/bin/findmnt", "-rnM", mount, "-t", "vfat", "-o", "FSTYPE"}) != "vfat")
+        std::ifstream mounts("/proc/self/mountinfo");
+        if (!efi_mounted(mounts, mount))
             continue;
         const auto image = fs::path(mount) / "EFI/InfiltratorOS/BOOT/BOOTX64.EFI";
         try {
@@ -1387,7 +1405,7 @@ Strings application_build_dependencies(const Entry &e) {
     if (e.id == "defragmenter")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "python3",
                 "gir1.2-gtk-3.0", "libgtk-3-dev", "policykit-1", "ca-certificates",
-                "desktop-file-utils", "udisks2", "util-linux", "libsqlite3-dev", "libssl-dev"};
+                "desktop-file-utils", "udisks2", "libsqlite3-dev", "libssl-dev"};
     if (e.id == "files")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "ninja-build", "pkg-config",
                 "xvfb", "xauth", "dbus-daemon", "libgtk-4-dev", "libarchive-dev"};
@@ -1442,8 +1460,6 @@ static Strings build_dependency_packages(const Entry &e) {
         packages.push_back("e2fsprogs");
     if (e.id == "fat12" || e.id == "fat16" || e.id == "fat32")
         packages.push_back("dosfstools");
-    if (e.id == "minix1" || e.id == "minix2" || e.id == "minix3")
-        packages.push_back("util-linux");
     if (e.id == "ntfs")
         packages.insert(packages.end(), {"autoconf", "automake", "libtool", "libgcrypt20-dev"});
     return packages;

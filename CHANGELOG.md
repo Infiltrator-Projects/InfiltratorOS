@@ -1,3 +1,9 @@
+## 1.0.172 — Remove the direct util-linux requirement
+
+- Use a private native helper to lock the same installer descriptors during setup, deferred upgrades and removal.
+- Read the active mount table to identify separate boot volumes and EFI partitions.
+- Stop requesting util-linux when preparing Defragmenter and the three MINIX builds.
+
 ## 1.0.171 — Select all 48 filesystem providers
 
 - Add the Swap0 bitmap and classic XFS4 packages. Retain the deployed package names for Swap1 and XFS5.

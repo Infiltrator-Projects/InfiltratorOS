@@ -65,12 +65,56 @@ write_split_boot_options() (
     mv -nT -- "$config" "$dir/boot_linux.conf" || return 1
 )
 
+# Match the actual root and /boot in the current mount namespace.
+# A separate /boot/efi alone must never add root options beside the kernel.
+prepare_split_boot() (
+    root=$1
+    info="$root/proc/self/mountinfo"
+    [ -r "$info" ] || return 1
+    split=0
+    device=
+    source=
+    set -f
+    while IFS=' ' read -r id parent number subtree target options tail; do
+        case "$target" in
+            /boot) [ "$split" -eq 0 ] || return 1; split=1 ;;
+            /)
+                [ -z "$device" ] || return 1
+                case "$number" in ''|*[!0-9:]*|:*|*:|*:*:*) return 1 ;; *:*) ;; *) return 1 ;; esac
+                device=$number
+                # Skip mount-specific optional fields before the separator.
+                set -- $tail
+                while [ "$#" -gt 0 ] && [ "$1" != - ]; do shift; done
+                [ "$#" -ge 4 ] || return 1
+                source=$3
+                ;;
+        esac
+    done < "$info" || return 1
+    [ -n "$device" ] || return 1
+    [ "$split" -eq 1 ] || return 0
+    for name in boot_linux.conf boot-linux.conf; do
+        [ ! -e "$root/boot/$name" ] && [ ! -L "$root/boot/$name" ] || return 0
+    done
+    node="$root/dev/block/$device"
+    if [ ! -e "$node" ]; then
+        # Btrfs subvolumes may report an anonymous device number.
+        case "$source" in *..*|*\\*) return 1 ;; /dev/*) node="$root$source" ;; *) return 1 ;; esac
+    fi
+    [ -b "$node" ] || { [ -n "$root" ] && [ -f "$node" ]; } || return 1
+    uuid=
+    set +f
+    for link in "$root"/dev/disk/by-uuid/*; do
+        [ "$link" -ef "$node" ] || continue
+        [ -z "$uuid" ] || return 1
+        uuid=${link##*/}
+    done
+    cmdline=$(cat "$root/proc/cmdline") || return 1
+    write_split_boot_options "$root/boot" "$uuid" "$cmdline"
+)
+
 configure_boot() (
     root=$1
-    if mountpoint -q "$root/boot"; then
-        write_split_boot_options "$root/boot" "$(findmnt -rn -o UUID -T "${root:-/}")" \
-            "$(cat "$root/proc/cmdline")" || return 1
-    fi
+    prepare_split_boot "$root" || return 1
     stamp="$2/boot-config.sha256"
     temporary=$(mktemp -d "$2/.boot-check.XXXXXXXX") || return 1
     trap 'rm -rf -- "$temporary"' EXIT
