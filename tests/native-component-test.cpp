@@ -280,8 +280,11 @@ int main(int argc, char **argv) {
                 if (entry.kind == "calendar" || entry.kind == "clock") {
                     check(std::find(deps.begin(), deps.end(), "ghostscript") == deps.end(),
                           "provider builds use the released guide");
-                    check(std::find(deps.begin(), deps.end(), "libicu-dev") != deps.end(),
-                          "temporal builds retain ICU development files");
+                    const bool needs_icu = std::find(deps.begin(), deps.end(), "libicu-dev") != deps.end();
+                    check(needs_icu == (entry.kind == "clock"),
+                          "Calendar providers must build without ICU and clocks keep their existing prerequisites");
+                    check(std::find(deps.begin(), deps.end(), "libglib2.0-dev") != deps.end(),
+                          "Calendar and clock providers retain GLib");
                 }
             }
         }

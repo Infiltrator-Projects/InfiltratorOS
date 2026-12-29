@@ -1,3 +1,8 @@
+## 1.0.173 — Build calendar modules without ICU
+
+- Remove the installer’s blanket ICU development package and compiler checks for all 31 calendar modules.
+- Keep the separate desktop application and clock build requirements independent of calendar module selection.
+
 ## 1.0.172 — Remove the direct util-linux requirement
 
 - Use a private native helper to lock the same installer descriptors during setup, deferred upgrades and removal.
