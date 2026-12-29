@@ -1401,7 +1401,7 @@ Strings application_build_dependencies(const Entry &e) {
     if (e.id == "calendar")
         return {"build-essential", "binutils", "dpkg-dev", "debhelper", "desktop-file-utils",
                 "gettext", "gir1.2-glib-2.0-dev", "gjs", "libglib2.0-dev", "libgtk-3-dev",
-                "libicu-dev", "nodejs", "pkg-config", "xz-utils"};
+                "nodejs", "pkg-config", "xz-utils"};
     if (e.id == "defragmenter")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "python3",
                 "gir1.2-gtk-3.0", "libgtk-3-dev", "policykit-1", "ca-certificates",
@@ -1443,7 +1443,6 @@ static Strings build_dependency_packages(const Entry &e) {
     Strings packages{"build-essential", "binutils", "dpkg-dev"};
     if (e.kind == "calendar" || e.kind == "clock")
         packages.insert(packages.end(), {"pkg-config", "gettext", "git", "libglib2.0-dev"});
-    if (e.kind == "clock") packages.push_back("libicu-dev");
     if (e.id == "btrfs") {
         packages.insert(packages.end(), {"cmake", "git", "pkg-config"});
         return packages;
@@ -1476,13 +1475,11 @@ static bool can_build(const Entry &e) {
             return execute({"pkg-config", "--exists", "gtk4"}) == 0;
         if (e.id == "calendar")
             return execute({"/usr/bin/dpkg-checkbuilddeps", "-d",
-                "debhelper-compat (= 13), desktop-file-utils, gettext, gir1.2-glib-2.0-dev, gjs, libglib2.0-dev, libgtk-3-dev, libicu-dev, nodejs, pkg-config, xz-utils", "-c", "", "/dev/null"}) == 0;
+                "debhelper-compat (= 13), desktop-file-utils, gettext, gir1.2-glib-2.0-dev, gjs, libglib2.0-dev, libgtk-3-dev, nodejs, pkg-config, xz-utils", "-c", "", "/dev/null"}) == 0;
         return true;
     }
-    if (e.kind == "calendar")
+    if (e.kind == "calendar" || e.kind == "clock")
         return execute({"pkg-config", "--exists", "glib-2.0"}) == 0;
-    if (e.kind == "clock")
-        return execute({"pkg-config", "--exists", "glib-2.0", "icu-i18n"}) == 0;
     if (e.id != "btrfs" && e.slug().rfind("filesystem-", 0) == 0 &&
         execute({"/usr/bin/pkg-config", "--exists", "openssl", "sqlite3"}) != 0)
         return false;

@@ -1,3 +1,8 @@
+## 1.0.174 — Remove the remaining ICU checks from native installation
+
+- Stop requesting ICU development files when building the Calendar application and the 23 clocks.
+- Check the installer’s build requirements for Calendar and all 54 calendar and clock providers.
+
 ## 1.0.173 — Build calendar modules without ICU
 
 - Remove the installer’s blanket ICU development package and compiler checks for all 31 calendar modules.

@@ -253,13 +253,16 @@ int main(int argc, char **argv) {
         const auto defrag_deps = application_build_dependencies(application("defragmenter"));
         check(std::find(defrag_deps.begin(), defrag_deps.end(), "util-linux") == defrag_deps.end(),
               "Defragmenter must not request util-linux");
+        const auto calendar_deps = build_dependency_packages(application("calendar"));
+        check(std::find(calendar_deps.begin(), calendar_deps.end(), "libicu-dev") == calendar_deps.end(),
+              "Calendar application must build without ICU");
         auto temporal = catalogue("packaging/temporal-resources.json", 54);
         auto established = catalogue("packaging/filesystem-resources.json", 5);
         auto additional = catalogue("packaging/filesystem-additional.json", 43);
         check(temporal.size() == 54, "temporal cardinality");
         const std::set<std::string> provider_prerequisites{
             "build-essential", "binutils", "dpkg-dev", "pkg-config", "gettext", "git",
-            "libglib2.0-dev", "libicu-dev", "cmake", "libssl-dev", "libsqlite3-dev",
+            "libglib2.0-dev", "cmake", "libssl-dev", "libsqlite3-dev",
             "exfatprogs", "dosfstools", "genisoimage", "xfsprogs",
             "e2fsprogs", "autoconf", "automake", "libtool", "libgcrypt20-dev"};
         for (const auto *group : {&temporal, &established, &additional}) {
@@ -280,9 +283,8 @@ int main(int argc, char **argv) {
                 if (entry.kind == "calendar" || entry.kind == "clock") {
                     check(std::find(deps.begin(), deps.end(), "ghostscript") == deps.end(),
                           "provider builds use the released guide");
-                    const bool needs_icu = std::find(deps.begin(), deps.end(), "libicu-dev") != deps.end();
-                    check(needs_icu == (entry.kind == "clock"),
-                          "Calendar providers must build without ICU and clocks keep their existing prerequisites");
+                    check(std::find(deps.begin(), deps.end(), "libicu-dev") == deps.end(),
+                          "Calendar and clock providers must build without ICU");
                     check(std::find(deps.begin(), deps.end(), "libglib2.0-dev") != deps.end(),
                           "Calendar and clock providers retain GLib");
                 }
