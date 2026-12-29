@@ -1,3 +1,9 @@
+## 1.0.175 — Keep GTK development dependencies out of Calendar builds
+
+- Build the native Calendar About window with Cinnamon's GTK 3 runtime. This avoids pulling ICU development tools through the GTK development package.
+- Keep Node and GJS test runners out of native Calendar builds.
+- Exercise the current installer worker for Calendar, calendar modules and clocks. Check the installed binaries and dependency declarations.
+
 ## 1.0.174 — Remove the remaining ICU checks from native installation
 
 - Stop requesting ICU development files when building the Calendar application and the 23 clocks.

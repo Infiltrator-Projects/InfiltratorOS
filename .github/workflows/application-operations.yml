@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          submodules: ${{ matrix.app == 'calendar' }}
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         if: matrix.app == 'defragmenter'
         with:
@@ -51,7 +52,7 @@ jobs:
               desktop=$(apt-cache policy cinnamon | awk '/Candidate:/{print $2}')
               echo "Cinnamon candidate $desktop"
               dpkg --compare-versions "$desktop" ge 6.4
-              deps='cinnamon gir1.2-glib-2.0-dev gjs debhelper gettext desktop-file-utils libglib2.0-dev libgtk-3-dev nodejs' ;;
+              deps='cinnamon gir1.2-glib-2.0-dev gjs debhelper gettext desktop-file-utils libglib2.0-dev gir1.2-gtk-3.0' ;;
             defragmenter) deps='libgtk-3-dev libssl-dev gir1.2-gtk-3.0 libsqlite3-dev e2fsprogs xfsprogs desktop-file-utils udisks2 policykit-1' ;;
             files) deps='libgtk-4-dev libarchive-dev ninja-build xdotool xclip scrot at-spi2-core' ;;
             calculator) deps='libgtk-4-dev debhelper python3-reportlab' ;;
@@ -60,7 +61,7 @@ jobs:
           sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev \
             xz-utils git cmake util-linux xvfb dbus-x11 xauth $deps
-      - name: Install ${{ matrix.app }} and its providers through the 1.0.171 worker
+      - name: Install ${{ matrix.app }} and its providers through the native worker
         run: sudo env RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" bash tests/release-install.sh --disposable-ci "app-$APP" "$PWD/evidence"
       - name: Exercise ${{ matrix.app }} as an unprivileged desktop user
         shell: bash

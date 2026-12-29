@@ -1400,8 +1400,8 @@ Strings application_build_dependencies(const Entry &e) {
                 "fontconfig", "python3", "python3-reportlab"};
     if (e.id == "calendar")
         return {"build-essential", "binutils", "dpkg-dev", "debhelper", "desktop-file-utils",
-                "gettext", "gir1.2-glib-2.0-dev", "gjs", "libglib2.0-dev", "libgtk-3-dev",
-                "nodejs", "pkg-config", "xz-utils"};
+                "gettext", "gir1.2-glib-2.0-dev", "libglib2.0-dev", "gir1.2-gtk-3.0",
+                "pkg-config", "xz-utils"};
     if (e.id == "defragmenter")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "python3",
                 "gir1.2-gtk-3.0", "libgtk-3-dev", "policykit-1", "ca-certificates",
@@ -1475,7 +1475,7 @@ static bool can_build(const Entry &e) {
             return execute({"pkg-config", "--exists", "gtk4"}) == 0;
         if (e.id == "calendar")
             return execute({"/usr/bin/dpkg-checkbuilddeps", "-d",
-                "debhelper-compat (= 13), desktop-file-utils, gettext, gir1.2-glib-2.0-dev, gjs, libglib2.0-dev, libgtk-3-dev, nodejs, pkg-config, xz-utils", "-c", "", "/dev/null"}) == 0;
+                "debhelper-compat (= 13), desktop-file-utils, gettext, gir1.2-glib-2.0-dev, libglib2.0-dev, libgtk-3-0t64 | libgtk-3-0, pkg-config, xz-utils", "-c", "", "/dev/null"}) == 0;
         return true;
     }
     if (e.kind == "calendar" || e.kind == "clock")

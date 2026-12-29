@@ -34,13 +34,24 @@ cleanup() {
     exit "$rc"
 }
 trap cleanup EXIT
-deb=$control/os.deb
-curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-time 240 \
-    https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.171/infiltratoros_1.0.171_amd64.deb -o "$deb"
-echo "75c19e9e514b70c65c449cabe58938d34a201d94cd96bfe3c7858b59a8ca36fe  $deb" | sha256sum -c -
-dpkg-deb -e "$deb" "$control/scripts"
-sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
-    "$control/scripts/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$stage"
+if [[ $group == calendar || $group == clock || $group == app-calendar ]]; then
+    # Exercise the code under test, including its prerequisite selection.
+    # The older release bundle unconditionally installs ICU for these groups.
+    c++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -pthread \
+        $(pkg-config --cflags libcurl json-c openssl) -Isrc/infiltratr-common/include \
+        packaging/native-component-worker.cpp -o "$stage/native-component-worker" \
+        $(pkg-config --libs libcurl json-c openssl) -ldl
+    cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
+       packaging/temporal-resources.json "$stage/"
+else
+    deb=$control/os.deb
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-time 240 \
+        https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.171/infiltratoros_1.0.171_amd64.deb -o "$deb"
+    echo "75c19e9e514b70c65c449cabe58938d34a201d94cd96bfe3c7858b59a8ca36fe  $deb" | sha256sum -c -
+    dpkg-deb -e "$deb" "$control/scripts"
+    sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
+        "$control/scripts/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$stage"
+fi
 mkdir -p "$stage/status"
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
 test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq 108
@@ -75,6 +86,25 @@ while read -r slug; do
     test "$(dpkg-query -W -f='${Status}' "$pkg")" = 'install ok installed'
     version=$(dpkg-query -W -f='${Version}' "$pkg")
     [[ "$version" == *+native* ]]
+    case "$slug" in
+        calendar|calendar-*|clock-*)
+            dpkg-query -W -f='${Depends}\n${Pre-Depends}\n' "$pkg" > "$control/requirements"
+            if [[ $slug == calendar ]]; then
+                binaries=(/usr/lib/x86_64-linux-gnu/libcalendar.so.0.0.0 /usr/libexec/calendar-about)
+            else
+                mapfile -t binaries < <(dpkg-query -L "$pkg" | grep -E '^/System/Resources/(Calendars|Clocks)/[^/]+\.so$')
+                test "${#binaries[@]}" -eq 1
+            fi
+            for binary in "${binaries[@]}"; do
+                readelf -dW "$binary" >> "$control/requirements"
+                strings -a "$binary" >> "$control/requirements"
+            done
+            if grep -Ei 'libicu|icu-devtools|icu-i18n|ucal_open|udat_format' "$control/requirements"; then
+                echo "Unexpected ICU dependency in $pkg" >&2
+                exit 1
+            fi
+            ;;
+    esac
     printf '%s\t%s\n' "$pkg" "$version" | tee -a "$logs/installed.tsv"
 done < "$stage/selected.list"
 test "$(wc -l < "$logs/installed.tsv")" -eq "$count"

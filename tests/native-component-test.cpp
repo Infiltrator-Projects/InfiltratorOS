@@ -256,6 +256,11 @@ int main(int argc, char **argv) {
         const auto calendar_deps = build_dependency_packages(application("calendar"));
         check(std::find(calendar_deps.begin(), calendar_deps.end(), "libicu-dev") == calendar_deps.end(),
               "Calendar application must build without ICU");
+        check(std::find(calendar_deps.begin(), calendar_deps.end(), "libgtk-3-dev") == calendar_deps.end(),
+              "Calendar must use the desktop GTK runtime without its development dependencies");
+        for (const auto *runner : {"nodejs", "gjs"})
+            check(std::find(calendar_deps.begin(), calendar_deps.end(), runner) == calendar_deps.end(),
+                  "Calendar must leave test engines out of native installation");
         auto temporal = catalogue("packaging/temporal-resources.json", 54);
         auto established = catalogue("packaging/filesystem-resources.json", 5);
         auto additional = catalogue("packaging/filesystem-additional.json", 43);
