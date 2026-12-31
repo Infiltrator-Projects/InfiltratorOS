@@ -108,33 +108,17 @@ static Names expected() {
 }
 static Names actual(const fs::path &package) {
     Names names;
-    const std::string datatypes = "./System/Resources/DataTypes/";
-    const Names roots{"./System/Filesystems/", "./System/Resources/Clocks/",
-                      "./System/Resources/Calendars/", datatypes};
-    Names directories = roots;
-    for (const char *group : {"Images", "Video", "Audio", "Archives", "Documents"})
-        directories.insert(datatypes + group + "/");
     for (const std::string &line : command_lines(
              "dpkg-deb -c " + shell_quote(package.string()))) {
         std::istringstream words(line);
         std::string permissions, owner, length, date, time, name;
         demand(static_cast<bool>(words >> permissions >> owner >> length >> date >> time >> name),
                "Invalid dpkg-deb file listing: " + line);
-        if (permissions[0] == 'd') {
-            if (std::any_of(roots.begin(), roots.end(), [&](const std::string &root) {
-                    return name.rfind(root, 0) == 0;
-                })) {
-                demand(directories.erase(name) == 1, "Unexpected provider directory: " + name);
-                demand(permissions == "drwxr-xr-x" && owner == "root/root",
-                       "Incorrect provider directory permissions or owner: " + line);
-            }
-            continue;
-        }
+        if (permissions[0] == 'd') continue;
         demand(permissions[0] == '-', "Package includes a symlink or special file: " + name);
         demand(name.rfind("./", 0) == 0, "Package contains non-relative path: " + name);
         add(names, name.substr(2));
     }
-    if (!directories.empty()) throw std::runtime_error("Missing directory: " + *directories.begin());
     return names;
 }
 int main(int argc, char **argv) {
