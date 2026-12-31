@@ -1,3 +1,9 @@
+## 1.0.180 — Build FileRequester independently
+
+- Include FileRequester in the default selection using its own verified native `.run` installer. The full plan now has 131 jobs.
+- Check that `infiltrator-file-requester` owns `/System/Libraries/FileRequester.so`. A portable copy is rebuilt locally and a current native copy is reused.
+- Test selection, installation without Image Viewer, the shared entry point and a repeat run with both components selected.
+
 ## 1.0.179 — Install Image Viewer by default
 
 - Build Image Viewer from its latest stable native installer. Verify the executable at `/Programs/image-viewer` and its applications menu entry on installation and upgrade.

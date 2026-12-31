@@ -44,7 +44,7 @@ jobs:
             $(pkg-config --libs libcurl json-c openssl) -ldl
           cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
              packaging/temporal-resources.json packaging/datatype-resources.json "$RUNNER_TEMP/native-tools/"
-      - name: Install and retry Image Viewer, 21 file providers, 48 filesystems, a calendar and a clock
+      - name: Install FileRequester separately, then retry it with Image Viewer, 21 file providers, 48 filesystems, a calendar and a clock
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"

@@ -52,5 +52,5 @@ Description: InfiltratorOS branding and native application integration
  including separate Swap0, Swap1, XFS4 and XFS5 drivers. System-package mode installs each runtime SO and its
  illustrated PDF. It does not stage kernel or firmware adapters.
  .
- The build queue schedules all six applications and independent providers
+ The build queue schedules FileRequester, six applications and providers
  according to available CPU, memory and storage. Package transactions are serialised.

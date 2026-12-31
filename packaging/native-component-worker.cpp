@@ -316,6 +316,8 @@ struct Entry {
     // is stable across repository renames and determines RUN/package names,
     // job selection, locks and status filenames. Preserve exact known aliases.
     std::string slug() const {
+        // The application registry already specifies the local RUN prefix.
+        if (kind == "application") return id;
         const auto repository = lowercase(repo);
         if (repository == "filesystem-xfs5") return "filesystem-xfs";
         if (repository == "filesystem-swap1") return "filesystem-swap";
@@ -616,6 +618,9 @@ static bool package_resource_present(const Entry &entry) {
     if (!fs::is_regular_file(entry.resource, error) || error) return false;
     const auto owned = lines(output({"/usr/bin/dpkg-query", "-L", entry.package}));
     if (std::find(owned.begin(), owned.end(), entry.resource) == owned.end()) return false;
+    if (entry.kind == "application" && entry.id == "file-requester")
+        return regular(entry.resource) && fs::file_size(entry.resource, error) > 0 && !error &&
+               access(entry.resource.c_str(), R_OK) == 0;
     if (entry.kind == "application" && entry.id == "image-viewer") {
         constexpr auto desktop = "/usr/share/applications/image-viewer.desktop";
         return access(entry.resource.c_str(), X_OK) == 0 && fs::is_regular_file(desktop, error) &&
@@ -1045,7 +1050,8 @@ Strings build_only_arguments(const Entry &entry, const fs::path &folder,
         if (!infiltrator_native::queue_application(entry.id))
             throw std::runtime_error("Application has no parallel build contract");
         Strings args{"--system-package-mode"};
-        if (entry.id == "system-monitor" || entry.id == "calculator" || entry.id == "image-viewer")
+        if (entry.id == "system-monitor" || entry.id == "calculator" ||
+            entry.id == "image-viewer" || entry.id == "file-requester")
             args.insert(args.end(), {"--jobs", slots});
         args.insert(args.end(), {"--build-only", "--output", folder.string()});
         return args;
@@ -1409,6 +1415,8 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
 Strings application_build_dependencies(const Entry &e) {
     if (e.id == "system-monitor")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "pkg-config", "libgtk-3-dev"};
+    if (e.id == "file-requester")
+        return {"build-essential", "binutils", "dpkg-dev", "git"};
     if (e.id == "image-viewer")
         return {"build-essential", "binutils", "dpkg-dev", "git", "pkg-config", "libgtk-3-dev"};
     if (e.id == "calculator")

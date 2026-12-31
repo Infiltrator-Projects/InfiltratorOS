@@ -8,9 +8,10 @@ unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILT
 "$worker" --catalogue > "$work/all"
 "$worker" --plan > "$work/plan"
 cmp "$work/all" "$work/plan"
-[ "$(sort -u "$work/all" | wc -l)" -eq 130 ]
-[ "$(wc -l < "$work/all")" -eq 130 ]
+[ "$(sort -u "$work/all" | wc -l)" -eq 131 ]
+[ "$(wc -l < "$work/all")" -eq 131 ]
 grep -Fxq image-viewer "$work/all"
+grep -Fxq file-requester "$work/all"
 grep '^filesystem-' "$work/all" > "$work/filesystems"
 [ "$(wc -l < "$work/filesystems")" -eq 48 ]
 export INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' INFILTRATOROS_SELECTED_FILESYSTEMS=''
@@ -21,6 +22,10 @@ printf '%s\n' boot image-jpeg image-png image-svg video-mpeg video-h264 video-h2
 "$worker" --plan | cmp - "$work/datatypes"
 export INFILTRATOROS_SELECTED_DATATYPES=''
 [ "$("$worker" --plan)" = boot ]
+INFILTRATOROS_SELECTED_APPLICATIONS=file-requester "$worker" --plan > "$work/plan"
+printf '%s\n' file-requester boot | cmp - "$work/plan"
+INFILTRATOROS_SELECTED_APPLICATIONS=file-requester,image-viewer "$worker" --plan > "$work/plan"
+printf '%s\n' image-viewer file-requester boot | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=image-viewer "$worker" --plan > "$work/plan"
 printf '%s\n' image-viewer boot | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=image-viewer INFILTRATOROS_SELECTED_DATATYPES=image-jpeg,image-png,image-svg "$worker" --plan > "$work/plan"
@@ -53,4 +58,4 @@ for group in APPLICATIONS TEMPORAL FILESYSTEMS DATATYPES; do
     [ ! -s "$work/plan" ]
 done
 if "$worker" --component ../files 2>/dev/null; then exit 1; fi
-echo 'All 130 native entries, 21 file providers, 48 filesystem selections and mixed subsets passed.'
+echo 'All 131 native entries, 21 file providers, 48 filesystem selections and mixed subsets passed.'

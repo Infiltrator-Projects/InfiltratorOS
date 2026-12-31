@@ -8,19 +8,20 @@
 
 // The signed run catalogue supplies jobs; resource admission supplies concurrency.
 namespace infiltrator_native {
-// One registry owns the application identities used by release discovery,
+// The registry covers applications and independently installed system libraries for release discovery,
 // the dispatcher and the build queue. BOOT is the initial, direct handoff after component selection.
 struct ApplicationContract {
     std::string_view slug, repository, package, resource;
     bool queued;
 };
-inline constexpr std::array<ApplicationContract, 7> application_contracts{{
+inline constexpr std::array<ApplicationContract, 8> application_contracts{{
     {"system-monitor", "System-Monitor", "system-monitor", "/Programs/system-monitor", true},
     {"calculator", "Calculator", "calculator", "/Programs/calculator", true},
     {"calendar", "Calendar", "calendar", "/usr/libexec/calendar-about", true},
     {"files", "Files", "files", "/Programs/files", true},
     {"defragmenter", "Defragmenter", "defragmenter", "/Programs/defragmenter", true},
     {"image-viewer", "Image-Viewer", "image-viewer", "/Programs/image-viewer", true},
+    {"file-requester", "FileRequester", "infiltrator-file-requester", "/System/Libraries/FileRequester.so", true},
     {"boot", "Boot", "infiltrator-boot", "/boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI", false}
 }};
 inline constexpr std::size_t queued_application_count() {
