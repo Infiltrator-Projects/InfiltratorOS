@@ -1534,7 +1534,20 @@ void prepare_build_dependencies(const Entry &entry, Status &status) {
 
 // Unified installation lifecycle
 
-static int run_selected_builds(const std::vector<Entry> &chosen, const fs::path &statuses) {
+// Open requires the system requester. Format providers remain a user selection.
+// Apply the same rule to the visible plan, direct --component and queue calls.
+static void include_required_libraries(std::vector<Entry> &chosen) {
+    const auto viewer = std::find_if(chosen.begin(), chosen.end(), [](const Entry &e) {
+        return e.kind == "application" && e.id == "image-viewer";
+    });
+    if (viewer == chosen.end()) return;
+    for (const auto &e : chosen)
+        if (e.kind == "application" && e.id == "file-requester") return;
+    chosen.insert(viewer + 1, application("file-requester"));
+}
+
+static int run_selected_builds(std::vector<Entry> chosen, const fs::path &statuses) {
+    include_required_libraries(chosen);
     std::vector<std::unique_ptr<Lock>> locks;
     std::set<std::string> slugs;
     for (const auto &entry : chosen)
@@ -1692,19 +1705,22 @@ static Strings plan(const std::vector<Entry> &entries) {
                                "INFILTRATOROS_SELECTED_DATATYPES"};
     std::array<std::set<std::string>, std::size(selectors)> requests;
     for (size_t i = 0; i < requests.size(); ++i) requests[i] = selection(selectors[i]);
-    Strings chosen;
+    std::vector<Entry> chosen;
     for (const auto &entry : entries) {
         const auto slug = entry.slug();
         const int group = entry.kind == "application" ? 0 : entry.kind == "datatype" ? 3 :
                           slug.rfind("filesystem-", 0) == 0 ? 2 : 1;
         if (slug == "boot" || !getenv(selectors[group]) ||
             requests[group].erase(group == 2 ? entry.id : slug))
-            chosen.push_back(slug);
+            chosen.push_back(entry);
     }
     for (size_t i = 0; i < requests.size(); ++i)
         if (!requests[i].empty())
             throw std::runtime_error(std::string(selectors[i]) + ": unknown component " + *requests[i].begin());
-    return chosen;
+    include_required_libraries(chosen);
+    Strings slugs;
+    for (const auto &e : chosen) slugs.push_back(e.slug());
+    return slugs;
 }
 
 // Command dispatch

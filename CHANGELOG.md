@@ -1,3 +1,8 @@
+## 1.0.181 — Include FileRequester in custom Image Viewer installations
+
+- Selecting only Image Viewer also schedules FileRequester through its own verified native installer. A full installation still runs each selected job once.
+- Keep image formats independent. Selecting an image format leaves Image Viewer and FileRequester out of a provider-only installation.
+
 ## 1.0.180 — Build FileRequester independently
 
 - Include FileRequester in the default selection using its own verified native `.run` installer. The full plan now has 131 jobs.

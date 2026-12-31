@@ -25,7 +25,7 @@ The worker combines the application registry with `temporal-resources.json`, `fi
 
 | Selection | Identity |
 | --- | --- |
-| `INFILTRATOROS_SELECTED_APPLICATIONS` | Independent selections including `files`, `file-requester` and `image-viewer` |
+| `INFILTRATOROS_SELECTED_APPLICATIONS` | Application or library name such as `files`, `file-requester` or `image-viewer` |
 | `INFILTRATOROS_SELECTED_TEMPORAL` | Provider name such as `clock-binary` |
 | `INFILTRATOROS_SELECTED_FILESYSTEMS` | Filesystem ID such as `ofs` |
 | `INFILTRATOROS_SELECTED_DATATYPES` | Full provider name such as `image-jpeg` or `archive-zip` |
@@ -54,7 +54,7 @@ An installed current package may be reused when its release/version, amd64 archi
 
 System Monitor, Calculator, Calendar, Files, Defragmenter and Image Viewer are installed using independently published product-owned native installers. Calendar installs its `+nativepgo` Debian build through its local-folder installer. The worker verifies its applet, native library, typelib, PDF and PGO build record. The per-user Cinnamon login hook can migrate the panel after Calendar is installed. Only verified replacements may remove competing distribution applications where that product permits it. System Monitor and Calculator verify the exact installed native Debian release before removing competing distribution packages. A plain installed version triggers the project's own RUN. For a locally built DEB with that same plain release, the worker adds `+native1` in the control archive and reuses the original compressed data archive. It preserves existing `+native1` and `+nativepgoN` versions. Unexpected versions fail before installation. The portable InfiltratorOS package and BOOT's separate EFI transaction are outside this step. Files verifies its exact selected native package version without replacing Nemo. **Files is additive**: it must not purge Nemo or change the system's default file manager. Calculator's worker checks its exact Debian version, `/Programs/calculator`, one PDF manual, menu/icon/AppStream integration, PATH bridge and verified shared fonts rather than an obsolete persistent `BUILD-INFO` file. Files still requires its product-specific native PGO build evidence.
 
-The default queue includes `file-requester` independently of Image Viewer. It resolves `file-requester-<version>-native-installer.run` from the FileRequester release, verifies its SHA-256, builds with the assigned CPU slots and installs `infiltrator-file-requester`. The package must own a readable, nonempty regular file at `/System/Libraries/FileRequester.so`.
+Image Viewer adds `file-requester` to the plan once, including on a direct component install. Selecting the library alone leaves the viewer unselected. Neither selection requests any image formats. It resolves `file-requester-<version>-native-installer.run` from the FileRequester release, verifies its SHA-256, builds with the assigned CPU slots and installs `infiltrator-file-requester`. The package must own a readable, nonempty regular file at `/System/Libraries/FileRequester.so`.
 
 Image Viewer runs from `/Programs/image-viewer`. The worker checks that the native package owns the executable and its desktop entry before skipping an existing installation. The viewer discovers Image v1 modules in `/System/Resources/DataTypes/Images`. Application and provider selections remain independent.
 

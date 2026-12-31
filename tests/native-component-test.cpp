@@ -511,6 +511,18 @@ int main(int argc, char **argv) {
                   "FileRequester native release digest and RUN filename");
         }
         const auto viewer = application("image-viewer");
+        {
+            std::vector<Entry> selected{viewer};
+            include_required_libraries(selected);
+            include_required_libraries(selected);
+            check(selected.size() == 2 && selected.front().slug() == "image-viewer" &&
+                  selected.back().slug() == "file-requester",
+                  "Viewer queues the requester exactly once and no decoders");
+            selected = {requester};
+            include_required_libraries(selected);
+            check(selected.size() == 1 && selected.front().slug() == "file-requester",
+                  "FileRequester can be installed on its own");
+        }
         check(infiltrator_native::queued_applications.size() == 7 &&
               viewer.repo == "Image-Viewer" && viewer.package == "image-viewer" &&
               viewer.resource == "/Programs/image-viewer" && viewer.kind == "application" &&

@@ -27,9 +27,12 @@ printf '%s\n' file-requester boot | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=file-requester,image-viewer "$worker" --plan > "$work/plan"
 printf '%s\n' image-viewer file-requester boot | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=image-viewer "$worker" --plan > "$work/plan"
-printf '%s\n' image-viewer boot | cmp - "$work/plan"
+printf '%s\n' image-viewer file-requester boot | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=image-viewer INFILTRATOROS_SELECTED_DATATYPES=image-jpeg,image-png,image-svg "$worker" --plan > "$work/plan"
-printf '%s\n' image-viewer boot image-jpeg image-png image-svg | cmp - "$work/plan"
+printf '%s\n' image-viewer file-requester boot image-jpeg image-png image-svg | cmp - "$work/plan"
+# A format selection never selects its own application or requester.
+INFILTRATOROS_SELECTED_DATATYPES=image-jpeg "$worker" --plan > "$work/plan"
+printf '%s\n' boot image-jpeg | cmp - "$work/plan"
 if INFILTRATOROS_SELECTED_DATATYPES=image-viewer "$worker" --plan > "$work/plan" 2>/dev/null; then exit 1; fi
 [ ! -s "$work/plan" ]
 while IFS= read -r slug; do

@@ -152,8 +152,21 @@ cat "$logs/installed-versions.txt"
 # A verified current version must not be compiled or installed a second time.
 for slug in "${slugs[@]}"; do
     cp "$stage/status/$slug-install.status" "$logs/$slug-first.status"
+    name=$(package_name "$slug")
+    before=$(dpkg-query -W -f='${Version}' "$name")
     env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --component "$slug"
     grep -qx 'state=complete' "$stage/status/$slug-install.status"
-    grep -qx 'stage=Already current' "$stage/status/$slug-install.status"
+    if ! grep -qx 'stage=Already current' "$stage/status/$slug-install.status"; then
+        # A GitHub release can advance during the full live run. Only a strict
+        # version increase permits a fresh retry of the same skip assertion.
+        after=$(dpkg-query -W -f='${Version}' "$name")
+        echo "$slug changed during verification from $before to $after"
+        dpkg --compare-versions "$after" gt "$before"
+        [[ "$after" =~ \+native(1|pgo[0-9]+)$ ]]
+        env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --component "$slug"
+        grep -qx 'state=complete' "$stage/status/$slug-install.status"
+        grep -qx 'stage=Already current' "$stage/status/$slug-install.status"
+        test "$(dpkg-query -W -f='${Version}' "$name")" = "$after"
+    fi
 done
 echo "Single-component reinstall recognised all verified current packages"
