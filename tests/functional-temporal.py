@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Run each project's own operation vectors against its delivered module.
+"""Run each project's own release checks against its delivered module.
 
 A source directory holds checkouts named as in temporal-resources.json, at
 the tested release with their pinned common submodule. The package directory
@@ -24,18 +24,38 @@ def exercise(record, sources, binary, work):
     name = record["repository"]
     src = sources / name
     spec = json.loads((src / "SOURCE-MANIFEST.json").read_text())
-    if (spec["id"], spec["name"]) != (record["id"], record["name"]):
+    calendar = record["kind"] == "calendar"
+    native_contract = spec.get("language", spec.get("standard")) == "C++20"
+    if native_contract and calendar:
+        if (spec["provider"], spec["abi"]) != (record["id"], "infiltratr_temporal_calendar_provider_v1"):
+            raise ValueError("calendar manifest differs from installer")
+    elif (spec["id"], spec["name"]) != (record["id"], record["name"]):
         raise ValueError("manifest identity differs from installer")
     if binary.is_symlink() or not binary.is_file():
         raise ValueError("missing packaged module")
     common = src / "common"
-    calendar = record["kind"] == "calendar"
-    compiler, language, suffix = ("c++", "c++17", "cpp") if calendar else ("cc", "c11", "c")
-    source = common / (record["kind"] + "-tools") / ("provider_check." + suffix)
     identity = subprocess.check_output(["git", "-C", common, "rev-parse", "HEAD"], text=True).strip()
     pinned = subprocess.check_output(["git", "-C", src, "rev-parse", "HEAD:common"], text=True).strip()
     if identity != pinned:
         raise ValueError("provider test driver revision mismatch")
+    if native_contract:
+        if spec["common_revision"] != pinned:
+            raise ValueError("manifest does not match pinned common revision")
+        # Current releases ship compiled contract and model tests in the provider.
+        # Both targets load TEST_MODULE, including paths containing spaces.
+        result = subprocess.run(
+            ["make", "-s", "verify-installed", "conformance", "TEST_MODULE=" + str(binary.resolve())],
+            cwd=src, env=dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="en_US"),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=180)
+        if result.returncode:
+            raise ValueError("installed provider checks failed: " + result.stdout[-1000:])
+        return dict(project=name, sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
+                    passed={"verify-installed": 1, "conformance": 1}, failures=[],
+                    driver=identity, output=result.stdout.strip()[-1000:])
+
+    # Older releases ship JSON vectors and use the checker from their common revision.
+    compiler, language, suffix = ("c++", "c++17", "cpp") if calendar else ("cc", "c11", "c")
+    source = common / (record["kind"] + "-tools") / ("provider_check." + suffix)
     exe = work / (record["kind"] + "-" + identity)
     if not exe.exists():
         subprocess.run([compiler, "-O2", "-Wall", "-Wextra", "-Werror", "-Wpedantic",

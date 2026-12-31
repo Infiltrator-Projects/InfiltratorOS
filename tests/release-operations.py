@@ -185,7 +185,7 @@ def main(kind, logs):
     if kind == "filesystem":
         print(f"filesystem {passed}/{len(records)} passed", file=sys.stderr)
     else:
-        print(f"{kind} {passed}/{len(records)} passed, {cases} temporal vectors", file=sys.stderr)
+        print(f"{kind} {passed}/{len(records)} passed, {cases} temporal checks", file=sys.stderr)
     return int(passed != len(records))
 
 

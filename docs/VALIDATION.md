@@ -20,13 +20,13 @@ Publication uses the built DEB and checksum manifest, and checks that the workfl
 ## Provider qualification available in the regression suite
 
 - The file provider checks cover all 21 catalogue entries, native installer names, build options, selection and module destinations. The complete progress test exercises 129 job records.
-- **Temporal:** `tests/native-component-test.cpp` checks the release asset and immutable source identity contract for the 54 providers. The full native installation requires local or separate integration qualification.
+- The installed provider workflow checks all 31 calendars and 23 clocks. It runs each C++20 release's `verify-installed` and `conformance` targets against the package-owned module. Older releases use the JSON vectors and checker from their pinned sources.
 - **Established filesystems:** `tests/native-component-test.cpp` checks the five fixed identities, release integrity and Common V2 symbol export, identity and callback-table validation against the released Common ABI, in a bounded privilege-dropped process.
-- **Additional filesystems:** the native component and progress tests cover catalogue and discovery contracts for the 41 additional runtime providers, including separate MINIX1, MINIX2 and MINIX3 releases.
-- `tests/component-plan.sh` checks all 106 entries, each of the 46 filesystem selections, empty groups, mixed subsets, invalid selections and BOOT alone.
+- The native component and progress tests cover the 43 additional filesystem providers, including separate MINIX1, MINIX2 and MINIX3 releases.
+- `tests/component-plan.sh` checks all 129 entries, each of the 48 filesystem and 21 file provider selections, empty groups, mixed subsets, invalid selections and BOOT alone.
 - `tests/boot-state.sh` checks unchanged configuration reuse and reconfiguration after a failed attempt, a missing initrd or changes to the theme, hooks, bootloader or kernel.
 - `tests/packaged-installer.sh` checks the window during unpacking, boot, installation, verification, failure and success. It also checks counts, the failed component name and Close button contrast.
-- **Aggregate progress:** `tests/native-progress-count-test.c` verifies the 106-job manifest-derived total, including Calendar and BOOT, and rejection of missing or malformed manifests.
+- `tests/native-progress-count-test.c` verifies that the progress display counts all 129 jobs, including Calendar and BOOT, and rejects missing or malformed manifests.
 
 The native worker tests direct release asset identity, matching GitHub-published SHA-256, and tagged source identity. Debian payload and Common V2 descriptor validation remain independent of release publication.
 
