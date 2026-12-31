@@ -4,16 +4,29 @@ set -eu
 worker=$1
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILTRATOROS_SELECTED_FILESYSTEMS
+unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILTRATOROS_SELECTED_FILESYSTEMS INFILTRATOROS_SELECTED_DATATYPES
 "$worker" --catalogue > "$work/all"
 "$worker" --plan > "$work/plan"
 cmp "$work/all" "$work/plan"
-[ "$(sort -u "$work/all" | wc -l)" -eq 108 ]
-[ "$(wc -l < "$work/all")" -eq 108 ]
+[ "$(sort -u "$work/all" | wc -l)" -eq 129 ]
+[ "$(wc -l < "$work/all")" -eq 129 ]
 grep '^filesystem-' "$work/all" > "$work/filesystems"
 [ "$(wc -l < "$work/filesystems")" -eq 48 ]
 export INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' INFILTRATOROS_SELECTED_FILESYSTEMS=''
+# An unset DataTypes selector chooses all 21 even when other provider groups are empty.
+printf '%s\n' boot image-jpeg image-png image-svg video-mpeg video-h264 video-h265 video-av1 \
+    audio-mp3 audio-flac audio-aac archive-zip archive-tar archive-7z archive-gzip archive-lzma \
+    archive-zstd archive-mp4 archive-mkv archive-avi document-pdf document-odf > "$work/datatypes"
+"$worker" --plan | cmp - "$work/datatypes"
+export INFILTRATOROS_SELECTED_DATATYPES=''
 [ "$("$worker" --plan)" = boot ]
+while IFS= read -r slug; do
+    [ "$slug" != boot ] || continue
+    INFILTRATOROS_SELECTED_DATATYPES=$slug "$worker" --plan > "$work/plan"
+    printf '%s\n' boot "$slug" | cmp - "$work/plan"
+done < "$work/datatypes"
+INFILTRATOROS_SELECTED_DATATYPES=' Audio-MP3, archive-zip, AUDIO-MP3' "$worker" --plan > "$work/plan"
+printf '%s\n' boot audio-mp3 archive-zip | cmp - "$work/plan"
 "$worker" --catalogue | cmp - "$work/all"
 while IFS= read -r slug; do
     INFILTRATOROS_SELECTED_FILESYSTEMS=${slug#filesystem-} "$worker" --plan > "$work/plan"
@@ -28,9 +41,9 @@ if INFILTRATOROS_SELECTED_FILESYSTEMS=minix "$worker" --plan > "$work/plan" 2>/d
 export INFILTRATOROS_SELECTED_APPLICATIONS=' Files, calculator ,FILES' INFILTRATOROS_SELECTED_TEMPORAL='clock-binary' INFILTRATOROS_SELECTED_FILESYSTEMS='ofs'
 "$worker" --plan > "$work/plan"
 printf '%s\n' calculator files boot clock-binary filesystem-ofs | cmp - "$work/plan"
-for group in APPLICATIONS TEMPORAL FILESYSTEMS; do
+for group in APPLICATIONS TEMPORAL FILESYSTEMS DATATYPES; do
     if env "INFILTRATOROS_SELECTED_$group=unknown" "$worker" --plan > "$work/plan" 2>/dev/null; then exit 1; fi
     [ ! -s "$work/plan" ]
 done
 if "$worker" --component ../files 2>/dev/null; then exit 1; fi
-echo 'All 108 native entries, all 48 filesystem selections and mixed subsets passed.'
+echo 'All 129 native entries, 21 file providers, 48 filesystem selections and mixed subsets passed.'

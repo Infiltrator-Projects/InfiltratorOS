@@ -9,6 +9,8 @@ on:
       - tests/functional-filesystem.c
       - packaging/filesystem-*.json
       - packaging/temporal-resources.json
+      - packaging/datatype-resources.json
+      - packaging/native-datatype-path.h
       - packaging/native-component-worker.cpp
       - packaging/native-build-*.h
       - src/infiltratr-common
@@ -41,8 +43,8 @@ jobs:
             -o "$RUNNER_TEMP/native-tools/native-component-worker" \
             $(pkg-config --libs libcurl json-c openssl) -ldl
           cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
-             packaging/temporal-resources.json "$RUNNER_TEMP/native-tools/"
-      - name: Install and retry all 48 filesystems, a calendar and a clock
+             packaging/temporal-resources.json packaging/datatype-resources.json "$RUNNER_TEMP/native-tools/"
+      - name: Install and retry 21 file providers, 48 filesystems, a calendar and a clock
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"

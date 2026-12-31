@@ -19,6 +19,7 @@ Publication uses the built DEB and checksum manifest, and checks that the workfl
 
 ## Provider qualification available in the regression suite
 
+- The file provider checks cover all 21 catalogue entries, native installer names, build options, selection and module destinations. The complete progress test exercises 129 job records.
 - **Temporal:** `tests/native-component-test.cpp` checks the release asset and immutable source identity contract for the 54 providers. The full native installation requires local or separate integration qualification.
 - **Established filesystems:** `tests/native-component-test.cpp` checks the five fixed identities, release integrity and Common V2 symbol export, identity and callback-table validation against the released Common ABI, in a bounded privilege-dropped process.
 - **Additional filesystems:** the native component and progress tests cover catalogue and discovery contracts for the 41 additional runtime providers, including separate MINIX1, MINIX2 and MINIX3 releases.
@@ -71,6 +72,6 @@ The native worker regression suite includes the production implementation and fo
 
 ### Real native component integration
 
-The `Real native provider integration` workflow runs on a disposable GitHub-hosted Ubuntu VM. It sends all 46 filesystem providers, the Binary Clock and the Islamic Umm al-Qura Calendar through the production worker. Each package must install with a native version suffix. A second request must recognise each package as current. The workflow checks package ownership, the Common V2 identity, unresolved imports, shared dependencies and embedded drivers for every installed filesystem module.
+The `Real native provider integration` workflow runs on a disposable GitHub-hosted Ubuntu VM. It sends the 21 file providers selected by the default plan, all 48 filesystem providers, the Binary Clock and the Islamic Umm al-Qura Calendar through the production worker. Each file provider must own a module in its ABI directory and export the expected entry point. Each package must install with a native version suffix. A second request must recognise each package as current. The workflow checks package ownership, the Common V2 identity, unresolved imports, shared dependencies and embedded drivers for every installed filesystem module.
 
 The next step runs without root privileges. It uses the three installed MINIX modules to format anonymous images with 512-byte and 4096-byte sectors. It writes a binary payload and requires an exact comparison after closing and reopening each image. The workflow retains the package versions and logs. It runs independently of DEB publication and leaves BOOT untouched.

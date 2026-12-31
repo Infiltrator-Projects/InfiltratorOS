@@ -176,7 +176,7 @@ cc "$WORK/load-native-driver.o" -o "$PKGROOT/System/Commands/InfiltratorOS/load-
 install -D -m 0644 "$ROOT/packaging/81-infiltratoros-drivers.rules" \
     "$PKGROOT/etc/udev/rules.d/81-infiltratoros-drivers.rules"
 
-# Store the three static signed provider catalogues in the temporary seal,
+# Store the static provider catalogues in the temporary seal,
 # not in the installed OS filesystem. All invocation paths use one C++ worker.
 stage='compiling native worker'
 compile_cxx -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -pthread \
@@ -184,7 +184,7 @@ compile_cxx -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -pthread \
     -c "$ROOT/packaging/native-component-worker.cpp" -o "$WORK/native-component-worker.o"
 c++ -pthread "$WORK/native-component-worker.o" -o "$WORK/native-component-worker" \
     $(pkg-config --libs libcurl json-c openssl) -ldl
-for inventory in temporal-resources.json filesystem-resources.json filesystem-additional.json; do
+for inventory in temporal-resources.json filesystem-resources.json filesystem-additional.json datatype-resources.json; do
     install -m 0644 "$ROOT/packaging/$inventory" "$RUNTIME_BUILD/$inventory"
 done
 

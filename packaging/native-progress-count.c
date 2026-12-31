@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "native-progress-count.h"
+#include "native-datatype-path.h"
 #include "installer-status.h"
 #include <stdbool.h>
 #include <limits.h>
@@ -24,7 +25,7 @@ static bool valid_slug(const char *slug)
         strcmp(slug, "files") == 0 ||
         strcmp(slug, "defragmenter") == 0) return true;
     return starts_with(slug, "calendar-") || starts_with(slug, "clock-") ||
-           starts_with(slug, "filesystem-");
+           starts_with(slug, "filesystem-") || native_datatype_folder(slug, strlen(slug));
 }
 
 /* The phase is a single atomically replaced token, not a simulated timer.

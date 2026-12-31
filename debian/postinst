@@ -27,7 +27,7 @@ unpack_native_workers() {
         test -x "$stage/$tool" || return 1
     done
     test "$(find "$stage" -maxdepth 1 -type f -perm /111 | wc -l)" -eq 4 || return 1
-    for inventory in temporal-resources.json filesystem-resources.json filesystem-additional.json; do
+    for inventory in temporal-resources.json filesystem-resources.json filesystem-additional.json datatype-resources.json; do
         test -s "$stage/$inventory" || return 1
     done
 }
@@ -41,12 +41,12 @@ if [ "${1:-}" = "--verify-installer-bundle" ]; then
         exit 1
     fi
     # Exhaustive, unfiltered catalogue and the default plan must agree.
-    unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILTRATOROS_SELECTED_FILESYSTEMS
+    unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILTRATOROS_SELECTED_FILESYSTEMS INFILTRATOROS_SELECTED_DATATYPES
     "$inspect/native-component-worker" --catalogue > "$inspect/all"
     "$inspect/native-component-worker" --plan > "$inspect/plan"
     cmp -s "$inspect/all" "$inspect/plan"
-    test "$(wc -l < "$inspect/all")" -eq 108
-    test "$(sort -u "$inspect/all" | wc -l)" -eq 108
+    test "$(wc -l < "$inspect/all")" -eq 129
+    test "$(sort -u "$inspect/all" | wc -l)" -eq 129
     grep -Fxq boot "$inspect/all"
     echo 'Embedded native worker catalogue enumeration passed.'
     exit 0
@@ -211,7 +211,7 @@ configure_boot "" "$STATUS_ROOT"
     rm -f -- "$stage/native-component-worker" "$stage/orchestrate-native-install" \
         "$stage/start-native-install" "$stage/native-install-progress" \
         "$stage/temporal-resources.json" "$stage/filesystem-resources.json" \
-        "$stage/filesystem-additional.json" || :
+        "$stage/filesystem-additional.json" "$stage/datatype-resources.json" || :
     # Retain five recent failed, fully supervised runs. Never prune legacy or
     # unresolved stages: a FAILED marker alone does not prove process exit.
     prune_failed_runs() (

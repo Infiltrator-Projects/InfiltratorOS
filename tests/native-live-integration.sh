@@ -15,7 +15,12 @@ mkdir -p "$logs"
 mapfile -t filesystems < <(grep '^filesystem-' "$logs/inventory.list")
 test "${#filesystems[@]}" -eq 48
 test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 48
-slugs=("${filesystems[@]}" clock-binary calendar-islamic-umalqura)
+# Exercise the default file provider selection from the actual installation plan.
+"$tools/native-component-worker" --plan > "$logs/default.list"
+cmp "$logs/inventory.list" "$logs/default.list"
+mapfile -t datatypes < <(grep -E '^(image|video|audio|archive|document)-' "$logs/default.list")
+test "${#datatypes[@]}" -eq 21
+slugs=("${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
 for slug in "${slugs[@]}"; do
     name="infiltrator-$slug"
     if dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q '^install ok installed$'; then
@@ -48,7 +53,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$stage/status"
 install -m0755 "$tools/native-component-worker" "$stage/native-component-worker"
-for file in filesystem-resources.json filesystem-additional.json temporal-resources.json; do
+for file in filesystem-resources.json filesystem-additional.json temporal-resources.json datatype-resources.json; do
     install -m0644 "$tools/$file" "$stage/$file"
 done
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
@@ -62,6 +67,22 @@ for slug in "${slugs[@]}"; do
     [[ "$version" =~ \+native(1|pgo[0-9]+)$ ]]
     printf '%s %s\n' "$slug" "$version" >> "$logs/installed-versions.txt"
 done
+for slug in "${datatypes[@]}"; do
+    case "${slug%%-*}" in
+        image) folder=Images ;;
+        video) folder=Video ;;
+        audio) folder=Audio ;;
+        archive) folder=Archives ;;
+        document) folder=Documents ;;
+        *) exit 1 ;;
+    esac
+    resource="/System/Resources/DataTypes/$folder/sample-$slug.so"
+    test -s "$resource"
+    dpkg-query -L "infiltrator-$slug" | grep -Fx "$resource"
+    nm -D --defined-only --format=posix "$resource" | awk '{print $1}' |
+        grep -Fx "infiltratr_${slug%%-*}_provider_v1"
+done
+echo "All 21 file providers passed native installation, ownership and ABI export checks"
 for slug in "${filesystems[@]}"; do
     id=${slug#filesystem-}
     resource="/System/Filesystems/${id^^}.so"

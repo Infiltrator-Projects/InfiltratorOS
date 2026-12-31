@@ -434,10 +434,19 @@ std::vector<Entry> catalogue(const fs::path &path, size_t expected = 0) {
                 str(item, "package"), str(item, "resource"), ""};
         if (auto *kind = json_object_object_get(item, "kind"))
             e.kind = json_object_get_string(kind);
+        const auto slug = e.slug();
+        const char *folder = native_datatype_folder(slug.data(), slug.size());
+        if (folder) {
+            const fs::path resource(e.resource);
+            if (resource.parent_path() != fs::path("/System/Resources/DataTypes") / folder ||
+                resource.extension() != ".so")
+                throw std::runtime_error("Incorrect file provider destination: " + e.repo);
+        }
         if (!std::regex_match(e.repo, std::regex("[A-Za-z][A-Za-z0-9-]+")) ||
-            !std::regex_match(e.slug(), std::regex("(?:calendar|clock|filesystem)-[a-z0-9-]+")) ||
-            e.id != e.slug().substr(e.slug().find('-') + 1) ||
-            !ids.insert(e.slug()).second || e.package != "infiltrator-" + e.slug() ||
+            (!folder && !std::regex_match(slug, std::regex("(?:calendar|clock|filesystem)-[a-z0-9-]+"))) ||
+            (e.kind == "datatype") != (folder != nullptr) ||
+            e.id != slug.substr(slug.find('-') + 1) ||
+            !ids.insert(slug).second || e.package != "infiltrator-" + slug ||
             e.resource.empty() || e.resource[0] != '/')
             throw std::runtime_error("Untrusted native provider catalogue entry " + std::to_string(i + 1) +
                                      " in " + path.string() + ": " + e.repo);
@@ -1036,7 +1045,7 @@ Strings build_only_arguments(const Entry &entry, const fs::path &folder,
         return args;
     }
     Strings args{"--profile", "aggressive"};
-    if (entry.kind == "calendar" || entry.kind == "clock")
+    if (entry.kind == "calendar" || entry.kind == "clock" || entry.kind == "datatype")
         args.insert(args.end(), {"--jobs", slots});
     args.insert(args.end(), {"--system-package-mode", "--build-only", "--output", folder.string()});
     return args;
@@ -1441,6 +1450,10 @@ static Strings build_dependency_packages(const Entry &e) {
     if (e.kind == "documentation") return {"ca-certificates", "curl", "tar", "dpkg"};
     if (e.kind == "application") return application_build_dependencies(e);
     Strings packages{"build-essential", "binutils", "dpkg-dev"};
+    if (e.kind == "datatype") {
+        packages.push_back("git");
+        return packages;
+    }
     if (e.kind == "calendar" || e.kind == "clock")
         packages.insert(packages.end(), {"pkg-config", "gettext", "git", "libglib2.0-dev"});
     if (e.id == "btrfs") {
@@ -1634,7 +1647,7 @@ int individual(const Entry &entry) {
     return run_selected_builds({entry}, statuses);
 }
 
-// Resolve the three sealed provider inventories and the application registry
+// Resolve the sealed provider inventories and the application registry
 // in one place. No remote metadata is needed for selection or enumeration.
 static std::vector<Entry> inventory(const fs::path &directory) {
     std::vector<Entry> entries;
@@ -1642,10 +1655,12 @@ static std::vector<Entry> inventory(const fs::path &directory) {
         entries.push_back(application(std::string(contract.slug)));
     std::set<std::string> seen;
     for (const char *file : {"temporal-resources.json", "filesystem-resources.json",
-                             "filesystem-additional.json"}) {
-        const bool filesystems = std::string_view(file) != "temporal-resources.json";
+                             "filesystem-additional.json", "datatype-resources.json"}) {
+        const bool filesystems = std::string_view(file).rfind("filesystem-", 0) == 0;
+        const bool datatypes = std::string_view(file) == "datatype-resources.json";
         for (auto &entry : catalogue(directory / file)) {
             if ((entry.slug().rfind("filesystem-", 0) == 0) != filesystems ||
+                (entry.kind == "datatype") != datatypes ||
                 !seen.insert(entry.slug()).second)
                 throw std::runtime_error("Invalid or duplicate provider: " + entry.slug());
             entries.push_back(std::move(entry));
@@ -1657,12 +1672,15 @@ static std::vector<Entry> inventory(const fs::path &directory) {
 static Strings plan(const std::vector<Entry> &entries) {
     const char *selectors[] = {"INFILTRATOROS_SELECTED_APPLICATIONS",
                                "INFILTRATOROS_SELECTED_TEMPORAL",
-                               "INFILTRATOROS_SELECTED_FILESYSTEMS"};
-    auto requests = std::array{selection(selectors[0]), selection(selectors[1]), selection(selectors[2])};
+                               "INFILTRATOROS_SELECTED_FILESYSTEMS",
+                               "INFILTRATOROS_SELECTED_DATATYPES"};
+    std::array<std::set<std::string>, std::size(selectors)> requests;
+    for (size_t i = 0; i < requests.size(); ++i) requests[i] = selection(selectors[i]);
     Strings chosen;
     for (const auto &entry : entries) {
         const auto slug = entry.slug();
-        const int group = entry.kind == "application" ? 0 : slug.rfind("filesystem-", 0) == 0 ? 2 : 1;
+        const int group = entry.kind == "application" ? 0 : entry.kind == "datatype" ? 3 :
+                          slug.rfind("filesystem-", 0) == 0 ? 2 : 1;
         if (slug == "boot" || !getenv(selectors[group]) ||
             requests[group].erase(group == 2 ? entry.id : slug))
             chosen.push_back(slug);

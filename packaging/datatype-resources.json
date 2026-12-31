@@ -1,0 +1,170 @@
+[
+  {
+    "repository": "Image-JPEG",
+    "id": "jpeg",
+    "kind": "datatype",
+    "name": "JPEG",
+    "package": "infiltrator-image-jpeg",
+    "resource": "/System/Resources/DataTypes/Images/sample-image-jpeg.so"
+  },
+  {
+    "repository": "Image-PNG",
+    "id": "png",
+    "kind": "datatype",
+    "name": "PNG",
+    "package": "infiltrator-image-png",
+    "resource": "/System/Resources/DataTypes/Images/sample-image-png.so"
+  },
+  {
+    "repository": "Image-SVG",
+    "id": "svg",
+    "kind": "datatype",
+    "name": "SVG",
+    "package": "infiltrator-image-svg",
+    "resource": "/System/Resources/DataTypes/Images/sample-image-svg.so"
+  },
+  {
+    "repository": "Video-MPEG",
+    "id": "mpeg",
+    "kind": "datatype",
+    "name": "MPEG",
+    "package": "infiltrator-video-mpeg",
+    "resource": "/System/Resources/DataTypes/Video/sample-video-mpeg.so"
+  },
+  {
+    "repository": "Video-H264",
+    "id": "h264",
+    "kind": "datatype",
+    "name": "H.264",
+    "package": "infiltrator-video-h264",
+    "resource": "/System/Resources/DataTypes/Video/sample-video-h264.so"
+  },
+  {
+    "repository": "Video-H265",
+    "id": "h265",
+    "kind": "datatype",
+    "name": "H.265",
+    "package": "infiltrator-video-h265",
+    "resource": "/System/Resources/DataTypes/Video/sample-video-h265.so"
+  },
+  {
+    "repository": "Video-AV1",
+    "id": "av1",
+    "kind": "datatype",
+    "name": "AV1",
+    "package": "infiltrator-video-av1",
+    "resource": "/System/Resources/DataTypes/Video/sample-video-av1.so"
+  },
+  {
+    "repository": "Audio-MP3",
+    "id": "mp3",
+    "kind": "datatype",
+    "name": "MP3",
+    "package": "infiltrator-audio-mp3",
+    "resource": "/System/Resources/DataTypes/Audio/sample-audio-mp3.so"
+  },
+  {
+    "repository": "Audio-FLAC",
+    "id": "flac",
+    "kind": "datatype",
+    "name": "FLAC",
+    "package": "infiltrator-audio-flac",
+    "resource": "/System/Resources/DataTypes/Audio/sample-audio-flac.so"
+  },
+  {
+    "repository": "Audio-AAC",
+    "id": "aac",
+    "kind": "datatype",
+    "name": "AAC",
+    "package": "infiltrator-audio-aac",
+    "resource": "/System/Resources/DataTypes/Audio/sample-audio-aac.so"
+  },
+  {
+    "repository": "Archive-ZIP",
+    "id": "zip",
+    "kind": "datatype",
+    "name": "ZIP",
+    "package": "infiltrator-archive-zip",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-zip.so"
+  },
+  {
+    "repository": "Archive-TAR",
+    "id": "tar",
+    "kind": "datatype",
+    "name": "TAR",
+    "package": "infiltrator-archive-tar",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-tar.so"
+  },
+  {
+    "repository": "Archive-7Z",
+    "id": "7z",
+    "kind": "datatype",
+    "name": "7Z",
+    "package": "infiltrator-archive-7z",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-7z.so"
+  },
+  {
+    "repository": "Archive-GZIP",
+    "id": "gzip",
+    "kind": "datatype",
+    "name": "GZIP",
+    "package": "infiltrator-archive-gzip",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-gzip.so"
+  },
+  {
+    "repository": "Archive-LZMA",
+    "id": "lzma",
+    "kind": "datatype",
+    "name": "LZMA",
+    "package": "infiltrator-archive-lzma",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-lzma.so"
+  },
+  {
+    "repository": "Archive-ZSTD",
+    "id": "zstd",
+    "kind": "datatype",
+    "name": "ZSTD",
+    "package": "infiltrator-archive-zstd",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-zstd.so"
+  },
+  {
+    "repository": "Archive-MP4",
+    "id": "mp4",
+    "kind": "datatype",
+    "name": "MP4",
+    "package": "infiltrator-archive-mp4",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-mp4.so"
+  },
+  {
+    "repository": "Archive-MKV",
+    "id": "mkv",
+    "kind": "datatype",
+    "name": "MKV",
+    "package": "infiltrator-archive-mkv",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-mkv.so"
+  },
+  {
+    "repository": "Archive-AVI",
+    "id": "avi",
+    "kind": "datatype",
+    "name": "AVI",
+    "package": "infiltrator-archive-avi",
+    "resource": "/System/Resources/DataTypes/Archives/sample-archive-avi.so"
+  },
+  {
+    "repository": "Document-PDF",
+    "id": "pdf",
+    "kind": "datatype",
+    "name": "PDF",
+    "package": "infiltrator-document-pdf",
+    "resource": "/System/Resources/DataTypes/Documents/sample-document-pdf.so"
+  },
+  {
+    "repository": "Document-ODF",
+    "id": "odf",
+    "kind": "datatype",
+    "name": "ODF",
+    "package": "infiltrator-document-odf",
+    "resource": "/System/Resources/DataTypes/Documents/sample-document-odf.so"
+  }
+]

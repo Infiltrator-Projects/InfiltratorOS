@@ -2,6 +2,7 @@
 #ifndef INFILTRATOROS_NATIVE_BUILD_QUEUE_H
 #define INFILTRATOROS_NATIVE_BUILD_QUEUE_H
 
+#include "native-datatype-path.h"
 #include <array>
 #include <string_view>
 
@@ -39,7 +40,8 @@ inline bool queue_application(std::string_view name) {
 }
 inline bool queue_candidate(std::string_view name) {
     return queue_application(name) || name.substr(0, 11) == "filesystem-" ||
-           name.substr(0, 9) == "calendar-" || name.substr(0, 6) == "clock-";
+           name.substr(0, 9) == "calendar-" || name.substr(0, 6) == "clock-" ||
+           native_datatype_folder(name.data(), name.size()) != nullptr;
 }
 } // namespace infiltrator_native
 

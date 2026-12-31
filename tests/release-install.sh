@@ -42,8 +42,11 @@ if [[ $group == calendar || $group == clock || $group == app-calendar ]]; then
         packaging/native-component-worker.cpp -o "$stage/native-component-worker" \
         $(pkg-config --libs libcurl json-c openssl) -ldl
     cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
-       packaging/temporal-resources.json "$stage/"
+       packaging/temporal-resources.json packaging/datatype-resources.json "$stage/"
+    catalogue_count=129
 else
+    # The pinned 1.0.171 runtime predates the 21 DataTypes providers.
+    catalogue_count=108
     deb=$control/os.deb
     curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-time 240 \
         https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.171/infiltratoros_1.0.171_amd64.deb -o "$deb"
@@ -54,7 +57,7 @@ else
 fi
 mkdir -p "$stage/status"
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
-test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq 108
+test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq "$catalogue_count"
 case "$group" in
     filesystem) count=48 ;;
     calendar) count=31 ;;

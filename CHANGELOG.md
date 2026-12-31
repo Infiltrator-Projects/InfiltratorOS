@@ -1,3 +1,9 @@
+## 1.0.178 — Install all 21 file providers by default
+
+- Download each provider’s latest stable native installer, verify the published digest and build its package locally.
+- Install the package through the existing queue and confirm ownership of the module under `/System/Resources/DataTypes`.
+- Include the file providers in progress reporting and skip current native packages whose modules are already present. These samples recognise synthetic test records only.
+
 ## 1.0.177 — Create the five file provider directories
 
 - Create Images, Video, Audio, Archives and Documents under `/System/Resources/DataTypes` on installation and upgrade.

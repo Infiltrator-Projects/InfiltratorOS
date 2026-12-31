@@ -264,13 +264,14 @@ int main(int argc, char **argv) {
         auto temporal = catalogue("packaging/temporal-resources.json", 54);
         auto established = catalogue("packaging/filesystem-resources.json", 5);
         auto additional = catalogue("packaging/filesystem-additional.json", 43);
+        auto datatypes = catalogue("packaging/datatype-resources.json", 21);
         check(temporal.size() == 54, "temporal cardinality");
         const std::set<std::string> provider_prerequisites{
             "build-essential", "binutils", "dpkg-dev", "pkg-config", "gettext", "git",
             "libglib2.0-dev", "cmake", "libssl-dev", "libsqlite3-dev",
             "exfatprogs", "dosfstools", "genisoimage", "xfsprogs",
             "e2fsprogs", "autoconf", "automake", "libtool", "libgcrypt20-dev"};
-        for (const auto *group : {&temporal, &established, &additional}) {
+        for (const auto *group : {&temporal, &established, &additional, &datatypes}) {
             for (const auto &entry : *group) {
                 const auto deps = build_dependency_packages(entry);
                 if (entry.id == "xfs4" || entry.id == "xfs")
@@ -294,6 +295,34 @@ int main(int argc, char **argv) {
                           "Calendar and clock providers retain GLib");
                 }
             }
+        }
+        for (const auto &entry : datatypes) {
+            const auto slug = entry.slug();
+            check(entry.kind == "datatype" && infiltrator_native::queue_candidate(slug),
+                  "file provider must use the native queue");
+            check(fs::path(entry.resource).filename() == "sample-" + slug + ".so",
+                  "installed sample module filename");
+            check(build_dependency_packages(entry) ==
+                  Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
+                  "standalone provider toolchain");
+            check(build_only_arguments(entry, "/tmp/output", "2") ==
+                  Strings({"--profile", "aggressive", "--jobs", "2", "--system-package-mode",
+                           "--build-only", "--output", "/tmp/output"}), "file provider installer options");
+            const auto name = slug + "-0.0.2-native-installer.run";
+            const auto path = "/Infiltrator-Projects/" + entry.repo + "/releases/download/v0.0.2/" + name;
+            const auto page = "<a href=\"" + path + "\">RUN</a><clipboard-copy value=\"sha256:" +
+                std::string(64, 'b') + "\" aria-label=\"Copy to clipboard digest for " + name + "\"></clipboard-copy>";
+            const auto asset = native_asset(entry, "v0.0.2", page);
+            check(asset.url == "https://github.com" + path && asset.sha == std::string(64, 'b'),
+                  "file provider release name and digest");
+        }
+        {
+            TempDir fixture(fs::temp_directory_path(), "native-datatype-");
+            const auto file = fixture.path / "catalogue.json";
+            auto wrong = read_file("packaging/datatype-resources.json");
+            wrong.replace(wrong.find("/Images/"), 8, "/Audio/");
+            save(file, wrong);
+            rejects([&]() { (void)catalogue(file); }, "image assigned to audio directory");
         }
         check(established.size() == 5, "established cardinality");
         check(additional.size() == 43, "additional cardinality");
