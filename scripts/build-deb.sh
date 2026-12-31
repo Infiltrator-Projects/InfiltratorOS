@@ -70,6 +70,11 @@ mkdir -p \
     "$PKGROOT/Users" \
     "$PKGROOT/Volumes" \
     "$PKGROOT/Temporary"
+# InfiltratorOS supplies the directories. Each provider supplies its own .so.
+install -d -m 0755 "$SYSTEM_ROOT/Resources/DataTypes"
+for group in Images Video Audio Archives Documents; do
+    install -d -m 0755 "$SYSTEM_ROOT/Resources/DataTypes/$group"
+done
 chmod 0777 "$PKGROOT/Temporary"
 stage='verifying artwork and fonts'
 test -f "$FONT_MANIFEST"

@@ -22,8 +22,14 @@ The native skeleton is:
 │   │   └── Debug/
 │   ├── Resources/
 │   │   ├── Calendars/
-│   │   ├── Documentation/
 │   │   ├── Clocks/
+│   │   ├── DataTypes/
+│   │   │   ├── Images/
+│   │   │   ├── Video/
+│   │   │   ├── Audio/
+│   │   │   ├── Archives/
+│   │   │   └── Documents/
+│   │   ├── Documentation/
 │   │   ├── Fonts/
 │   │   ├── Locales/
 │   │   ├── Icons/
@@ -50,6 +56,22 @@ The native skeleton is:
 `/Users` is the root of user-owned spaces, but the InfiltratorOS package creates no named user directory; account/setup machinery owns user lifecycle. `/Volumes` is the native mount/volume presentation root and InfiltratorOS installation never clears it. The public scratch tree at `/Temporary` is shared with every local account. The installer sets directory mode `0777` without a sticky bit, ordinary file mode `0666` and existing executable mode `0777`. Other users can read, change and delete this data. Where the filesystem supports default POSIX ACLs, ordinary new files and folders inherit sharing. An application can still request a stricter creation mode. Setup skips special files, symbolic links, nested mounts and multiply linked files so access changes stay within scratch storage.
 
 The installer uses `/System/Installation` for its short-lived workers, locks, status, boot configuration digest and recoverable failures. Legacy recovery entries move into a private `legacy.*` directory before public access is enabled. The installer never executes entries from this archive. Workers are removed when the dispatcher has finished. Successful runs leave a status summary and a disposable log archive. If archiving or a worker fails, the diagnostic records remain for recovery.
+
+## DataTypes
+
+On fresh installs and upgrades, InfiltratorOS creates five directories under `/System/Resources/DataTypes` for `Images`, `Video`, `Audio`, `Archives` and `Documents`. These five and the existing filesystem, clock and calendar directories make up the eight provider directories. The package sets their owner to `root:root` and their mode to `0755`. Independent provider packages install and update their own `.so` files. An OS upgrade leaves those files in place.
+
+Both the native `.run` installer and the downloadable `.deb` install the same module path. The native installer builds a package first. The shared directories contain the modules, and the installers stay outside the resource tree.
+
+| Directory under `/System/Resources/DataTypes` | Sample formats |
+|---|---|
+| `Images` | JPEG, PNG, SVG |
+| `Video` | MPEG, H.264, H.265, AV1 |
+| `Audio` | MP3, FLAC, AAC |
+| `Archives` | ZIP, TAR, 7Z, GZIP, LZMA, ZSTD, MP4, MKV, AVI |
+| `Documents` | PDF, ODF |
+
+For example, the JPEG sample installs `Images/sample-image-jpeg.so`. The samples are individually installable and recognise only their test records. Additional formats can use the same directories without changing the OS installer.
 
 ## Executable discovery
 

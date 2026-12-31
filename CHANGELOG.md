@@ -1,3 +1,8 @@
+## 1.0.177 — Create the five file provider directories
+
+- Create Images, Video, Audio, Archives and Documents under `/System/Resources/DataTypes` on installation and upgrade.
+- Check the exact directory list, ownership and permissions in the built package. The independent providers supply their own modules.
+
 ## 1.0.175 — Keep GTK development dependencies out of Calendar builds
 
 - Build the native Calendar About window with Cinnamon's GTK 3 runtime. This avoids pulling ICU development tools through the GTK development package.
