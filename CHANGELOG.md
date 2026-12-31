@@ -1,3 +1,8 @@
+## 1.0.176 — Create the five DataTypes directories
+
+- Create `Images`, `Video`, `Audio`, `Archives` and `Documents` under `/System/Resources/DataTypes` on installation and upgrade.
+- Verify all eight provider directories in the built package, including the existing filesystem, clock and calendar directories.
+
 ## 1.0.175 — Keep GTK development dependencies out of Calendar builds
 
 - Build the native Calendar About window with Cinnamon's GTK 3 runtime. This avoids pulling ICU development tools through the GTK development package.

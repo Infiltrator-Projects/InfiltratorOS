@@ -71,7 +71,7 @@ mkdir -p \
     "$PKGROOT/Volumes" \
     "$PKGROOT/Temporary"
 # InfiltratorOS supplies the directories. Each provider supplies its own .so.
-for group in Images Video Audio Containers Archives Compression Documents; do
+for group in Images Video Audio Archives Documents; do
     install -d -m 0755 "$SYSTEM_ROOT/Resources/DataTypes/$group"
 done
 chmod 0777 "$PKGROOT/Temporary"

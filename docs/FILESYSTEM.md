@@ -27,9 +27,7 @@ The native skeleton is:
 │   │   │   ├── Images/
 │   │   │   ├── Video/
 │   │   │   ├── Audio/
-│   │   │   ├── Containers/
 │   │   │   ├── Archives/
-│   │   │   ├── Compression/
 │   │   │   └── Documents/
 │   │   ├── Documentation/
 │   │   ├── Fonts/
@@ -61,7 +59,7 @@ The installer uses `/System/Installation` for its short-lived workers, locks, st
 
 ## DataTypes
 
-InfiltratorOS creates `/System/Resources/DataTypes` and the seven directories shown above on fresh installs and upgrades. They are owned by `root:root` with mode `0755`. Independent provider packages install and update their own `.so` files in the appropriate directory. An OS upgrade leaves those files in place.
+On fresh installs and upgrades, InfiltratorOS creates five directories under `/System/Resources/DataTypes` for `Images`, `Video`, `Audio`, `Archives` and `Documents`. These five and the existing filesystem, clock and calendar directories make up the eight provider directories. The package sets their owner to `root:root` and their mode to `0755`. Independent provider packages install and update their own `.so` files. An OS upgrade leaves those files in place.
 
 For example, a JPEG provider belongs in `Images` and a ZIP provider belongs in `Archives`. Additional formats can use the same directories without changing the OS installer.
 
