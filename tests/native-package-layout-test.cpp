@@ -108,17 +108,30 @@ static Names expected() {
 }
 static Names actual(const fs::path &package) {
     Names names;
+    const std::string root = "./System/Resources/DataTypes/";
+    Names directories{root};
+    for (const char *group : {"Images", "Video", "Audio", "Containers",
+                              "Archives", "Compression", "Documents"})
+        directories.insert(root + group + "/");
     for (const std::string &line : command_lines(
              "dpkg-deb -c " + shell_quote(package.string()))) {
         std::istringstream words(line);
         std::string permissions, owner, length, date, time, name;
         demand(static_cast<bool>(words >> permissions >> owner >> length >> date >> time >> name),
                "Invalid dpkg-deb file listing: " + line);
-        if (permissions[0] == 'd') continue;
+        if (permissions[0] == 'd') {
+            if (name.rfind(root, 0) == 0) {
+                demand(directories.erase(name) == 1, "Unexpected DataTypes directory: " + name);
+                demand(permissions == "drwxr-xr-x" && owner == "root/root",
+                       "Incorrect DataTypes directory permissions or owner: " + line);
+            }
+            continue;
+        }
         demand(permissions[0] == '-', "Package includes a symlink or special file: " + name);
         demand(name.rfind("./", 0) == 0, "Package contains non-relative path: " + name);
         add(names, name.substr(2));
     }
+    if (!directories.empty()) throw std::runtime_error("Missing directory: " + *directories.begin());
     return names;
 }
 int main(int argc, char **argv) {

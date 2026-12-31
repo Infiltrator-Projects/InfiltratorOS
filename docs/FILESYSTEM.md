@@ -22,8 +22,16 @@ The native skeleton is:
 │   │   └── Debug/
 │   ├── Resources/
 │   │   ├── Calendars/
-│   │   ├── Documentation/
 │   │   ├── Clocks/
+│   │   ├── DataTypes/
+│   │   │   ├── Images/
+│   │   │   ├── Video/
+│   │   │   ├── Audio/
+│   │   │   ├── Containers/
+│   │   │   ├── Archives/
+│   │   │   ├── Compression/
+│   │   │   └── Documents/
+│   │   ├── Documentation/
 │   │   ├── Fonts/
 │   │   ├── Locales/
 │   │   ├── Icons/
@@ -50,6 +58,12 @@ The native skeleton is:
 `/Users` is the root of user-owned spaces, but the InfiltratorOS package creates no named user directory; account/setup machinery owns user lifecycle. `/Volumes` is the native mount/volume presentation root and InfiltratorOS installation never clears it. The public scratch tree at `/Temporary` is shared with every local account. The installer sets directory mode `0777` without a sticky bit, ordinary file mode `0666` and existing executable mode `0777`. Other users can read, change and delete this data. Where the filesystem supports default POSIX ACLs, ordinary new files and folders inherit sharing. An application can still request a stricter creation mode. Setup skips special files, symbolic links, nested mounts and multiply linked files so access changes stay within scratch storage.
 
 The installer uses `/System/Installation` for its short-lived workers, locks, status, boot configuration digest and recoverable failures. Legacy recovery entries move into a private `legacy.*` directory before public access is enabled. The installer never executes entries from this archive. Workers are removed when the dispatcher has finished. Successful runs leave a status summary and a disposable log archive. If archiving or a worker fails, the diagnostic records remain for recovery.
+
+## DataTypes
+
+InfiltratorOS creates `/System/Resources/DataTypes` and the seven directories shown above on fresh installs and upgrades. They are owned by `root:root` with mode `0755`. Independent provider packages install and update their own `.so` files in the appropriate directory. An OS upgrade leaves those files in place.
+
+For example, a JPEG provider belongs in `Images` and a ZIP provider belongs in `Archives`. Additional formats can use the same directories without changing the OS installer.
 
 ## Executable discovery
 
