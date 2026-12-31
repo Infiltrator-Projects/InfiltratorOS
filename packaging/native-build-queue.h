@@ -14,12 +14,13 @@ struct ApplicationContract {
     std::string_view slug, repository, package, resource;
     bool queued;
 };
-inline constexpr std::array<ApplicationContract, 6> application_contracts{{
+inline constexpr std::array<ApplicationContract, 7> application_contracts{{
     {"system-monitor", "System-Monitor", "system-monitor", "/Programs/system-monitor", true},
     {"calculator", "Calculator", "calculator", "/Programs/calculator", true},
     {"calendar", "Calendar", "calendar", "/usr/libexec/calendar-about", true},
     {"files", "Files", "files", "/Programs/files", true},
     {"defragmenter", "Defragmenter", "defragmenter", "/Programs/defragmenter", true},
+    {"image-viewer", "Image-Viewer", "image-viewer", "/Programs/image-viewer", true},
     {"boot", "Boot", "infiltrator-boot", "/boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI", false}
 }};
 inline constexpr std::size_t queued_application_count() {

@@ -7,6 +7,9 @@
 /* The build queue, package path check and progress UI accept the same names. */
 static inline const char *native_datatype_folder(const char *slug, size_t length)
 {
+    /* Image Viewer is an application with its own installer and menu entry. */
+    if (length == sizeof("image-viewer") - 1 && memcmp(slug, "image-viewer", length) == 0)
+        return NULL;
     static const struct { const char *prefix, *folder; } groups[] = {
         {"image-", "Images"}, {"video-", "Video"}, {"audio-", "Audio"},
         {"archive-", "Archives"}, {"document-", "Documents"}

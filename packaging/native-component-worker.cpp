@@ -615,7 +615,13 @@ static bool package_resource_present(const Entry &entry) {
     std::error_code error;
     if (!fs::is_regular_file(entry.resource, error) || error) return false;
     const auto owned = lines(output({"/usr/bin/dpkg-query", "-L", entry.package}));
-    return std::find(owned.begin(), owned.end(), entry.resource) != owned.end();
+    if (std::find(owned.begin(), owned.end(), entry.resource) == owned.end()) return false;
+    if (entry.kind == "application" && entry.id == "image-viewer") {
+        constexpr auto desktop = "/usr/share/applications/image-viewer.desktop";
+        return access(entry.resource.c_str(), X_OK) == 0 && fs::is_regular_file(desktop, error) &&
+               std::find(owned.begin(), owned.end(), desktop) != owned.end();
+    }
+    return true;
 }
 static bool exact_installed_identity(const std::string &record, const std::string &version) {
     return !version.empty() && tabs(record) == Strings{"install ok installed", version, "amd64"};
@@ -1039,7 +1045,7 @@ Strings build_only_arguments(const Entry &entry, const fs::path &folder,
         if (!infiltrator_native::queue_application(entry.id))
             throw std::runtime_error("Application has no parallel build contract");
         Strings args{"--system-package-mode"};
-        if (entry.id == "system-monitor" || entry.id == "calculator")
+        if (entry.id == "system-monitor" || entry.id == "calculator" || entry.id == "image-viewer")
             args.insert(args.end(), {"--jobs", slots});
         args.insert(args.end(), {"--build-only", "--output", folder.string()});
         return args;
@@ -1403,6 +1409,8 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
 Strings application_build_dependencies(const Entry &e) {
     if (e.id == "system-monitor")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "pkg-config", "libgtk-3-dev"};
+    if (e.id == "image-viewer")
+        return {"build-essential", "binutils", "dpkg-dev", "git", "pkg-config", "libgtk-3-dev"};
     if (e.id == "calculator")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "debhelper", "libgtk-4-dev",
                 "pkg-config", "xvfb", "xauth", "tar", "gzip", "ca-certificates", "curl",
@@ -1482,7 +1490,7 @@ static bool can_build(const Entry &e) {
     if (e.kind == "application") {
         if (e.id == "files")
             return execute({"pkg-config", "--exists", "gtk4 >= 4.10", "libarchive"}) == 0;
-        if (e.id == "system-monitor")
+        if (e.id == "system-monitor" || e.id == "image-viewer")
             return execute({"pkg-config", "--exists", "gtk+-3.0 >= 3.22"}) == 0;
         if (e.id == "calculator")
             return execute({"pkg-config", "--exists", "gtk4"}) == 0;

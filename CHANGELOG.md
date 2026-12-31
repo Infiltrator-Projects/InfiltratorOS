@@ -1,3 +1,9 @@
+## 1.0.179 — Install Image Viewer by default
+
+- Build Image Viewer from its latest stable native installer. Verify the executable at `/Programs/image-viewer` and its applications menu entry on installation and upgrade.
+- Keep all 21 file providers in the default selection. Use **Open** in Image Viewer to view a JPEG, PNG or supported static SVG through the installed image modules.
+- Check the displayed pixels in all three formats and verify that repeat installations skip current packages.
+
 ## 1.0.178 — Install all 21 file providers by default
 
 - Download each provider’s latest stable native installer, verify the published digest and build its package locally.

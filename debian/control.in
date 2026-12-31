@@ -35,6 +35,10 @@ Description: InfiltratorOS branding and native application integration
  removed and its user-facing programs and private engines occupy the native /Programs and
  /System hierarchy.
  .
+ Image Viewer installs in /Programs with an applications menu entry.
+ The default selection includes 21 file providers, including the JPEG,
+ PNG and SVG modules used by Image Viewer.
+ .
  The operating system downloads the latest source installer from each of the
  31 calendar and 23 clock repositories. Each module is built locally with
  aggressive CPU-native optimization, LTO and measured two-pass PGO, checked
@@ -48,5 +52,5 @@ Description: InfiltratorOS branding and native application integration
  including separate Swap0, Swap1, XFS4 and XFS5 drivers. System-package mode installs each runtime SO and its
  illustrated PDF. It does not stage kernel or firmware adapters.
  .
- All five applications and independent provider source builds are eligible; concurrency is determined by CPU,
- memory and storage limits. Package transactions are serialised.
+ The build queue schedules all six applications and independent providers
+ according to available CPU, memory and storage. Package transactions are serialised.

@@ -31,7 +31,7 @@ jobs:
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libglib2.0-dev gettext libsqlite3-dev util-linux genisoimage dosfstools exfatprogs xfsprogs e2fsprogs autoconf automake libtool libgcrypt20-dev
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libglib2.0-dev gettext libsqlite3-dev util-linux genisoimage dosfstools exfatprogs xfsprogs e2fsprogs autoconf automake libtool libgcrypt20-dev xvfb xauth xdotool python3-gi gir1.2-gtk-3.0
       - name: Compile the production worker
         shell: bash
         run: |
@@ -44,10 +44,32 @@ jobs:
             $(pkg-config --libs libcurl json-c openssl) -ldl
           cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
              packaging/temporal-resources.json packaging/datatype-resources.json "$RUNNER_TEMP/native-tools/"
-      - name: Install and retry 21 file providers, 48 filesystems, a calendar and a clock
+      - name: Install and retry Image Viewer, 21 file providers, 48 filesystems, a calendar and a clock
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"
+      - name: Display real JPEG, PNG and SVG files with the installed Image Viewer
+        env:
+          GDK_BACKEND: x11
+          NO_AT_BRIDGE: '1'
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          cd "$RUNNER_TEMP"
+          # Reuse the image projects' pixel test and matching reference files.
+          fixture() {
+            curl --proto '=https' -fsS --retry 3 --max-time 60 \
+              "https://raw.githubusercontent.com/Infiltrator-Projects/Image-$1/$2/tests/$3" -o "$3"
+            echo "$4  $3" | sha256sum -c -
+          }
+          fixture PNG 03d8ac5bbd48051af3e5d3a2c3dfe347add1b517 window.py 32bdd02df2b95e67b9e793e1b528176ecfc18a2910d93938ccaab312f2cd7430
+          fixture JPEG 34774ca8f2e2934af8ba39c888369579fcc424ef coast.jpg 813cd8ab008bb41cb947ca51df4e6df859a99a0c02c37a9911824a0caa57dbed
+          fixture PNG 03d8ac5bbd48051af3e5d3a2c3dfe347add1b517 coast.png 3889a676f3bf00d9348e40887fdbf2700a8e5cffcd7be5f6358848433a4c7e0d
+          fixture SVG 6d0e50fbea8f64967a1d1dfd161d777a2e206ede coast.svg c904164f0357986bfa742edb63daa5228457d8b93bf264d5de343e613fca9ddb
+          for ext in jpg png svg; do
+            xvfb-run -a -s "-screen 0 1024x768x24" /usr/bin/python3 window.py \
+              coast "coast.$ext" "native-integration-logs/viewer-$ext.png"
+          done
       - name: Exercise every installed filesystem on both sector sizes
         run: |
           set -euo pipefail

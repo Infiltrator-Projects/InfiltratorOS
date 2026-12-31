@@ -495,15 +495,21 @@ int main(int argc, char **argv) {
               infiltrator_native::queue_candidate("calendar-armenian-traditional") &&
               !infiltrator_native::queue_candidate("boot"),
               "all selected provider families are eligible; BOOT is not a parallel build");
+        const auto viewer = application("image-viewer");
+        check(infiltrator_native::queued_applications.size() == 6 &&
+              viewer.repo == "Image-Viewer" && viewer.package == "image-viewer" &&
+              viewer.resource == "/Programs/image-viewer" && viewer.kind == "application" &&
+              !native_datatype_folder(viewer.id.data(), viewer.id.size()),
+              "Image Viewer is a separate application, not an image module");
         for (const auto app : infiltrator_native::queued_applications) {
-            check(infiltrator_native::queue_candidate(app), "all five applications are queued");
+            check(infiltrator_native::queue_candidate(app), "all six applications are queued");
             const auto e = application(std::string(app));
             check(!application_build_dependencies(e).empty(), "application prerequisites declared");
             auto args = build_only_arguments(e, "/tmp/output", "2");
             if (app == "calendar")
                 check(args == Strings({"--build-only", "--output-dir", "/tmp/output"}),
                       "Calendar build-only contract");
-            else if (app == "calculator" || app == "system-monitor")
+            else if (app == "calculator" || app == "system-monitor" || app == "image-viewer")
                 check(args == Strings({"--system-package-mode", "--jobs", "2", "--build-only", "--output", "/tmp/output"}),
                       "explicit application CPU reservation");
             else
@@ -511,7 +517,7 @@ int main(int argc, char **argv) {
                       "application-owned build-only contract");
         }
         {
-            // Execute the actual scheduler and subprocess path with five
+            // Execute the actual scheduler and subprocess path with six
             // disposable packages; no host package installation is performed.
             TempDir fixture(fs::temp_directory_path(), "native-all-apps-");
             std::vector<Job> jobs;
@@ -526,7 +532,7 @@ int main(int argc, char **argv) {
                 const auto package_tree = dir / "tree";
                 fs::create_directories(package_tree / "DEBIAN");
                 const auto version = app.id == "calendar" ? "1.2.3+nativepgo1" :
-                    app.id == "files" || app.id == "defragmenter" ? "1.2.3+native1" : "1.2.3";
+                    app.id == "files" || app.id == "defragmenter" || app.id == "image-viewer" ? "1.2.3+native1" : "1.2.3";
                 save(package_tree / "DEBIAN/control", "Package: " + app.package +
                      "\nVersion: " + version + "\nArchitecture: amd64\n"
                      "Maintainer: Test <test@example.invalid>\nDescription: disposable scheduler fixture\n");
@@ -563,7 +569,7 @@ int main(int argc, char **argv) {
                       "scheduler does not reserve compiler resources before lookup");
                 return asset;
             });
-            check(failures.empty(), "all five application native build paths execute successfully");
+            check(failures.empty(), "all six application native build paths execute successfully");
             // A current result must bypass both RUN execution and installation.
             const auto skipdir = fixture.path / "already-current";
             fs::create_directory(skipdir);

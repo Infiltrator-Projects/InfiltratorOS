@@ -23,7 +23,8 @@ static bool valid_slug(const char *slug)
         strcmp(slug, "calendar") == 0 ||
         strcmp(slug, "boot") == 0 ||
         strcmp(slug, "files") == 0 ||
-        strcmp(slug, "defragmenter") == 0) return true;
+        strcmp(slug, "defragmenter") == 0 ||
+        strcmp(slug, "image-viewer") == 0) return true;
     return starts_with(slug, "calendar-") || starts_with(slug, "clock-") ||
            starts_with(slug, "filesystem-") || native_datatype_folder(slug, strlen(slug));
 }

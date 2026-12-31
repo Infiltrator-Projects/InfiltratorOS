@@ -63,7 +63,7 @@ On fresh installs and upgrades, InfiltratorOS creates five directories under `/S
 
 Both the native `.run` installer and the downloadable `.deb` install the same module path. The native installer builds a package first. The shared directories contain the modules, and the installers stay outside the resource tree.
 
-| Directory under `/System/Resources/DataTypes` | Sample formats |
+| Directory under `/System/Resources/DataTypes` | Formats |
 |---|---|
 | `Images` | JPEG, PNG, SVG |
 | `Video` | MPEG, H.264, H.265, AV1 |
@@ -71,7 +71,7 @@ Both the native `.run` installer and the downloadable `.deb` install the same mo
 | `Archives` | ZIP, TAR, 7Z, GZIP, LZMA, ZSTD, MP4, MKV, AVI |
 | `Documents` | PDF, ODF |
 
-For example, the JPEG sample installs `Images/sample-image-jpeg.so`. The default OS installation selects all 21 samples. The worker obtains each native installer from its own latest stable release, verifies it, builds the package and checks that the installed package owns the expected module. The samples recognise only their test records. Additional formats can use the same directories without changing the OS installer.
+The default OS installation selects all 21 providers. The JPEG, PNG and SVG decoders retain the existing module paths, including `Images/sample-image-jpeg.so`, so upgrades replace the original modules in place. The worker obtains each native installer from its own latest stable release, verifies it, builds the package and checks that the installed package owns the expected module. Image Viewer runs from `/Programs/image-viewer` and uses these image modules to open files. Additional formats can use the same directories without changing the OS installer.
 
 ## Executable discovery
 

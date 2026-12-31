@@ -18,11 +18,19 @@ test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 48
 # Exercise the default file provider selection from the actual installation plan.
 "$tools/native-component-worker" --plan > "$logs/default.list"
 cmp "$logs/inventory.list" "$logs/default.list"
-mapfile -t datatypes < <(grep -E '^(image|video|audio|archive|document)-' "$logs/default.list")
+test "$(wc -l < "$logs/default.list")" -eq 130
+grep -Fxq image-viewer "$logs/default.list"
+# Use the installer's selectors. Image Viewer also begins with "image-".
+env INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' \
+    INFILTRATOROS_SELECTED_FILESYSTEMS='' "$tools/native-component-worker" --plan > "$logs/providers.list"
+mapfile -t datatypes < <(grep -vx boot "$logs/providers.list")
 test "${#datatypes[@]}" -eq 21
-slugs=("${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
+slugs=(image-viewer "${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
+package_name() {
+    if [[ $1 == image-viewer ]]; then echo "$1"; else echo "infiltrator-$1"; fi
+}
 for slug in "${slugs[@]}"; do
-    name="infiltrator-$slug"
+    name=$(package_name "$slug")
     if dpkg-query -W -f='${Status}' "$name" 2>/dev/null | grep -q '^install ok installed$'; then
         echo "Unexpected pre-existing package: $name" >&2
         exit 1
@@ -62,11 +70,17 @@ env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --qu
 for slug in "${slugs[@]}"; do
     grep -qx 'state=complete' "$stage/status/$slug-install.status"
     grep -qx 'progress=100' "$stage/status/$slug-install.status"
-    test "$(dpkg-query -W -f='${Status}' "infiltrator-$slug")" = 'install ok installed'
-    version=$(dpkg-query -W -f='${Version}' "infiltrator-$slug")
+    name=$(package_name "$slug")
+    test "$(dpkg-query -W -f='${Status}' "$name")" = 'install ok installed'
+    version=$(dpkg-query -W -f='${Version}' "$name")
     [[ "$version" =~ \+native(1|pgo[0-9]+)$ ]]
     printf '%s %s\n' "$slug" "$version" >> "$logs/installed-versions.txt"
 done
+test -x /Programs/image-viewer
+desktop=/usr/share/applications/image-viewer.desktop
+dpkg-query -L image-viewer | grep -Fx /Programs/image-viewer
+dpkg-query -L image-viewer | grep -Fx "$desktop"
+grep -Fx 'Exec=/Programs/image-viewer %f' "$desktop"
 for slug in "${datatypes[@]}"; do
     case "${slug%%-*}" in
         image) folder=Images ;;
@@ -79,6 +93,14 @@ for slug in "${datatypes[@]}"; do
     resource="/System/Resources/DataTypes/$folder/sample-$slug.so"
     test -s "$resource"
     dpkg-query -L "infiltrator-$slug" | grep -Fx "$resource"
+    if [[ $folder == Images ]]; then
+        version=$(dpkg-query -W -f='${Version}' "infiltrator-$slug")
+        dpkg --compare-versions "${version%%+native*}" ge 0.1.0
+        nm -D --undefined-only "$resource" > "$logs/$slug-imports.txt"
+        readelf -dW "$resource" > "$logs/$slug-dynamic.txt"
+        test ! -s "$logs/$slug-imports.txt"
+        if grep -F '(NEEDED)' "$logs/$slug-dynamic.txt"; then exit 1; fi
+    fi
     nm -D --defined-only --format=posix "$resource" | awk '{print $1}' |
         grep -Fx "infiltratr_${slug%%-*}_provider_v1"
 done
