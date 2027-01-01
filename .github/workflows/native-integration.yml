@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/native-integration.yml
       - tests/native-live-integration.sh
+      - tests/filesystem-packages.sh
       - tests/functional-filesystem.c
       - packaging/filesystem-*.json
       - packaging/temporal-resources.json
@@ -54,11 +55,13 @@ jobs:
           test "$(id -u)" -ne 0
           cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Isrc/infiltratr-common/include \
             tests/functional-filesystem.c -o "$RUNNER_TEMP/fs-check" -ldl
+          source tests/filesystem-packages.sh packaging
+          checked=0
           while read -r slug; do
             [[ "$slug" == filesystem-* ]] || continue
             id=${slug#filesystem-}
-            module=/System/Libraries/Filesystems/${id^^}.so
-            if [[ $id == exfat ]]; then module=/System/Libraries/Filesystems/exFAT.so; fi
+            module=${filesystem_modules[$slug]}
+            dpkg-query -L "${filesystem_packages[$slug]}" | grep -Fx "$module"
             for sector in 512 4096; do
               log="$RUNNER_TEMP/native-integration-logs/$id-$sector.txt"
               echo "Checking $id with $sector-byte sectors"
@@ -68,7 +71,9 @@ jobs:
                 *) grep -w 'compare' "$log" ;;
               esac
             done
+            checked=$((checked + 1))
           done < "$RUNNER_TEMP/native-integration-logs/inventory.list"
+          test "$checked" -eq 48
       - name: Retain actual scheduling and installation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

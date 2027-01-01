@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/provider-operations.yml
       - tests/release-install.sh
+      - tests/filesystem-packages.sh
       - tests/release-operations.py
       - packaging/filesystem-additional.json
       - packaging/filesystem-resources.json
@@ -30,7 +31,7 @@ jobs:
         if: matrix.kind == 'filesystem'
         with:
           repository: Infiltrator-Projects/Defragmenter
-          ref: 52157399c4ffc57f42e3eb2f277ff9afe0c1bd60
+          ref: 8752e187697d37a3550819351eff98700f781716 # Defragmenter 1.8.0-320
           submodules: true
           persist-credentials: false
           path: consumer

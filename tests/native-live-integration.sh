@@ -134,7 +134,7 @@ done
 echo "All 25 file providers passed native installation, ownership and ABI export checks"
 for slug in "${filesystems[@]}"; do
     id=${slug#filesystem-}
-    resource=$(awk -F'"' -v pkg="$slug" '$2=="package"{found=$4==pkg} found && $2=="resource"{print $4;exit}' "$stage/filesystem-resources.json" "$stage/filesystem-additional.json")
+    resource=${filesystem_modules[$slug]}
     [[ $resource == /System/Libraries/Filesystems/*.so ]]
     dpkg-query -L "$(package_name "$slug")" | grep -Fx "$resource" > /dev/null
     test -s "$resource"

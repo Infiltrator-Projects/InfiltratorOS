@@ -153,6 +153,7 @@ PY
         graphics /System/Libraries/Interface/Graphics.so >> inventory.tsv
     test "$(wc -l < inventory.tsv)" -eq 137
     test "$(cut -f1 inventory.tsv | sort -u | wc -l)" -eq 137
+    test "$(cut -f2 inventory.tsv | sort -u | wc -l)" -eq 137
     scp -P 22022 "${opts[@]}" inventory.tsv "$repo/tests/vm-guest.sh" oscheck@127.0.0.1:
     ;;
 desktop)

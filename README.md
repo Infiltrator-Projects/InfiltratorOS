@@ -27,14 +27,14 @@ This repository currently implements only the Linux-hosted upgrader. Standalone 
 
 InfiltratorOS itself is a portable Debian installer. The full selection uses 138 independent `.run` installers. Four desktop libraries, six applications, 54 calendar and clock modules, 48 filesystem providers and 25 file providers compile locally. BOOT builds and installs its own EFI image and records its release in SBAT.
 
-The 48 filesystem modules cover 55 named disk formats. [SYSV.so](https://github.com/Infiltrator-Projects/Filesystem-SysV-R4) implements eight related layouts with 32 format selectors. One installation of `filesystem-sysv` covers that family. Swap0 and Swap1 are page stores and cannot hold boot files.
+The 48 filesystem modules cover 55 named disk formats. [SysV.so](https://github.com/Infiltrator-Projects/Filesystem-SysV-R4) implements eight related layouts with 32 format selectors. One installation of `filesystem-sysv` covers that family. Swap0 and Swap1 are page stores and cannot hold boot files.
 
 | Format | Selection | Installed module |
 |---|---|---|
-| Swap0 bitmap | `swap0` | `SWAP0.so` |
-| Swap1 header | `swap` | `SWAP.so` |
-| XFS version 4 | `xfs4` | `XFS4.so` |
-| XFS version 5 | `xfs` | `XFS.so` |
+| Swap0 bitmap | `swap0` | `Swap 0.so` |
+| Swap1 header | `swap` | `Swap 1.so` |
+| XFS version 4 | `xfs4` | `XFS 4.so` |
+| XFS version 5 | `xfs` | `XFS 5.so` |
 
 Existing Swap1 and XFS5 selections retain their package identifiers. For installations with legacy media, include `swap0` and `xfs4` in the selection. All four are included by default.
 
