@@ -1,3 +1,7 @@
+## 1.0.186 — Graphics
+
+- Install graphics.so from the Graphics project as an independent desktop library in /System/Libraries. The full plan contains 138 entries.
+
 ## 1.0.185 — ASL repository
 
 - Build asl.so from the independent ASL project in the standard system installation.

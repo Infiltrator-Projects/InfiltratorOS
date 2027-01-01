@@ -495,7 +495,7 @@ int main(int argc, char **argv) {
               infiltrator_native::queue_candidate("calendar-armenian-traditional") &&
               !infiltrator_native::queue_candidate("boot"),
               "all selected provider families are eligible; BOOT is not a parallel build");
-        for (const auto &id : {"intuition", "gadtools", "asl"}) {
+        for (const auto &id : {"intuition", "gadtools", "asl", "graphics"}) {
             const auto library = application(id);
             check(library.slug() == id && library.package == id &&
                   library.resource == std::string("/System/Libraries/") + id + ".so" &&
@@ -512,7 +512,7 @@ int main(int argc, char **argv) {
         const auto viewer = application("image-viewer");
         check(build_dependency_packages(viewer) == Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
               "Image Viewer builds independently");
-        check(infiltrator_native::queued_applications.size() == 9 &&
+        check(infiltrator_native::queued_applications.size() == 10 &&
               viewer.repo == "Image-Viewer" && viewer.package == "image-viewer" &&
               viewer.resource == "/Programs/image-viewer" && viewer.kind == "application" &&
               !native_datatype_folder(viewer.id.data(), viewer.id.size()),

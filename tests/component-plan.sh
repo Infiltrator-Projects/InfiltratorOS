@@ -8,10 +8,10 @@ unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILT
 "$worker" --catalogue > "$work/all"
 "$worker" --plan > "$work/plan"
 cmp "$work/all" "$work/plan"
-[ "$(sort -u "$work/all" | wc -l)" -eq 137 ]
-[ "$(wc -l < "$work/all")" -eq 137 ]
+[ "$(sort -u "$work/all" | wc -l)" -eq 138 ]
+[ "$(wc -l < "$work/all")" -eq 138 ]
 grep -Fxq image-viewer "$work/all"
-for library in intuition gadtools asl; do grep -Fxq "$library" "$work/all"; done
+for library in intuition gadtools asl graphics; do grep -Fxq "$library" "$work/all"; done
 grep '^filesystem-' "$work/all" > "$work/filesystems"
 [ "$(wc -l < "$work/filesystems")" -eq 48 ]
 export INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' INFILTRATOROS_SELECTED_FILESYSTEMS=''
@@ -63,4 +63,4 @@ for group in APPLICATIONS TEMPORAL FILESYSTEMS DATATYPES; do
     [ ! -s "$work/plan" ]
 done
 if "$worker" --component ../files 2>/dev/null; then exit 1; fi
-echo 'All 137 native entries, 25 file providers, 48 filesystem selections and mixed subsets passed.'
+echo 'All 138 native entries, 25 file providers, 48 filesystem selections and mixed subsets passed.'

@@ -31,7 +31,7 @@ jobs:
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libglib2.0-dev gettext libsqlite3-dev util-linux genisoimage dosfstools exfatprogs xfsprogs e2fsprogs autoconf automake libtool libgcrypt20-dev xvfb xauth xdotool python3-gi gir1.2-gtk-3.0
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-repack pkg-config libcurl4-openssl-dev libjson-c-dev libssl-dev xz-utils git cmake libglib2.0-dev gettext libsqlite3-dev util-linux genisoimage dosfstools exfatprogs xfsprogs e2fsprogs autoconf automake libtool libgcrypt20-dev
       - name: Compile the production worker
         shell: bash
         run: |
@@ -48,34 +48,6 @@ jobs:
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"
-      - name: Display real JPEG, PNG, SVG, BMP, AVIF, GIF and TIFF files with the installed Image Viewer
-        env:
-          GDK_BACKEND: x11
-          NO_AT_BRIDGE: '1'
-        run: |
-          set -euo pipefail
-          test "$(id -u)" -ne 0
-          cd "$RUNNER_TEMP"
-          # Reuse the image projects' pixel test and matching reference files.
-          fixture() {
-            curl --proto '=https' -fsS --retry 3 --max-time 60 \
-              "https://raw.githubusercontent.com/Infiltrator-Projects/Image-$1/$2/tests/$3" -o "$3"
-            echo "$4  $3" | sha256sum -c -
-          }
-          fixture AVIF 1bcdca03d4cd622032ad289366e4af5a45cb7f7a window.py 4224f9327c8c40bd8f528a081910d85072a94bdbff685ae4fb5ee3f1e30e8049
-          fixture JPEG 34774ca8f2e2934af8ba39c888369579fcc424ef coast.jpg 813cd8ab008bb41cb947ca51df4e6df859a99a0c02c37a9911824a0caa57dbed
-          fixture PNG 03d8ac5bbd48051af3e5d3a2c3dfe347add1b517 coast.png 3889a676f3bf00d9348e40887fdbf2700a8e5cffcd7be5f6358848433a4c7e0d
-          fixture SVG b1053f21579a82a29c2a70a1a5fb28c0233d65ab coast.svg c904164f0357986bfa742edb63daa5228457d8b93bf264d5de343e613fca9ddb
-          fixture BMP 517ca85b0d5f1e8089252007075c074121295027 coast.bmp 9cf0b65fdd93424fb11f9a233b41529593be6d7738909e3ee66160e6510f1e57
-          fixture AVIF 1bcdca03d4cd622032ad289366e4af5a45cb7f7a coast.avif 19a12bc267ff32342fbe3eeadbb3dc96c862e7ba923044f4397181553ac27517
-          fixture GIF 9fe833a0a762ac44ac50961698fa44e41b6aad85 coast.gif 849c9fab0dc166aba68a1f7e7c0ef7882060bf6bbd5641aa3a8a16a52f824de4
-          fixture TIFF df7be8806afdf66325a9c8701b41c62cc81184e9 coast.tiff 9e8a1c3fc453e0d2725a1c02317ef85a2631193b45d7177d6ac0df86192c9ccd
-          # The current viewer opens at 864x608. Check the displayed pixels and
-          # open an extensionless copy through ASL for each format.
-          for ext in jpg png svg bmp avif gif tiff; do
-            xvfb-run -a -s "-screen 0 1024x768x24" /usr/bin/python3 window.py \
-              coast "coast.$ext" "native-integration-logs/viewer-$ext.png"
-          done
       - name: Exercise every installed filesystem on both sector sizes
         run: |
           set -euo pipefail

@@ -45,12 +45,13 @@ if [ "${1:-}" = "--verify-installer-bundle" ]; then
     "$inspect/native-component-worker" --catalogue > "$inspect/all"
     "$inspect/native-component-worker" --plan > "$inspect/plan"
     cmp -s "$inspect/all" "$inspect/plan"
-    test "$(wc -l < "$inspect/all")" -eq 137
-    test "$(sort -u "$inspect/all" | wc -l)" -eq 137
+    test "$(wc -l < "$inspect/all")" -eq 138
+    test "$(sort -u "$inspect/all" | wc -l)" -eq 138
     grep -Fxq boot "$inspect/all"
     grep -Fxq intuition "$inspect/all"
     grep -Fxq gadtools "$inspect/all"
     grep -Fxq asl "$inspect/all"
+    grep -Fxq graphics "$inspect/all"
     grep -Fxq image-viewer "$inspect/all"
     grep -Fxq image-bmp "$inspect/all"
     grep -Fxq image-avif "$inspect/all"
