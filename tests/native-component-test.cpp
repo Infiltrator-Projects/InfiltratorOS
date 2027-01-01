@@ -300,8 +300,8 @@ int main(int argc, char **argv) {
             const auto slug = entry.slug();
             check(entry.kind == "datatype" && infiltrator_native::queue_candidate(slug),
                   "file provider must use the native queue");
-            check(fs::path(entry.resource).filename() == slug + ".so",
-                  "installed file provider name");
+            check(entry.package == slug && fs::path(entry.resource).filename() == slug + ".so",
+                  "file provider package must match the module stem");
             check(build_dependency_packages(entry) ==
                   Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
                   "standalone provider toolchain");
@@ -323,6 +323,10 @@ int main(int argc, char **argv) {
             wrong.replace(wrong.find("/Images/"), 8, "/Audio/");
             save(file, wrong);
             rejects([&]() { (void)catalogue(file); }, "image assigned to audio directory");
+            wrong = read_file("packaging/datatype-resources.json");
+            wrong.insert(wrong.find("image-jpeg.so"), "wrong-");
+            save(file, wrong);
+            rejects([&]() { (void)catalogue(file); }, "wrong module name in the correct directory");
         }
         check(established.size() == 5, "established cardinality");
         check(additional.size() == 43, "additional cardinality");

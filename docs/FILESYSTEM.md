@@ -71,7 +71,7 @@ Both the native `.run` installer and the downloadable `.deb` install the same mo
 | `Archives` | ZIP, TAR, 7Z, GZIP, LZMA, ZSTD, MP4, MKV, AVI |
 | `Documents` | PDF, ODF |
 
-The default OS installation selects all 25 providers. Each filename is the lowercase project name followed by `.so`. Examples include `Images/image-jpeg.so`, `Video/video-h264.so` and `Archives/archive-mp4.so`. The worker obtains each native installer from its own latest stable release, verifies it, builds the package and checks that the installed package owns the expected module. Image Viewer runs from `/Programs/image-viewer` and uses these image modules to open files. Additional formats can use the same directories. Add a format to `packaging/datatype-resources.json` to include it in the default installation.
+The default OS installation selects all 25 providers. Each package uses the lowercase project name. Its only file has the same name followed by `.so`. Examples include `Images/image-jpeg.so`, `Video/video-h264.so` and `Archives/archive-mp4.so`. The worker obtains each native installer from its own latest stable release, verifies it, builds the package and checks that the installed package owns the expected module. Image Viewer runs from `/Programs/image-viewer` and uses these image modules to open files. Additional formats can use the same directories. Add a format to `packaging/datatype-resources.json` to include it in the default installation.
 
 ## Executable discovery
 

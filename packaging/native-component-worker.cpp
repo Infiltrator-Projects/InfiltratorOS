@@ -437,13 +437,13 @@ std::vector<Entry> catalogue(const fs::path &path, size_t expected = 0) {
         if (auto *kind = json_object_object_get(item, "kind"))
             e.kind = json_object_get_string(kind);
         const auto slug = e.slug();
-        const auto package = (slug == "filesystem-ntfs" || slug == "filesystem-ufs1")
-            ? slug : "infiltrator-" + slug;
         const char *folder = native_datatype_folder(slug.data(), slug.size());
+        const auto package = (folder || slug == "filesystem-ntfs" || slug == "filesystem-ufs1")
+            ? slug : "infiltrator-" + slug;
         if (folder) {
             const fs::path resource(e.resource);
             if (resource.parent_path() != fs::path("/System/Resources/DataTypes") / folder ||
-                resource.extension() != ".so")
+                resource.filename() != slug + ".so")
                 throw std::runtime_error("Incorrect file provider destination: " + e.repo);
         }
         if (!std::regex_match(e.repo, std::regex("[A-Za-z][A-Za-z0-9-]+")) ||

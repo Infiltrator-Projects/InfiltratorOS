@@ -4,7 +4,7 @@
     "id": "jpeg",
     "kind": "datatype",
     "name": "JPEG",
-    "package": "infiltrator-image-jpeg",
+    "package": "image-jpeg",
     "resource": "/System/Resources/DataTypes/Images/image-jpeg.so"
   },
   {
@@ -12,7 +12,7 @@
     "id": "png",
     "kind": "datatype",
     "name": "PNG",
-    "package": "infiltrator-image-png",
+    "package": "image-png",
     "resource": "/System/Resources/DataTypes/Images/image-png.so"
   },
   {
@@ -20,7 +20,7 @@
     "id": "svg",
     "kind": "datatype",
     "name": "SVG",
-    "package": "infiltrator-image-svg",
+    "package": "image-svg",
     "resource": "/System/Resources/DataTypes/Images/image-svg.so"
   },
   {
@@ -28,7 +28,7 @@
     "id": "bmp",
     "kind": "datatype",
     "name": "BMP",
-    "package": "infiltrator-image-bmp",
+    "package": "image-bmp",
     "resource": "/System/Resources/DataTypes/Images/image-bmp.so"
   },
   {
@@ -36,7 +36,7 @@
     "id": "avif",
     "kind": "datatype",
     "name": "AVIF",
-    "package": "infiltrator-image-avif",
+    "package": "image-avif",
     "resource": "/System/Resources/DataTypes/Images/image-avif.so"
   },
   {
@@ -44,7 +44,7 @@
     "id": "gif",
     "kind": "datatype",
     "name": "GIF",
-    "package": "infiltrator-image-gif",
+    "package": "image-gif",
     "resource": "/System/Resources/DataTypes/Images/image-gif.so"
   },
   {
@@ -52,7 +52,7 @@
     "id": "tiff",
     "kind": "datatype",
     "name": "TIFF",
-    "package": "infiltrator-image-tiff",
+    "package": "image-tiff",
     "resource": "/System/Resources/DataTypes/Images/image-tiff.so"
   },
   {
@@ -60,7 +60,7 @@
     "id": "mpeg",
     "kind": "datatype",
     "name": "MPEG",
-    "package": "infiltrator-video-mpeg",
+    "package": "video-mpeg",
     "resource": "/System/Resources/DataTypes/Video/video-mpeg.so"
   },
   {
@@ -68,7 +68,7 @@
     "id": "h264",
     "kind": "datatype",
     "name": "H.264",
-    "package": "infiltrator-video-h264",
+    "package": "video-h264",
     "resource": "/System/Resources/DataTypes/Video/video-h264.so"
   },
   {
@@ -76,7 +76,7 @@
     "id": "h265",
     "kind": "datatype",
     "name": "H.265",
-    "package": "infiltrator-video-h265",
+    "package": "video-h265",
     "resource": "/System/Resources/DataTypes/Video/video-h265.so"
   },
   {
@@ -84,7 +84,7 @@
     "id": "av1",
     "kind": "datatype",
     "name": "AV1",
-    "package": "infiltrator-video-av1",
+    "package": "video-av1",
     "resource": "/System/Resources/DataTypes/Video/video-av1.so"
   },
   {
@@ -92,7 +92,7 @@
     "id": "mp3",
     "kind": "datatype",
     "name": "MP3",
-    "package": "infiltrator-audio-mp3",
+    "package": "audio-mp3",
     "resource": "/System/Resources/DataTypes/Audio/audio-mp3.so"
   },
   {
@@ -100,7 +100,7 @@
     "id": "flac",
     "kind": "datatype",
     "name": "FLAC",
-    "package": "infiltrator-audio-flac",
+    "package": "audio-flac",
     "resource": "/System/Resources/DataTypes/Audio/audio-flac.so"
   },
   {
@@ -108,7 +108,7 @@
     "id": "aac",
     "kind": "datatype",
     "name": "AAC",
-    "package": "infiltrator-audio-aac",
+    "package": "audio-aac",
     "resource": "/System/Resources/DataTypes/Audio/audio-aac.so"
   },
   {
@@ -116,7 +116,7 @@
     "id": "zip",
     "kind": "datatype",
     "name": "ZIP",
-    "package": "infiltrator-archive-zip",
+    "package": "archive-zip",
     "resource": "/System/Resources/DataTypes/Archives/archive-zip.so"
   },
   {
@@ -124,7 +124,7 @@
     "id": "tar",
     "kind": "datatype",
     "name": "TAR",
-    "package": "infiltrator-archive-tar",
+    "package": "archive-tar",
     "resource": "/System/Resources/DataTypes/Archives/archive-tar.so"
   },
   {
@@ -132,7 +132,7 @@
     "id": "7z",
     "kind": "datatype",
     "name": "7Z",
-    "package": "infiltrator-archive-7z",
+    "package": "archive-7z",
     "resource": "/System/Resources/DataTypes/Archives/archive-7z.so"
   },
   {
@@ -140,7 +140,7 @@
     "id": "gzip",
     "kind": "datatype",
     "name": "GZIP",
-    "package": "infiltrator-archive-gzip",
+    "package": "archive-gzip",
     "resource": "/System/Resources/DataTypes/Archives/archive-gzip.so"
   },
   {
@@ -148,7 +148,7 @@
     "id": "lzma",
     "kind": "datatype",
     "name": "LZMA",
-    "package": "infiltrator-archive-lzma",
+    "package": "archive-lzma",
     "resource": "/System/Resources/DataTypes/Archives/archive-lzma.so"
   },
   {
@@ -156,7 +156,7 @@
     "id": "zstd",
     "kind": "datatype",
     "name": "ZSTD",
-    "package": "infiltrator-archive-zstd",
+    "package": "archive-zstd",
     "resource": "/System/Resources/DataTypes/Archives/archive-zstd.so"
   },
   {
@@ -164,7 +164,7 @@
     "id": "mp4",
     "kind": "datatype",
     "name": "MP4",
-    "package": "infiltrator-archive-mp4",
+    "package": "archive-mp4",
     "resource": "/System/Resources/DataTypes/Archives/archive-mp4.so"
   },
   {
@@ -172,7 +172,7 @@
     "id": "mkv",
     "kind": "datatype",
     "name": "MKV",
-    "package": "infiltrator-archive-mkv",
+    "package": "archive-mkv",
     "resource": "/System/Resources/DataTypes/Archives/archive-mkv.so"
   },
   {
@@ -180,7 +180,7 @@
     "id": "avi",
     "kind": "datatype",
     "name": "AVI",
-    "package": "infiltrator-archive-avi",
+    "package": "archive-avi",
     "resource": "/System/Resources/DataTypes/Archives/archive-avi.so"
   },
   {
@@ -188,7 +188,7 @@
     "id": "pdf",
     "kind": "datatype",
     "name": "PDF",
-    "package": "infiltrator-document-pdf",
+    "package": "document-pdf",
     "resource": "/System/Resources/DataTypes/Documents/document-pdf.so"
   },
   {
@@ -196,7 +196,7 @@
     "id": "odf",
     "kind": "datatype",
     "name": "ODF",
-    "package": "infiltrator-document-odf",
+    "package": "document-odf",
     "resource": "/System/Resources/DataTypes/Documents/document-odf.so"
   }
 ]

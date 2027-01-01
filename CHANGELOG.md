@@ -1,3 +1,8 @@
+## 1.0.190 — File provider package names
+
+- Match the package name to the module name for all 25 image, video, audio, archive and document providers. For example, package `image-jpeg` owns `Images/image-jpeg.so`.
+- Keep the existing directories and installation choices. Check each provider against its package name, file path and native exports.
+
 ## 1.0.189 — File provider names
 
 - Use the same names as all 25 provider projects. For example, the JPEG module is `Images/image-jpeg.so` and the H.264 module is `Video/video-h264.so` under `/System/Resources/DataTypes`.

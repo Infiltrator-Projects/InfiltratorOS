@@ -35,8 +35,8 @@ source "$(dirname "$0")/filesystem-packages.sh" "$tools"
 package_name() {
     case "$1" in
         filesystem-*) echo "${filesystem_packages[$1]}" ;;
-        image-viewer|intuition|gadtools|asl|graphics) echo "$1" ;;
-        *) echo "infiltrator-$1" ;;
+        clock-*|calendar-*) echo "infiltrator-$1" ;;
+        *) echo "$1" ;;
     esac
 }
 for slug in "${slugs[@]}"; do
@@ -119,15 +119,15 @@ for slug in "${datatypes[@]}"; do
     esac
     resource="/System/Resources/DataTypes/$folder/$slug.so"
     test -s "$resource"
-    dpkg-query -L "infiltrator-$slug" | grep -Fx "$resource"
-    if [[ $folder == Images ]]; then
-        version=$(dpkg-query -W -f='${Version}' "infiltrator-$slug")
-        dpkg --compare-versions "${version%%+native*}" ge 0.2.1
-        nm -D --undefined-only "$resource" > "$logs/$slug-imports.txt"
-        readelf -dW "$resource" > "$logs/$slug-dynamic.txt"
-        test ! -s "$logs/$slug-imports.txt"
-        if grep -F '(NEEDED)' "$logs/$slug-dynamic.txt"; then exit 1; fi
-    fi
+    dpkg-query -L "$slug" | grep -Fx "$resource"
+    version=$(dpkg-query -W -f='${Version}' "$slug")
+    if [[ $folder == Images ]]; then minimum=0.2.3; else minimum=0.0.5; fi
+    dpkg --compare-versions "${version%%+native*}" ge "$minimum"
+    test -z "$(dpkg-query -W -f='${Depends}${Pre-Depends}${Recommends}${Suggests}${Enhances}' "$slug")"
+    nm -D --undefined-only "$resource" > "$logs/$slug-imports.txt"
+    readelf -dW "$resource" > "$logs/$slug-dynamic.txt"
+    test ! -s "$logs/$slug-imports.txt"
+    if grep -F '(NEEDED)' "$logs/$slug-dynamic.txt"; then exit 1; fi
     nm -D --defined-only --format=posix "$resource" | awk '{print $1}' |
         grep -Fx "infiltratr_${slug%%-*}_provider_v1"
 done
