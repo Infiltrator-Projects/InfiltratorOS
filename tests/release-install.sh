@@ -58,9 +58,7 @@ mkdir -p "$stage/status"
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
 test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq "$catalogue_count"
 case "$group" in
-    filesystem)
-        count=48
-        source "$(dirname "$0")/filesystem-packages.sh" "$stage" ;;
+    filesystem) count=48 ;;
     calendar) count=31 ;;
     clock) count=23 ;;
     app-calendar) count=4; selection=(calendar calendar-gregorian clock-standard-24 clock-standard-12) ;;
@@ -74,6 +72,9 @@ else
     grep "^$group-" "$stage/catalogue.list" > "$stage/selected.list"
 fi
 test "$(sort -u "$stage/selected.list" | wc -l)" -eq "$count"
+if grep -q '^filesystem-' "$stage/selected.list"; then
+    source "$(dirname "$0")/filesystem-packages.sh" "$stage"
+fi
 while read -r slug; do
     [[ $slug != boot ]]
     grep -Fxq "$slug" "$stage/catalogue.list"
