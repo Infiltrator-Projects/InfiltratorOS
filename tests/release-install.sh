@@ -48,8 +48,8 @@ else
     catalogue_count=138
     deb=$control/os.deb
     curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-time 240 \
-        https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.191/infiltratoros_1.0.191_amd64.deb -o "$deb"
-    echo "b67727a400990ceb5d461bd67837a9f1903fe432820990b58f326d3f24e1a772  $deb" | sha256sum -c -
+        https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.192/infiltratoros_1.0.192_amd64.deb -o "$deb"
+    echo "e5ef5faf8ee9984d7a4085e799308eeaff66d2b7fa274bb18c994b8a5bf9140a  $deb" | sha256sum -c -
     dpkg-deb -e "$deb" "$control/scripts"
     sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
         "$control/scripts/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$stage"

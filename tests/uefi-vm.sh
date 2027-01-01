@@ -8,8 +8,8 @@ dir=$RUNNER_TEMP/vm
 mkdir -p "$dir/evidence"
 cd "$dir"
 out=$dir/evidence
-deb=infiltratoros_1.0.191_amd64.deb
-base=https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.191
+deb=infiltratoros_1.0.192_amd64.deb
+base=https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.192
 opts=(-i "$dir/guest-key" -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$dir/hosts" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=6 -o LogLevel=ERROR)
 guest() { ssh -p 22022 "${opts[@]}" oscheck@127.0.0.1 "$@"; }
 run_guest() { guest sudo bash /home/oscheck/vm-guest.sh "$@"; }
@@ -109,7 +109,7 @@ users:
 ssh_pwauth: false
 disable_root: true
 EOF
-    printf 'instance-id: ios-191\nlocal-hostname: ios-vm\n' > meta-data
+    printf 'instance-id: ios-192\nlocal-hostname: ios-vm\n' > meta-data
     cloud-localds seed.img user-data meta-data
     phase=initial
     launch -drive if=virtio,format=raw,file="$dir/seed.img",readonly=on \
@@ -165,7 +165,7 @@ install)
     download "$base/$deb" "$deb"
     download "$base/SHA256SUMS.txt" sums
     grep -F "  $deb" sums | sha256sum -c -
-    echo "b67727a400990ceb5d461bd67837a9f1903fe432820990b58f326d3f24e1a772  $deb" | sha256sum -c -
+    echo "e5ef5faf8ee9984d7a4085e799308eeaff66d2b7fa274bb18c994b8a5bf9140a  $deb" | sha256sum -c -
     sha256sum "$deb" > "$out/package.sha256"
     scp -P 22022 "${opts[@]}" "$deb" oscheck@127.0.0.1:
     run_guest install | tee "$out/apt-install"
@@ -200,7 +200,7 @@ audit)
     run_guest report > "$out/records-before"
     run_guest errors > "$out/diagnostics-before"
     guest 'sudo cat /proc/sys/kernel/random/boot_id' > "$out/before.id"
-    guest 'sudo test ! -e /run/ios-191-random-boot-test && sudo touch /run/ios-191-random-boot-test'
+    guest 'sudo test ! -e /run/ios-192-random-boot-test && sudo touch /run/ios-192-random-boot-test'
     guest 'sudo cat /System/Installation/Records/last-provision.status' | tee "$out/summary"
     if grep -q '^state=running$' "$out/summary"; then echo 'Queue still active, refusing power off'; exit 1; fi
     picture before-poweroff
@@ -219,7 +219,7 @@ reboot)
         exit 1
     fi
     ! cmp -s "$out/before.id" "$out/installed.id" || exit 1
-    guest 'test ! -e /run/ios-191-random-boot-test'
+    guest 'test ! -e /run/ios-192-random-boot-test'
     for ((i=0;i<60;i++)); do guest 'pgrep -x -u oscheck cinnamon >/dev/null' && break; sleep 2; done
     sleep 7
     picture cinnamon-start

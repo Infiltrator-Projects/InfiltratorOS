@@ -1,4 +1,4 @@
-name: InfiltratorOS 1.0.191 full Mint install and Secure Boot
+name: InfiltratorOS 1.0.192 full Mint install and Secure Boot
 on:
   workflow_dispatch:
   push:
@@ -45,7 +45,7 @@ jobs:
         run: bash tests/uefi-vm.sh mintboot
       - name: Verify Secure Boot, enrolled owner and Mint Cinnamon
         run: bash tests/uefi-vm.sh desktop
-      - name: Install the published 1.0.191 DEB with all 138 components
+      - name: Install the published 1.0.192 DEB with all 138 components
         run: bash tests/uefi-vm.sh install
       - name: Wait for the native build queue and serial package transactions
         run: bash tests/uefi-vm.sh watch 10200
