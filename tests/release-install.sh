@@ -34,9 +34,8 @@ cleanup() {
     exit "$rc"
 }
 trap cleanup EXIT
-if [[ $group == calendar || $group == clock || $group == app-calendar ]]; then
-    # Exercise the code under test, including its prerequisite selection.
-    # The older release bundle unconditionally installs ICU for these groups.
+if [[ $group == filesystem || $group == calendar || $group == clock || $group == app-calendar ]]; then
+    # Exercise the current worker with the manifests from the same commit.
     c++ -std=c++17 -O2 -Wall -Wextra -Werror -Wpedantic -pthread \
         $(pkg-config --cflags libcurl json-c openssl) -Isrc/infiltratr-common/include \
         packaging/native-component-worker.cpp -o "$stage/native-component-worker" \
@@ -59,7 +58,9 @@ mkdir -p "$stage/status"
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
 test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq "$catalogue_count"
 case "$group" in
-    filesystem) count=48 ;;
+    filesystem)
+        count=48
+        source "$(dirname "$0")/filesystem-packages.sh" "$stage" ;;
     calendar) count=31 ;;
     clock) count=23 ;;
     app-calendar) count=4; selection=(calendar calendar-gregorian clock-standard-24 clock-standard-12) ;;
@@ -83,7 +84,8 @@ while read -r slug; do
     grep -qx 'state=complete' "$stage/status/$slug-install.status"
     grep -qx 'progress=100' "$stage/status/$slug-install.status"
     case "$slug" in
-        filesystem-*|calendar-*|clock-*) pkg=infiltrator-$slug ;;
+        filesystem-*) pkg=${filesystem_packages[$slug]} ;;
+        calendar-*|clock-*) pkg=infiltrator-$slug ;;
         *) pkg=$slug ;;
     esac
     test "$(dpkg-query -W -f='${Status}' "$pkg")" = 'install ok installed'

@@ -333,9 +333,9 @@ int main(int argc, char **argv) {
         };
         for (const auto &expected : std::vector<RenamedProvider>{
             {"ntfs", "Filesystem-NTFS", "filesystem-ntfs",
-             "/System/Filesystems/NTFS.so", "v1.0.116", "filesystem-ntfs-1.0.116-native-installer.run"},
+             "/System/Filesystems/NTFS.so", "v1.0.117", "filesystem-ntfs-1.0.117-native-installer.run"},
             {"ufs1", "Filesystem-UFS1", "filesystem-ufs1",
-             "/System/Filesystems/UFS1.so", "v1.0.113", "filesystem-ufs1-1.0.113-native-installer.run"},
+             "/System/Filesystems/UFS1.so", "v1.0.114", "filesystem-ufs1-1.0.114-native-installer.run"},
             {"xfs4", "Filesystem-XFS4", "infiltrator-filesystem-xfs4",
              "/System/Filesystems/XFS4.so", "v0.1.0", "filesystem-xfs4-0.1.0-native-installer.run"},
             {"swap0", "Filesystem-Swap0", "infiltrator-filesystem-swap0",
