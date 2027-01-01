@@ -32,7 +32,7 @@ mapfile -t datatypes < <(grep -vx boot "$logs/providers.list")
 test "${#datatypes[@]}" -eq 25
 slugs=(asl gadtools intuition graphics image-viewer "${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
 package_name() {
-    if [[ $1 =~ ^(image-viewer|intuition|gadtools|asl|graphics)$ ]]; then echo "$1"; else echo "infiltrator-$1"; fi
+    if [[ $1 =~ ^(image-viewer|intuition|gadtools|asl|graphics|filesystem-ntfs|filesystem-ufs1)$ ]]; then echo "$1"; else echo "infiltrator-$1"; fi
 }
 for slug in "${slugs[@]}"; do
     name=$(package_name "$slug")
@@ -131,7 +131,7 @@ for slug in "${filesystems[@]}"; do
     id=${slug#filesystem-}
     resource="/System/Filesystems/${id^^}.so"
     if [[ "$id" == exfat ]]; then resource=/System/Filesystems/exFAT.so; fi
-    dpkg-query -L "infiltrator-$slug" | grep -Fx "$resource" > /dev/null
+    dpkg-query -L "$(package_name "$slug")" | grep -Fx "$resource" > /dev/null
     test -s "$resource"
     "$stage/native-component-worker" --validate-common-v2 "$resource" "$id"
     nm -D --undefined-only "$resource" > "$logs/$id-imports.txt"
@@ -145,8 +145,8 @@ for slug in "${filesystems[@]}"; do
 done
 test -s /System/Resources/Documentation/Filesystem-VMFS6.pdf
 test -s '/System/Resources/Calendars/Islamic Umm al-Qura Calendar.so'
-for pair in filesystem-ofs=0.1.32 filesystem-ffs=1.0.39 filesystem-pfs3=1.1.4 filesystem-vmfs=0.4.0 filesystem-sysv=1.0.4 filesystem-swap0=0.1.1 filesystem-swap=1.1.0 filesystem-xfs4=0.1.0 filesystem-xfs=1.1.0 filesystem-qnx6=0.5.0 filesystem-btrfs=1.0.23 filesystem-ntfs=1.0.38 filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18 filesystem-minix1=1.0.4 filesystem-minix2=1.0.4; do
-    version=$(dpkg-query -W -f='${Version}' "infiltrator-${pair%=*}")
+for pair in filesystem-ofs=0.1.32 filesystem-ffs=1.0.39 filesystem-pfs3=1.1.4 filesystem-vmfs=0.4.0 filesystem-sysv=1.0.4 filesystem-swap0=0.1.1 filesystem-swap=1.1.0 filesystem-xfs4=0.1.0 filesystem-xfs=1.1.0 filesystem-qnx6=0.5.0 filesystem-btrfs=1.0.23 filesystem-ntfs=1.0.116 filesystem-ufs1=1.0.113 filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18 filesystem-minix1=1.0.4 filesystem-minix2=1.0.4; do
+    version=$(dpkg-query -W -f='${Version}' "$(package_name "${pair%=*}")")
     dpkg --compare-versions "${version%%+native*}" ge "${pair#*=}"
 done
 test ! -e "$stage/status/boot-install.status"

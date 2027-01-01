@@ -3,7 +3,7 @@
     "id": "ntfs",
     "name": "NTFS",
     "repository": "Filesystem-NTFS",
-    "package": "infiltrator-filesystem-ntfs",
+    "package": "filesystem-ntfs",
     "resource": "/System/Filesystems/NTFS.so"
   },
   {
@@ -155,7 +155,7 @@
     "id": "ufs1",
     "name": "UFS1",
     "repository": "Filesystem-UFS1",
-    "package": "infiltrator-filesystem-ufs1",
+    "package": "filesystem-ufs1",
     "resource": "/System/Filesystems/UFS1.so",
     "qualification": "experimental; independent real-media mutation and recovery not qualified"
   },

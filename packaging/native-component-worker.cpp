@@ -437,6 +437,8 @@ std::vector<Entry> catalogue(const fs::path &path, size_t expected = 0) {
         if (auto *kind = json_object_object_get(item, "kind"))
             e.kind = json_object_get_string(kind);
         const auto slug = e.slug();
+        const auto package = (slug == "filesystem-ntfs" || slug == "filesystem-ufs1")
+            ? slug : "infiltrator-" + slug;
         const char *folder = native_datatype_folder(slug.data(), slug.size());
         if (folder) {
             const fs::path resource(e.resource);
@@ -448,7 +450,7 @@ std::vector<Entry> catalogue(const fs::path &path, size_t expected = 0) {
             (!folder && !std::regex_match(slug, std::regex("(?:calendar|clock|filesystem)-[a-z0-9-]+"))) ||
             (e.kind == "datatype") != (folder != nullptr) ||
             e.id != slug.substr(slug.find('-') + 1) ||
-            !ids.insert(slug).second || e.package != "infiltrator-" + slug ||
+            !ids.insert(slug).second || e.package != package ||
             e.resource.empty() || e.resource[0] != '/')
             throw std::runtime_error("Untrusted native provider catalogue entry " + std::to_string(i + 1) +
                                      " in " + path.string() + ": " + e.repo);
