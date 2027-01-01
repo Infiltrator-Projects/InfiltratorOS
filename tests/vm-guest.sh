@@ -119,7 +119,7 @@ install)
     echo 'previous' > "$old/native-worker.example/font-rollback/test"
     chmod 0600 "$old/legacy/public/notes"
     stat -c '%n %u:%g %a' /Temporary "$old"
-    apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 -y install ./infiltratoros_1.0.171_amd64.deb > /root/install.log 2>&1 || { tail -60 /root/install.log; exit 1; }
+    apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 -y install ./infiltratoros_1.0.191_amd64.deb > /root/install.log 2>&1 || { tail -60 /root/install.log; exit 1; }
     stat -c '%n %u:%g %a' /Temporary "$old" "$old/legacy/public" "$old/legacy/public/notes" "$root"
     grep -qx previous "$root"/legacy.*/native-worker.example/font-rollback/test
     test ! -e "$old/native-worker.example"
@@ -196,14 +196,14 @@ verify)
     sha256sum /System/Filesystems/{BFS,HFS,MINIX3}.so
     bash "$0" trust
     test -s /boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI
-    test "$(dpkg-query -W -f='${Version}' infiltratoros)" = 1.0.171
-    bash "$0" packages | awk -F'\t' '$2!="install ok installed" || $4!="present" || $3 !~ /[+]native(1|pgo[0-9]+)$/ {print; err++} END {if(NR!=107||err) exit 1}'
+    test "$(dpkg-query -W -f='${Version}' infiltratoros)" = 1.0.191
+    bash "$0" packages | awk -F'\t' '$2!="install ok installed" || $4!="present" || $3 !~ /[+]native(1|pgo[0-9]+)$/ {print; err++} END {if(NR!=137||err) exit 1}'
     systemctl is-active graphical.target
     pgrep -u oscheck -x cinnamon
     test -z "$(dpkg --audit)"
     test -z "$(find "$root" -maxdepth 1 -name 'native-worker.*' -print -quit)"
     grep -qx previous "$root"/legacy.*/native-worker.example/font-rollback/test
     sudo -u nobody grep -qx public /Temporary/InfiltratorOS/legacy/public/notes
-    echo 'All 108 results verified, 107 installed packages, signed BOOT through Shim, Secure Boot enforced and Cinnamon active.'
+    echo 'All 138 results verified, 137 installed packages, signed BOOT through Shim, Secure Boot enforced and Cinnamon active.'
     ;;
 esac

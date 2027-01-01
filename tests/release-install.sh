@@ -44,12 +44,12 @@ if [[ $group == filesystem || $group == calendar || $group == clock || $group ==
        packaging/temporal-resources.json packaging/datatype-resources.json "$stage/"
     catalogue_count=138
 else
-    # The pinned 1.0.171 runtime predates the 21 DataTypes providers.
-    catalogue_count=108
+    # Check the published worker and the package identities in its own manifests.
+    catalogue_count=138
     deb=$control/os.deb
     curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-time 240 \
-        https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.171/infiltratoros_1.0.171_amd64.deb -o "$deb"
-    echo "75c19e9e514b70c65c449cabe58938d34a201d94cd96bfe3c7858b59a8ca36fe  $deb" | sha256sum -c -
+        https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.191/infiltratoros_1.0.191_amd64.deb -o "$deb"
+    echo "b67727a400990ceb5d461bd67837a9f1903fe432820990b58f326d3f24e1a772  $deb" | sha256sum -c -
     dpkg-deb -e "$deb" "$control/scripts"
     sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
         "$control/scripts/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$stage"
