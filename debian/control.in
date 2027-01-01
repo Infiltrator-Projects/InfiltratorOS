@@ -36,8 +36,8 @@ Description: InfiltratorOS branding and native application integration
  /System hierarchy.
  .
  Image Viewer installs in /Programs with an applications menu entry.
- The default selection includes 21 file providers, including the JPEG,
- PNG and SVG modules used by Image Viewer.
+ The 23 default file providers include JPEG, PNG, SVG, BMP and AVIF
+ image modules for Image Viewer and other applications.
  .
  The operating system downloads the latest source installer from each of the
  31 calendar and 23 clock repositories. Each module is built locally with

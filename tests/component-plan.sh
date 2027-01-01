@@ -8,15 +8,15 @@ unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILT
 "$worker" --catalogue > "$work/all"
 "$worker" --plan > "$work/plan"
 cmp "$work/all" "$work/plan"
-[ "$(sort -u "$work/all" | wc -l)" -eq 131 ]
-[ "$(wc -l < "$work/all")" -eq 131 ]
+[ "$(sort -u "$work/all" | wc -l)" -eq 133 ]
+[ "$(wc -l < "$work/all")" -eq 133 ]
 grep -Fxq image-viewer "$work/all"
 grep -Fxq file-requester "$work/all"
 grep '^filesystem-' "$work/all" > "$work/filesystems"
 [ "$(wc -l < "$work/filesystems")" -eq 48 ]
 export INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' INFILTRATOROS_SELECTED_FILESYSTEMS=''
-# An unset DataTypes selector chooses all 21 even when other provider groups are empty.
-printf '%s\n' boot image-jpeg image-png image-svg video-mpeg video-h264 video-h265 video-av1 \
+# An unset DataTypes selector chooses all 23 even when other provider groups are empty.
+printf '%s\n' boot image-jpeg image-png image-svg image-bmp image-avif video-mpeg video-h264 video-h265 video-av1 \
     audio-mp3 audio-flac audio-aac archive-zip archive-tar archive-7z archive-gzip archive-lzma \
     archive-zstd archive-mp4 archive-mkv archive-avi document-pdf document-odf > "$work/datatypes"
 "$worker" --plan | cmp - "$work/datatypes"
@@ -33,6 +33,8 @@ printf '%s\n' image-viewer file-requester boot image-jpeg image-png image-svg | 
 # A format selection never selects its own application or requester.
 INFILTRATOROS_SELECTED_DATATYPES=image-jpeg "$worker" --plan > "$work/plan"
 printf '%s\n' boot image-jpeg | cmp - "$work/plan"
+INFILTRATOROS_SELECTED_DATATYPES=image-avif,image-bmp,image-avif "$worker" --plan > "$work/plan"
+printf '%s\n' boot image-bmp image-avif | cmp - "$work/plan"
 if INFILTRATOROS_SELECTED_DATATYPES=image-viewer "$worker" --plan > "$work/plan" 2>/dev/null; then exit 1; fi
 [ ! -s "$work/plan" ]
 while IFS= read -r slug; do
@@ -61,4 +63,4 @@ for group in APPLICATIONS TEMPORAL FILESYSTEMS DATATYPES; do
     [ ! -s "$work/plan" ]
 done
 if "$worker" --component ../files 2>/dev/null; then exit 1; fi
-echo 'All 131 native entries, 21 file providers, 48 filesystem selections and mixed subsets passed.'
+echo 'All 133 native entries, 23 file providers, 48 filesystem selections and mixed subsets passed.'

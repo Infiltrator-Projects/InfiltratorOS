@@ -18,14 +18,16 @@ test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 48
 # Exercise the default file provider selection from the actual installation plan.
 "$tools/native-component-worker" --plan > "$logs/default.list"
 cmp "$logs/inventory.list" "$logs/default.list"
-test "$(wc -l < "$logs/default.list")" -eq 131
+test "$(wc -l < "$logs/default.list")" -eq 133
 grep -Fxq file-requester "$logs/default.list"
 grep -Fxq image-viewer "$logs/default.list"
+grep -Fxq image-bmp "$logs/default.list"
+grep -Fxq image-avif "$logs/default.list"
 # Use the installer's selectors. Image Viewer also begins with "image-".
 env INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' \
     INFILTRATOROS_SELECTED_FILESYSTEMS='' "$tools/native-component-worker" --plan > "$logs/providers.list"
 mapfile -t datatypes < <(grep -vx boot "$logs/providers.list")
-test "${#datatypes[@]}" -eq 21
+test "${#datatypes[@]}" -eq 23
 slugs=(file-requester image-viewer "${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
 package_name() {
     if [[ $1 == image-viewer ]]; then echo "$1"; else echo "infiltrator-$1"; fi
@@ -122,7 +124,7 @@ for slug in "${datatypes[@]}"; do
     nm -D --defined-only --format=posix "$resource" | awk '{print $1}' |
         grep -Fx "infiltratr_${slug%%-*}_provider_v1"
 done
-echo "All 21 file providers passed native installation, ownership and ABI export checks"
+echo "All 23 file providers passed native installation, ownership and ABI export checks"
 for slug in "${filesystems[@]}"; do
     id=${slug#filesystem-}
     resource="/System/Filesystems/${id^^}.so"

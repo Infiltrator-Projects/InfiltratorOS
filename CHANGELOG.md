@@ -1,3 +1,9 @@
+## 1.0.182 — Install BMP and AVIF with the default image providers
+
+- Build BMP and AVIF through their own verified native `.run` installers. The default plan now includes 23 file providers and 133 jobs in total.
+- Keep both formats independently selectable. Choosing Image Viewer alone still selects FileRequester without choosing any image formats.
+- Check the installed BMP and AVIF modules, displayed images and FileRequester thumbnails in the native integration test.
+
 ## 1.0.181 — Include FileRequester in custom Image Viewer installations
 
 - Selecting only Image Viewer also schedules FileRequester through its own verified native installer. A full installation still runs each selected job once.

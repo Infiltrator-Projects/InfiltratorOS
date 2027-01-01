@@ -24,6 +24,22 @@
     "resource": "/System/Resources/DataTypes/Images/sample-image-svg.so"
   },
   {
+    "repository": "Image-BMP",
+    "id": "bmp",
+    "kind": "datatype",
+    "name": "BMP",
+    "package": "infiltrator-image-bmp",
+    "resource": "/System/Resources/DataTypes/Images/sample-image-bmp.so"
+  },
+  {
+    "repository": "Image-AVIF",
+    "id": "avif",
+    "kind": "datatype",
+    "name": "AVIF",
+    "package": "infiltrator-image-avif",
+    "resource": "/System/Resources/DataTypes/Images/sample-image-avif.so"
+  },
+  {
     "repository": "Video-MPEG",
     "id": "mpeg",
     "kind": "datatype",
