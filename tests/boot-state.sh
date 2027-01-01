@@ -7,8 +7,8 @@ trap 'rm -rf "$root"' EXIT
 themes="$root/usr/share/plymouth/themes"
 base="$themes/infiltratoros/infiltratoros"
 state="$root/status"
-selector="$root/System/Commands/InfiltratorOS/select-theme"
-mkdir -p "$state" "$themes/infiltratoros" "$(dirname "$selector")" "$root/etc/plymouth" \
+selector="$root/System/Commands/InfiltratorOS/Select Theme"
+mkdir -p "$state/Checksums" "$themes/infiltratoros" "$(dirname "$selector")" "$root/etc/plymouth" \
     "$root/etc/default" "$root/boot/grub" "$root/etc/initramfs-tools" "$root/usr/sbin"
 mkdir -p "$root/proc/self" "$root/dev/block" "$root/dev/disk/by-uuid"
 info="$root/proc/self/mountinfo"
@@ -47,7 +47,7 @@ echo changed >> "$root/boot/initrd.img-test"
 run 6
 echo changed >> "$root/boot/grub/grub.cfg"
 if RESULT=1 configure_boot "$root" "$state"; then exit 1; fi
-[ ! -e "$state/boot-config.sha256" ]
+[ ! -e "$state/Checksums/boot-config.sha256" ]
 run 8
 run 8
 rm "$root/boot/initrd.img-test"

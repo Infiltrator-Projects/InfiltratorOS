@@ -57,8 +57,8 @@ jobs:
           while read -r slug; do
             [[ "$slug" == filesystem-* ]] || continue
             id=${slug#filesystem-}
-            module=/System/Filesystems/${id^^}.so
-            if [[ $id == exfat ]]; then module=/System/Filesystems/exFAT.so; fi
+            module=/System/Libraries/Filesystems/${id^^}.so
+            if [[ $id == exfat ]]; then module=/System/Libraries/Filesystems/exFAT.so; fi
             for sector in 512 4096; do
               log="$RUNNER_TEMP/native-integration-logs/$id-$sector.txt"
               echo "Checking $id with $sector-byte sectors"

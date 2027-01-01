@@ -1,3 +1,10 @@
+## 1.0.192 — Native filesystem layout
+
+- Discover all 127 providers and four interface libraries under /System/Libraries, grouped by purpose.
+- Use the desktop names for launchers and group command helpers by owner.
+- Group 23 font faces by family and 1,233 icons by purpose. Keep verified inventories in /System/Installation/Checksums.
+- Separate active installation work, records, locks, logs and recovery data. Locate the module loader for each running kernel version.
+
 ## 1.0.190 — File provider package names
 
 - Match the package name to the module name for all 25 image, video, audio, archive and document providers. For example, package `image-jpeg` owns `Images/image-jpeg.so`.

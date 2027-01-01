@@ -18,21 +18,18 @@ full-screen onboarding art and the 168 SVG parking movement diagrams are not
 simple standalone desktop icons and were not converted into this set.
 
 The repository stores `mercedes-icons-v1.tar.xz` as one file. The DEB
-contains the flat checksum inventory `InfiltratorOS-icons.sha256` under
-`/System/Resources/Documentation/`. It contains no catalogue artwork.
+contains the [installed inventory](installed.sha256) as
+`/System/Installation/Checksums/icons.sha256`. It contains no catalogue artwork.
 
-During installation, `ensure-native-icons` checks the installed files first.
+During installation, `Ensure Native Icons` checks the installed files first.
 When icons are missing or damaged, it downloads the archive from a fixed
 Git revision and verifies its SHA-256 before extraction.
 The expected digest is
 `8d55ccbe5f1eefe3800ab12578a641524742b9482410d95757317434523b342c`.
 
-The installer verifies all 1,233 files before replacing any icons. Names
-such as `adapter-default-arrow_link_icon.png` preserve the application
-and day/night variant directly in `/System/Resources/Icons/`. Each file
+The installer verifies all 1,233 files before replacing any icons. The installed inventory maps each original checksum to its group and filename in `/System/Resources/Icons/`. Each file
 is independent. No archive, `Seed` directory or application subdirectory
-is retained. Migration removes only unchanged legacy copies from the old
-`mercedes` tree. Removing InfiltratorOS leaves locally changed and extra
+is retained. Migration removes only unchanged legacy copies from the old flat and `mercedes` layouts. Removing InfiltratorOS leaves locally changed and extra
 files in place.
 
 **Rights:** these are extracted manufacturer artworks. The APK files are not

@@ -5,7 +5,7 @@
     "kind": "datatype",
     "name": "JPEG",
     "package": "image-jpeg",
-    "resource": "/System/Resources/DataTypes/Images/image-jpeg.so"
+    "resource": "/System/Libraries/Images/JPEG.so"
   },
   {
     "repository": "Image-PNG",
@@ -13,7 +13,7 @@
     "kind": "datatype",
     "name": "PNG",
     "package": "image-png",
-    "resource": "/System/Resources/DataTypes/Images/image-png.so"
+    "resource": "/System/Libraries/Images/PNG.so"
   },
   {
     "repository": "Image-SVG",
@@ -21,7 +21,7 @@
     "kind": "datatype",
     "name": "SVG",
     "package": "image-svg",
-    "resource": "/System/Resources/DataTypes/Images/image-svg.so"
+    "resource": "/System/Libraries/Images/SVG.so"
   },
   {
     "repository": "Image-BMP",
@@ -29,7 +29,7 @@
     "kind": "datatype",
     "name": "BMP",
     "package": "image-bmp",
-    "resource": "/System/Resources/DataTypes/Images/image-bmp.so"
+    "resource": "/System/Libraries/Images/BMP.so"
   },
   {
     "repository": "Image-AVIF",
@@ -37,7 +37,7 @@
     "kind": "datatype",
     "name": "AVIF",
     "package": "image-avif",
-    "resource": "/System/Resources/DataTypes/Images/image-avif.so"
+    "resource": "/System/Libraries/Images/AVIF.so"
   },
   {
     "repository": "Image-GIF",
@@ -45,7 +45,7 @@
     "kind": "datatype",
     "name": "GIF",
     "package": "image-gif",
-    "resource": "/System/Resources/DataTypes/Images/image-gif.so"
+    "resource": "/System/Libraries/Images/GIF.so"
   },
   {
     "repository": "Image-TIFF",
@@ -53,7 +53,7 @@
     "kind": "datatype",
     "name": "TIFF",
     "package": "image-tiff",
-    "resource": "/System/Resources/DataTypes/Images/image-tiff.so"
+    "resource": "/System/Libraries/Images/TIFF.so"
   },
   {
     "repository": "Video-MPEG",
@@ -61,7 +61,7 @@
     "kind": "datatype",
     "name": "MPEG",
     "package": "video-mpeg",
-    "resource": "/System/Resources/DataTypes/Video/video-mpeg.so"
+    "resource": "/System/Libraries/Video/MPEG.so"
   },
   {
     "repository": "Video-H264",
@@ -69,7 +69,7 @@
     "kind": "datatype",
     "name": "H.264",
     "package": "video-h264",
-    "resource": "/System/Resources/DataTypes/Video/video-h264.so"
+    "resource": "/System/Libraries/Video/H.264.so"
   },
   {
     "repository": "Video-H265",
@@ -77,7 +77,7 @@
     "kind": "datatype",
     "name": "H.265",
     "package": "video-h265",
-    "resource": "/System/Resources/DataTypes/Video/video-h265.so"
+    "resource": "/System/Libraries/Video/H.265.so"
   },
   {
     "repository": "Video-AV1",
@@ -85,7 +85,7 @@
     "kind": "datatype",
     "name": "AV1",
     "package": "video-av1",
-    "resource": "/System/Resources/DataTypes/Video/video-av1.so"
+    "resource": "/System/Libraries/Video/AV1.so"
   },
   {
     "repository": "Audio-MP3",
@@ -93,7 +93,7 @@
     "kind": "datatype",
     "name": "MP3",
     "package": "audio-mp3",
-    "resource": "/System/Resources/DataTypes/Audio/audio-mp3.so"
+    "resource": "/System/Libraries/Audio/MP3.so"
   },
   {
     "repository": "Audio-FLAC",
@@ -101,7 +101,7 @@
     "kind": "datatype",
     "name": "FLAC",
     "package": "audio-flac",
-    "resource": "/System/Resources/DataTypes/Audio/audio-flac.so"
+    "resource": "/System/Libraries/Audio/FLAC.so"
   },
   {
     "repository": "Audio-AAC",
@@ -109,7 +109,7 @@
     "kind": "datatype",
     "name": "AAC",
     "package": "audio-aac",
-    "resource": "/System/Resources/DataTypes/Audio/audio-aac.so"
+    "resource": "/System/Libraries/Audio/AAC.so"
   },
   {
     "repository": "Archive-ZIP",
@@ -117,7 +117,7 @@
     "kind": "datatype",
     "name": "ZIP",
     "package": "archive-zip",
-    "resource": "/System/Resources/DataTypes/Archives/archive-zip.so"
+    "resource": "/System/Libraries/Archives/ZIP.so"
   },
   {
     "repository": "Archive-TAR",
@@ -125,7 +125,7 @@
     "kind": "datatype",
     "name": "TAR",
     "package": "archive-tar",
-    "resource": "/System/Resources/DataTypes/Archives/archive-tar.so"
+    "resource": "/System/Libraries/Archives/TAR.so"
   },
   {
     "repository": "Archive-7Z",
@@ -133,7 +133,7 @@
     "kind": "datatype",
     "name": "7Z",
     "package": "archive-7z",
-    "resource": "/System/Resources/DataTypes/Archives/archive-7z.so"
+    "resource": "/System/Libraries/Archives/7z.so"
   },
   {
     "repository": "Archive-GZIP",
@@ -141,7 +141,7 @@
     "kind": "datatype",
     "name": "GZIP",
     "package": "archive-gzip",
-    "resource": "/System/Resources/DataTypes/Archives/archive-gzip.so"
+    "resource": "/System/Libraries/Archives/GZIP.so"
   },
   {
     "repository": "Archive-LZMA",
@@ -149,7 +149,7 @@
     "kind": "datatype",
     "name": "LZMA",
     "package": "archive-lzma",
-    "resource": "/System/Resources/DataTypes/Archives/archive-lzma.so"
+    "resource": "/System/Libraries/Archives/LZMA.so"
   },
   {
     "repository": "Archive-ZSTD",
@@ -157,7 +157,7 @@
     "kind": "datatype",
     "name": "ZSTD",
     "package": "archive-zstd",
-    "resource": "/System/Resources/DataTypes/Archives/archive-zstd.so"
+    "resource": "/System/Libraries/Archives/Zstandard.so"
   },
   {
     "repository": "Archive-MP4",
@@ -165,7 +165,7 @@
     "kind": "datatype",
     "name": "MP4",
     "package": "archive-mp4",
-    "resource": "/System/Resources/DataTypes/Archives/archive-mp4.so"
+    "resource": "/System/Libraries/Archives/MP4.so"
   },
   {
     "repository": "Archive-MKV",
@@ -173,7 +173,7 @@
     "kind": "datatype",
     "name": "MKV",
     "package": "archive-mkv",
-    "resource": "/System/Resources/DataTypes/Archives/archive-mkv.so"
+    "resource": "/System/Libraries/Archives/MKV.so"
   },
   {
     "repository": "Archive-AVI",
@@ -181,7 +181,7 @@
     "kind": "datatype",
     "name": "AVI",
     "package": "archive-avi",
-    "resource": "/System/Resources/DataTypes/Archives/archive-avi.so"
+    "resource": "/System/Libraries/Archives/AVI.so"
   },
   {
     "repository": "Document-PDF",
@@ -189,7 +189,7 @@
     "kind": "datatype",
     "name": "PDF",
     "package": "document-pdf",
-    "resource": "/System/Resources/DataTypes/Documents/document-pdf.so"
+    "resource": "/System/Libraries/Documents/PDF.so"
   },
   {
     "repository": "Document-ODF",
@@ -197,6 +197,6 @@
     "kind": "datatype",
     "name": "ODF",
     "package": "document-odf",
-    "resource": "/System/Resources/DataTypes/Documents/document-odf.so"
+    "resource": "/System/Libraries/Documents/ODF.so"
   }
 ]

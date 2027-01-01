@@ -2,9 +2,9 @@
 
 This directory contains 23 SHA-256-distinct MB Corpo and Daimler TTF files. The
 authoritative SHA-256 manifest is [SHA256SUMS](SHA256SUMS). InfiltratorOS verifies
-every listed binary during packaging and installs all 23 **directly** into
+every listed binary during packaging and installs all 23 by family under
 `/System/Resources/Fonts`. The packaged SHA-256 inventory is placed at
-`/System/Resources/Documentation/InfiltratorOS-fonts.sha256`. There is no
+`/System/Installation/Checksums/fonts.sha256`. There is no
 installed font seed, second resource copy or runtime font acquisition.
 
 Three earlier 1.000 MB Corpo builds were removed in favour of the newer 1.010
@@ -25,7 +25,6 @@ names and are retained separately. No Roboto or Liberation Sans fonts are
 bundled in this font collection.
 
 InfiltratorOS owns these native fonts as Debian package files; individual application uninstallers do not remove them.
-Other independent Infiltrator applications may still reference the older
-three filenames; updating their font contracts is a separate change.
+The [installed inventory](installed.sha256) pairs each digest with its family and face.
 
 The audited internal family names and application-specific selections are documented in [docs/FONT-ROLES.md](../../docs/FONT-ROLES.md).

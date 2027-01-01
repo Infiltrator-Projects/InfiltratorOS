@@ -1,6 +1,6 @@
 # InfiltratorOS filesystem execution model — one `.so`, all consumers
 
-Each format's canonical driver is one trusted Common V2 `.so` under `/System/Filesystems/`. Applications load their hosted interfaces; BOOT currently uses transitional EFI drivers, while firmware-compatible Common V2 module loading remains a separate qualification target. The planned kernel bridge will use the same format engines. The [single-filesystem-module contract](https://github.com/Infiltrator-Projects/Filesystems/blob/main/docs/UNIFIED_FILESYSTEM_MODULE_ARCHITECTURE.md) defines cross-project ownership.
+Each format's canonical driver is one trusted Common V2 `.so` under `/System/Libraries/Filesystems/`. Applications load their hosted interfaces; BOOT currently uses transitional EFI drivers, while firmware-compatible Common V2 module loading remains a separate qualification target. The planned kernel bridge will use the same format engines. The [single-filesystem-module contract](https://github.com/Infiltrator-Projects/Filesystems/blob/main/docs/UNIFIED_FILESYSTEM_MODULE_ARCHITECTURE.md) defines cross-project ownership.
 
 ## Generic kernel integration is owned by the OS
 

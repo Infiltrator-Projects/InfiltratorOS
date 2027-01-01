@@ -23,7 +23,7 @@ int main(int argc, char **argv)
     unsigned int major, minor, patch;
     char trailing;
     char runtime[sizeof(system.release) + sizeof("InfiltratorOS-")];
-    const char *parents[] = {"/System", "Kernel", "Runtime", runtime};
+    const char *parents[] = {"/System", "Kernel", system.release, "Runtime"};
     int directory = AT_FDCWD;
 
     if (argc != 2 || geteuid() != 0 || uname(&system) != 0)
@@ -33,7 +33,12 @@ int main(int argc, char **argv)
         (major == 0 && minor == 1 && patch < 6) ||
         (major == 0 && minor == 0))
         return 0;
-    snprintf(runtime, sizeof(runtime), "InfiltratorOS-%s", system.release);
+    /* A running kernel from before the directory transition keeps its own loader. */
+    if (major == 0 && minor == 1 && patch < 10) {
+        snprintf(runtime, sizeof(runtime), "InfiltratorOS-%s", system.release);
+        parents[2] = "Runtime";
+        parents[3] = runtime;
+    }
     for (size_t index = 0; index < sizeof(parents) / sizeof(parents[0]); ++index) {
         int child = openat(directory, parents[index], O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
 

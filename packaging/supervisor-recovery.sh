@@ -3,7 +3,7 @@
 # Check both levels before trusting a lock, journal or existing run directory.
 prepare_status_root() (
     root=$1
-    for path in "${root%/*}" "$root"; do
+    for path in "${root%/*}" "$root" "$root/Checksums" "$root/Locks" "$root/Records" "$root/Recovery" "$root/Work"; do
         [ ! -L "$path" ] || return 1
         if [ ! -e "$path" ]; then mkdir -m 0755 -- "$path" || return 1; fi
         if [ ! -d "$path" ] || [ "$(stat -c %u -- "$path")" != "$(id -u)" ]; then
@@ -32,16 +32,16 @@ check_legacy_workers() (
 # remove a possibly orphaned worker's source or package files.
 recover_abandoned_supervisor() (
     root=$1
-    summary="$root/last-provision.status"
+    summary="$root/Records/last-provision.status"
     [ -f "$summary" ] && [ ! -L "$summary" ] || return 0
     grep -Fxq 'state=running' "$summary" || return 0
     previous=$(sed -n 's/^stage=//p' "$summary")
-    case "$previous" in "$root"/native-worker.*) ;; *) return 1 ;; esac
-    [ "${previous%/*}" = "$root" ] && [ -d "$previous" ] && [ ! -L "$previous" ] &&
+    case "$previous" in "$root/Work"/native-worker.*) ;; *) return 1 ;; esac
+    [ "${previous%/*}" = "$root/Work" ] && [ -d "$previous" ] && [ ! -L "$previous" ] &&
         [ "$(stat -c '%u:%a' "$previous")" = "$(id -u):755" ] || return 1
     [ -f "$previous/supervisor-started" ] || return 0
     printf '%s\n' 'Previous provisioning supervisor terminated; retained for diagnosis.' > "$previous/FAILED" || return 1
-    temporary=$(mktemp "$root/.recovered-summary.XXXXXXXX") || return 1
+    temporary=$(mktemp "$root/Records/.recovered-summary.XXXXXXXX") || return 1
     printf 'state=failed\nstage=%s\n' "$previous" > "$temporary" || return 1
     chmod 0644 "$temporary" && mv -fT -- "$temporary" "$summary"
 )
@@ -76,7 +76,7 @@ prepare_disposable_logs() (
 archive_completed_run() (
     root=$1
     stage=$2
-    [ "${stage%/*}" = "$root" ] && [ -d "$stage" ] && [ ! -L "$stage" ] || return 1
+    [ "${stage%/*}" = "$root/Work" ] && [ -d "$stage" ] && [ ! -L "$stage" ] || return 1
     case "${stage##*/}" in native-worker.*) ;; *) return 1 ;; esac
     [ -f "$stage/SUPERVISOR_REAPED" ] || return 1
     archive=$(mktemp "$root/.provision-logs.XXXXXXXX") || return 1
@@ -92,4 +92,38 @@ archive_completed_run() (
     chmod 0600 "$archive" || return 1
     prepare_disposable_logs "$root" || return 1
     mv -fT -- "$archive" "$root/Logs/last-provision-logs.tar.gz" || return 1
+)
+
+
+# Migrate only known installer-owned state after taking the provisioning lock.
+# Unknown files and unresolved jobs remain intact.
+migrate_installation_records() (
+    base=$1
+    for path in "$base"/*.lock "$base"/boot-config.sha256 "$base"/last-provision.status "$base"/legacy.* "$base"/native-worker.*; do
+        [ -e "$path" ] && [ ! -L "$path" ] || continue
+        [ "$(stat -c %u -- "$path")" = "$(id -u)" ] || continue
+        case "${path##*/}" in
+            provision.lock|provision-pending.lock)
+                # The new lock has already been acquired. An empty, inactive
+                # legacy lock contains no installation data.
+                if [ -f "$path" ] && [ ! -s "$path" ] && [ -f "$base/Locks/${path##*/}" ]; then
+                    rm -f -- "$path" || return 1
+                    continue
+                fi
+                group=Locks ;;
+            *.lock) [ -f "$path" ] || continue; group=Locks ;;
+            boot-config.sha256) group=Checksums ;;
+            last-provision.status)
+                if grep -qx 'state=running' "$path"; then
+                    group=Recovery
+                else
+                    group=Records
+                fi ;;
+            native-worker.*) [ -f "$path/FAILED" ] && [ -f "$path/SUPERVISOR_REAPED" ] || continue; group=Recovery ;;
+            legacy.*) group=Recovery ;;
+            *) continue ;;
+        esac
+        target="$base/$group/${path##*/}"
+        if [ ! -e "$target" ] && [ ! -L "$target" ]; then mv -T -- "$path" "$target" || return 1; fi
+    done
 )

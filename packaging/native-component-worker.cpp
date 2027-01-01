@@ -230,7 +230,7 @@ fs::path stage_dir() {
     const std::string runtime = environment("INFILTRATOROS_INSTALL_RUNTIME");
     if (runtime.empty()) return ROOT;
     const fs::path path = fs::canonical(runtime);
-    if (path.parent_path() != ROOT ||
+    if (path.parent_path() != ROOT / "Work" ||
         path.filename().string().rfind("native-worker.", 0) != 0)
         throw std::runtime_error("Invalid native run directory");
     return path;
@@ -440,8 +440,37 @@ std::vector<Entry> catalogue(const fs::path &path, size_t expected = 0) {
         const char *folder = native_datatype_folder(slug.data(), slug.size());
         if (folder) {
             const fs::path resource(e.resource);
-            if (resource.parent_path() != fs::path("/System/Resources/DataTypes") / folder ||
-                resource.filename() != slug + ".so")
+            static const std::map<std::string, std::string> installed_names{
+                {"image-jpeg", "JPEG.so"},
+                {"image-png", "PNG.so"},
+                {"image-svg", "SVG.so"},
+                {"image-bmp", "BMP.so"},
+                {"image-avif", "AVIF.so"},
+                {"image-gif", "GIF.so"},
+                {"image-tiff", "TIFF.so"},
+                {"video-mpeg", "MPEG.so"},
+                {"video-h264", "H.264.so"},
+                {"video-h265", "H.265.so"},
+                {"video-av1", "AV1.so"},
+                {"audio-mp3", "MP3.so"},
+                {"audio-flac", "FLAC.so"},
+                {"audio-aac", "AAC.so"},
+                {"archive-zip", "ZIP.so"},
+                {"archive-tar", "TAR.so"},
+                {"archive-7z", "7z.so"},
+                {"archive-gzip", "GZIP.so"},
+                {"archive-lzma", "LZMA.so"},
+                {"archive-zstd", "Zstandard.so"},
+                {"archive-mp4", "MP4.so"},
+                {"archive-mkv", "MKV.so"},
+                {"archive-avi", "AVI.so"},
+                {"document-pdf", "PDF.so"},
+                {"document-odf", "ODF.so"},
+            };
+            const auto expected = installed_names.find(slug);
+            if (expected == installed_names.end() ||
+                resource.parent_path() != fs::path("/System/Libraries") / folder ||
+                resource.filename() != expected->second)
                 throw std::runtime_error("Incorrect file provider destination: " + e.repo);
         }
         if (!std::regex_match(e.repo, std::regex("[A-Za-z][A-Za-z0-9-]+")) ||
@@ -1539,8 +1568,8 @@ static int run_selected_builds(std::vector<Entry> chosen, const fs::path &status
         if (!slugs.insert(entry.slug()).second || !infiltrator_native::queue_candidate(entry.slug()))
             throw std::runtime_error("Invalid or duplicate build selection");
     for (const auto &slug : slugs)
-        locks.emplace_back(std::make_unique<Lock>(ROOT / (slug + ".lock")));
-    Lock global(ROOT / "native-install.lock");
+        locks.emplace_back(std::make_unique<Lock>(ROOT / "Locks" / (slug + ".lock")));
+    Lock global(ROOT / "Locks" / "native-install.lock");
     setenv("DEBIAN_FRONTEND", "noninteractive", 1);
     setenv("TMPDIR", statuses.c_str(), 1);
     TempDir scratch(statuses, "smart-build-");
@@ -1625,8 +1654,8 @@ int smart_queue(const std::vector<Entry> &entries) {
 // enter the same isolated build and Debian recovery pipeline.
 static int install_boot(const Entry &entry, const fs::path &statuses) {
     Status status(statuses, entry.slug());
-    Lock owner(ROOT / (entry.slug() + ".lock"));
-    Lock global(ROOT / "native-install.lock");
+    Lock owner(ROOT / "Locks" / (entry.slug() + ".lock"));
+    Lock global(ROOT / "Locks" / "native-install.lock");
     setenv("DEBIAN_FRONTEND", "noninteractive", 1);
     setenv("TMPDIR", statuses.c_str(), 1);
     try {
@@ -1653,9 +1682,10 @@ static int install_boot(const Entry &entry, const fs::path &statuses) {
 }
 int individual(const Entry &entry) {
     if (geteuid() != 0) throw std::runtime_error("Native installation requires root");
-    fs::create_directories(ROOT);
+    fs::create_directories(ROOT / "Locks");
+    fs::create_directories(ROOT / "Records");
     const auto stage = stage_dir();
-    const auto statuses = stage == ROOT ? stage : stage / "status";
+    const auto statuses = stage == ROOT ? ROOT / "Records" : stage / "status";
     fs::create_directories(statuses);
     if (entry.id == "boot" && entry.kind == "application") return install_boot(entry, statuses);
     return run_selected_builds({entry}, statuses);

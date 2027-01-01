@@ -79,7 +79,7 @@ sh tests/supervisor-recovery.sh
 sh tests/shared-temporary.sh
 sh tests/boot-state.sh
 sh tests/font-cache.sh
-grep -Fq '"/System/Installation/native-worker."' packaging/start-native-install.c
+grep -Fq '"/System/Installation/Work/native-worker."' packaging/start-native-install.c
 
 mkdir -p "$WORK/native-checks"
 printf '%s\n' 'known-good-native-installer' > "$WORK/native.run"

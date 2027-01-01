@@ -5,23 +5,23 @@ set -eu
 case "${1:-}" in abort-install|abort-upgrade) ;; *) exit 0 ;; esac
 # @BOOTSTRAP_FONT_FUNCTIONS@
 root=/System/Installation
-pending="$root/preinstall-@VERSION@.pending"
+pending="$root/Records/preinstall-@VERSION@.pending"
 [ -f "$pending" ] && [ ! -L "$pending" ] || exit 0
 stage=$(cat "$pending")
 case "$stage" in
-    "$root"/native-worker.*) ;;
+    "$root/Work"/native-worker.*) ;;
     *) exit 0 ;;
 esac
-[ "${stage%/*}" = "$root" ] && [ -d "$stage" ] && [ ! -L "$stage" ] &&
+[ "${stage%/*}" = "$root/Work" ] && [ -d "$stage" ] && [ ! -L "$stage" ] &&
     [ "$(stat -c '%u:%a' "$stage")" = 0:755 ] || exit 0
 bootstrap_rollback_fonts "$stage" "" ||
     echo 'InfiltratorOS could not fully restore the early font changes; see retained stage.' >&2
 touch "$stage/early-failed"
 rm -f -- "$pending"
 # Only update the shared summary if it still describes this aborted run.
-if grep -Fxq "stage=$stage" "$root/last-provision.status"; then
+if grep -Fxq "stage=$stage" "$root/Records/last-provision.status"; then
     printf 'state=failed\nstage=%s\n' "$stage" > "$root/.abort-summary.$$"
     chmod 0644 "$root/.abort-summary.$$"
-    mv -f -- "$root/.abort-summary.$$" "$root/last-provision.status"
+    mv -f -- "$root/.abort-summary.$$" "$root/Records/last-provision.status"
 fi
 exit 0

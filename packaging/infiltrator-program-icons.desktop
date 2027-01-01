@@ -2,7 +2,7 @@
 Type=Application
 Name=InfiltratorOS Native Program Icons
 Comment=Show the installed application's approved artwork in Cinnamon/Nemo
-Exec=/System/Commands/InfiltratorOS/activate-program-icons
+Exec="/System/Commands/InfiltratorOS/Activate Program Icons"
 OnlyShowIn=X-Cinnamon;
 NoDisplay=true
 Terminal=false

@@ -147,10 +147,10 @@ for source in sys.argv[1:]:
     for entry in json.loads(Path(source).read_text()):
         print(entry["package"], entry["resource"], sep="\t")
 PY
-    printf '%s\t%s\n' system-monitor /Programs/system-monitor calculator /Programs/calculator calendar /usr/libexec/calendar-about files /Programs/files defragmenter /Programs/defragmenter \
-        image-viewer /Programs/image-viewer intuition /System/Libraries/intuition.so \
-        gadtools /System/Libraries/gadtools.so asl /System/Libraries/asl.so \
-        graphics /System/Libraries/graphics.so >> inventory.tsv
+    printf '%s\t%s\n' system-monitor "/Programs/System Monitor" calculator /Programs/Calculator calendar /Programs/Calendar files /Programs/Files defragmenter /Programs/Defragmenter \
+        image-viewer "/Programs/Image Viewer" intuition /System/Libraries/Interface/Intuition.so \
+        gadtools /System/Libraries/Interface/GadTools.so asl /System/Libraries/Interface/ASL.so \
+        graphics /System/Libraries/Interface/Graphics.so >> inventory.tsv
     test "$(wc -l < inventory.tsv)" -eq 137
     test "$(cut -f1 inventory.tsv | sort -u | wc -l)" -eq 137
     scp -P 22022 "${opts[@]}" inventory.tsv "$repo/tests/vm-guest.sh" oscheck@127.0.0.1:
@@ -201,7 +201,7 @@ audit)
     run_guest errors > "$out/diagnostics-before"
     guest 'sudo cat /proc/sys/kernel/random/boot_id' > "$out/before.id"
     guest 'sudo test ! -e /run/ios-191-random-boot-test && sudo touch /run/ios-191-random-boot-test'
-    guest 'sudo cat /System/Installation/last-provision.status' | tee "$out/summary"
+    guest 'sudo cat /System/Installation/Records/last-provision.status' | tee "$out/summary"
     if grep -q '^state=running$' "$out/summary"; then echo 'Queue still active, refusing power off'; exit 1; fi
     picture before-poweroff
     ;;

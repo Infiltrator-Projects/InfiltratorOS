@@ -32,7 +32,7 @@ PKGROOT="$WORK/root"
 RUNTIME_BUILD="$WORK/native-runtime"
 THEME_DIR="$PKGROOT/usr/share/plymouth/themes/infiltratoros"
 FONT_DIR="$PKGROOT/System/Resources/Fonts"
-RESOURCE_MANIFEST_DIR="$PKGROOT/System/Resources/Documentation"
+RESOURCE_MANIFEST_DIR="$PKGROOT/System/Installation/Checksums"
 SYSTEM_ROOT="$PKGROOT/System"
 ARTWORK="$ROOT/assets/infiltratoros.png"
 FONT_MANIFEST="$ROOT/assets/fonts/SHA256SUMS"
@@ -48,29 +48,31 @@ mkdir -p \
     "$FONT_DIR" \
     "$RESOURCE_MANIFEST_DIR" \
     "$SYSTEM_ROOT/Commands" \
-    "$SYSTEM_ROOT/Libraries" \
     "$SYSTEM_ROOT/Devices" \
-    "$SYSTEM_ROOT/Filesystems" \
-    "$SYSTEM_ROOT/Kernel/Images" \
-    "$SYSTEM_ROOT/Kernel/Modules" \
+    "$SYSTEM_ROOT/Installation" \
     "$SYSTEM_ROOT/Kernel/Firmware" \
-    "$SYSTEM_ROOT/Resources/Calendars" \
-    "$SYSTEM_ROOT/Resources/Documentation" \
-    "$SYSTEM_ROOT/Resources/Clocks" \
-    "$SYSTEM_ROOT/Resources/Fonts" \
-    "$SYSTEM_ROOT/Resources/Locales" \
-    "$SYSTEM_ROOT/Resources/Icons" \
-    "$SYSTEM_ROOT/Resources/Themes" \
     "$SYSTEM_ROOT/Preferences" \
+    "$SYSTEM_ROOT/Libraries/Archives" \
+    "$SYSTEM_ROOT/Libraries/Audio" \
+    "$SYSTEM_ROOT/Libraries/Calendars" \
+    "$SYSTEM_ROOT/Libraries/Clocks" \
+    "$SYSTEM_ROOT/Libraries/Documents" \
+    "$SYSTEM_ROOT/Libraries/Filesystems" \
+    "$SYSTEM_ROOT/Libraries/Images" \
+    "$SYSTEM_ROOT/Libraries/Interface" \
+    "$SYSTEM_ROOT/Libraries/Video" \
+    "$SYSTEM_ROOT/Resources/Fonts" \
+    "$SYSTEM_ROOT/Resources/Icons" \
+    "$SYSTEM_ROOT/Resources/Locales" \
+    "$SYSTEM_ROOT/Resources/Themes" \
+    "$SYSTEM_ROOT/Resources/Manuals/Calendars" \
+    "$SYSTEM_ROOT/Resources/Manuals/Clocks" \
+    "$SYSTEM_ROOT/Resources/Manuals/Filesystems" \
+    "$SYSTEM_ROOT/Resources/Manuals/Programs" \
     "$PKGROOT/Programs" \
     "$PKGROOT/Users" \
     "$PKGROOT/Volumes" \
     "$PKGROOT/Temporary"
-# InfiltratorOS supplies the directories. Each provider supplies its own .so.
-install -d -m 0755 "$SYSTEM_ROOT/Resources/DataTypes"
-for group in Images Video Audio Archives Documents; do
-    install -d -m 0755 "$SYSTEM_ROOT/Resources/DataTypes/$group"
-done
 chmod 0777 "$PKGROOT/Temporary"
 stage='verifying artwork and fonts'
 test -f "$FONT_MANIFEST"
@@ -79,7 +81,10 @@ test -f "$FONT_MANIFEST"
 # retrieves the matching catalogue after the progress window is visible.
 stage='preparing the icon inventory'
 tar -xOJf "$ROOT/assets/icons/mercedes-icons-v1.tar.xz" SHA256SUMS > "$WORK/icon-names"
-tr / - < "$WORK/icon-names" > "$RESOURCE_MANIFEST_DIR/InfiltratorOS-icons.sha256"
+cut -c1-64 "$WORK/icon-names" > "$WORK/source-digests"
+cut -c1-64 "$ROOT/assets/icons/installed.sha256" > "$WORK/installed-digests"
+cmp "$WORK/source-digests" "$WORK/installed-digests"
+install -m 0644 "$ROOT/assets/icons/installed.sha256" "$RESOURCE_MANIFEST_DIR/icons.sha256"
 
 stage='staging Debian files and fonts'
 sed "s/@VERSION@/$VERSION/g" "$ROOT/debian/control.in" > "$PKGROOT/DEBIAN/control"
@@ -109,14 +114,19 @@ for script in preinst postinst; do
 done
 sed -i "/^# @BOOT_STATE_FUNCTIONS@$/r $ROOT/packaging/boot-state.sh" "$PKGROOT/DEBIAN/postinst"
 install -m 0755 "$ROOT/packaging/ensure-native-fonts.sh" \
-    "$PKGROOT/System/Commands/InfiltratorOS/ensure-native-fonts"
+    "$PKGROOT/System/Commands/InfiltratorOS/Ensure Native Fonts"
 install -m 0755 "$ROOT/packaging/ensure-native-icons.sh" \
-    "$PKGROOT/System/Commands/InfiltratorOS/ensure-native-icons"
-install -m 0644 "$FONT_MANIFEST" "$RESOURCE_MANIFEST_DIR/InfiltratorOS-fonts.sha256"
+    "$PKGROOT/System/Commands/InfiltratorOS/Ensure Native Icons"
+install -m 0644 "$ROOT/assets/fonts/installed.sha256" "$RESOURCE_MANIFEST_DIR/fonts.sha256"
+exec 3< "$RESOURCE_MANIFEST_DIR/fonts.sha256"
 while IFS= read -r entry; do
     font_file=${entry#*  }
-    install -m 0644 "$ROOT/assets/fonts/$font_file" "$FONT_DIR/$font_file"
+    IFS= read -r target <&3 || exit 1
+    [ "${entry%% *}" = "${target%% *}" ] || exit 1
+    install -D -m 0644 "$ROOT/assets/fonts/$font_file" "$FONT_DIR/${target#*  }"
 done < "$FONT_MANIFEST"
+exec 3<&-
+(cd "$FONT_DIR" && sha256sum -c "$RESOURCE_MANIFEST_DIR/fonts.sha256")
 install -m 0644 "$ROOT/packaging/infiltrator-native-path.sh" \
     "$PKGROOT/etc/profile.d/90-infiltratoros-native-path.sh"
 # Compile the per-user Cinnamon integration with GSettings directly in C.
@@ -124,12 +134,12 @@ compile_c -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic \
     $(pkg-config --cflags gio-2.0 json-c) \
     -c "$ROOT/packaging/activate-calendar.c" -o "$WORK/activate-calendar.o"
 cc "$WORK/activate-calendar.o" \
-    -o "$PKGROOT/System/Commands/InfiltratorOS/activate-calendar" \
+    -o "$PKGROOT/System/Commands/InfiltratorOS/Activate Calendar" \
     $(pkg-config --libs gio-2.0 json-c)
 install -m 0644 "$ROOT/packaging/infiltrator-calendar.desktop" \
     "$PKGROOT/etc/xdg/autostart/infiltrator-calendar.desktop"
 install -m 0755 "$ROOT/packaging/activate-program-icons.sh" \
-    "$PKGROOT/System/Commands/InfiltratorOS/activate-program-icons"
+    "$PKGROOT/System/Commands/InfiltratorOS/Activate Program Icons"
 install -m 0644 "$ROOT/packaging/infiltrator-program-icons.desktop" \
     "$PKGROOT/etc/xdg/autostart/infiltrator-program-icons.desktop"
 
@@ -140,13 +150,13 @@ cc "$WORK/stage-theme.o" -o "$WORK/stage-theme"
     "$ROOT/plymouth/infiltratoros.script" "$ARTWORK" "$THEME_DIR"
 compile_c -std=c11 -O2 -Wall -Wextra -Werror -c "$ROOT/packaging/select-theme.c" \
     -o "$WORK/select-theme.o"
-cc "$WORK/select-theme.o" -o "$PKGROOT/System/Commands/InfiltratorOS/select-theme"
+cc "$WORK/select-theme.o" -o "$PKGROOT/System/Commands/InfiltratorOS/Select Theme"
 
 # Keep the udev integration in the conversion package. The executable and
 # the actual versioned module loader live in the native System hierarchy.
 compile_c -std=c11 -O2 -Wall -Wextra -Werror -Wpedantic \
     -c "$ROOT/packaging/load-native-driver.c" -o "$WORK/load-native-driver.o"
-cc "$WORK/load-native-driver.o" -o "$PKGROOT/System/Commands/InfiltratorOS/load-native-driver"
+cc "$WORK/load-native-driver.o" -o "$PKGROOT/System/Commands/InfiltratorOS/Load Native Driver"
 install -D -m 0644 "$ROOT/packaging/81-infiltratoros-drivers.rules" \
     "$PKGROOT/etc/udev/rules.d/81-infiltratoros-drivers.rules"
 
@@ -207,7 +217,7 @@ done
 for font in mb_corpo_a_title_cond_regular.ttf mb_corpo_s_title_bold.ttf \
             mb_corpo_s_text_regular.ttf mb_corpo_s_text_cond_regular.ttf \
             mb_corpo_a_screen_2_cond_regular.ttf; do
-    install -m 0644 "$FONT_DIR/$font" "$BOOTSTRAP/bootstrap-fonts/$font"
+    install -m 0644 "$ROOT/assets/fonts/$font" "$BOOTSTRAP/bootstrap-fonts/$font"
 done
 tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \
     --numeric-owner -czf "$WORK/bootstrap.tar.gz" -C "$BOOTSTRAP" .

@@ -24,10 +24,10 @@ dpkg-deb -x "$deb" "$work/image"
 # Fetch the pinned catalogue with the packaged helper, in the disposable image.
 icons="$work/image/System/Resources/Icons"
 test -d "$icons" && test -z "$(find "$icons" -mindepth 1 -print -quit)"
-INFILTRATR_NATIVE_ROOT="$work/image" "$work/image/System/Commands/InfiltratorOS/ensure-native-icons"
-test "$(find "$icons" -maxdepth 1 -type f | wc -l)" -eq 1233
-test -z "$(find "$icons" -mindepth 1 -type d -print -quit)"
-(cd "$icons" && sha256sum --strict --quiet -c ../Documentation/InfiltratorOS-icons.sha256)
+INFILTRATR_NATIVE_ROOT="$work/image" "$work/image/System/Commands/InfiltratorOS/Ensure Native Icons"
+test "$(find "$icons" -type f | wc -l)" -eq 1233
+test "$(find "$icons" -mindepth 1 -type d | wc -l)" -eq 7
+(cd "$icons" && sha256sum --strict --quiet -c ../../Installation/Checksums/icons.sha256)
 echo "Verified 1,233 icons from GitHub. Package size $(stat -c %s "$deb") bytes."
 mkdir "$work/runtime"
 sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
@@ -44,12 +44,13 @@ test "$(stat -c '%u:%g:%a' /Temporary/InfiltratorOS)" = 1000:1000:777
 test "$(stat -c %a /Temporary)" = 777
 test "$(stat -c %a /Temporary/InfiltratorOS/old-log)" = 666
 test "$(stat -c '%u:%g:%a' /System/Installation)" = 0:0:755
-sudo sh -c 'test -f /System/Installation/legacy.*/native-worker.old/font-rollback/recover'
+sudo sh -c 'test -f /System/Installation/Recovery/legacy.*/native-worker.old/font-rollback/recover'
 sudo -u nobody sh -c 'echo shared > /Temporary/InfiltratorOS/old-log; mkdir /Temporary/check-shared'
 sudo -u nobody test ! -w /System/Installation
 test "$(stat -c %a /Temporary/check-shared)" = 777
 sudo sh "$work/control/postrm" abort-upgrade 1.0.155
 echo "Packaged preinst shared scratch, preserved the old recovery data and handled abort."
+sudo mkdir -p /System/Installation/{Work,Records,Locks}
 sudo sh tests/native-build-isolation.sh "$work/runtime/native-component-worker" /System/Installation
 # A separate process inspects the widgets after the real window's first refresh.
 cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared tests/progress-window-test.c -o "$work/widgets.so" \
@@ -59,14 +60,14 @@ sudo cp -a "$work/image/System/Resources/Fonts" /System/Resources/
 ui="$work/runtime/native-install-progress"
 "$ui" --check-fonts /System/Resources/Fonts
 fonts="$work/image/System/Resources/Fonts"
-for face in mb_corpo_s_text_cond_regular.ttf mb_corpo_s_title_bold.ttf; do
-    mv "$fonts/$face" "$work/$face"
+for face in "MB Corpo S/Text Condensed Regular.ttf" "MB Corpo S/Title Bold.ttf"; do
+    mv "$fonts/$face" "$work/missing-face.ttf"
     if "$ui" --check-fonts "$fonts" 2>"$work/expected-font-error"; then
         echo "Missing font accepted: $face" >&2
         exit 1
     fi
     grep -Fq "$face" "$work/expected-font-error"
-    mv "$work/$face" "$fonts/$face"
+    mv "$work/missing-face.ttf" "$fonts/$face"
 done
 stage="$work/native-worker.window"
 status="$stage/status"
@@ -79,7 +80,7 @@ record() {
     printf 'state=%s\nprogress=%s\nstage=Fixture\ndetail=\n' "$2" "$3" > "$status/$1-install.status"
 }
 summary() {
-    printf 'state=complete\nstage=%s\ntotal=2\n' "$1" | sudo tee /System/Installation/last-provision.status >/dev/null
+    printf 'state=complete\nstage=%s\ntotal=2\n' "$1" | sudo tee /System/Installation/Records/last-provision.status >/dev/null
 }
 summary "$work/unrelated"
 echo unpacking > "$stage/phase"

@@ -198,7 +198,7 @@ static int calendar(int argc, char **argv) {
         if (set_and_confirm(settings, (const gchar *const *)revised)) {
             if (g_file_set_contents(marker, "calendar@cinnamon.org -> calendar@the-infiltratr\n", -1, NULL)) {
                 printf("Replaced stock Cinnamon Calendar in %u panel position(s)\n", swapped);
-                puts("To undo: /System/Commands/InfiltratorOS/activate-calendar --restore");
+                puts("To undo: '/System/Commands/InfiltratorOS/Activate Calendar' --restore");
                 result = 0;
             } else set_and_confirm(settings, (const gchar *const *)original);
         } else {

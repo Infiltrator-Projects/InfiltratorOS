@@ -50,7 +50,7 @@ Description: InfiltratorOS branding and native application integration
  .
  Five established filesystem modules are installed by their own
  checksum-verified CPU-native source packages, with distinct FAT12.so,
- FAT16.so, FAT32.so, OFS.so and exFAT.so ownership under /System/Filesystems.
+ FAT16.so, FAT32.so, OFS.so and exFAT.so ownership under /System/Libraries/Filesystems.
  The additional catalogue selects 43 runtime filesystem providers
  including separate Swap0, Swap1, XFS4 and XFS5 drivers. System-package mode installs each runtime SO and its
  illustrated PDF. It does not stage kernel or firmware adapters.

@@ -207,7 +207,7 @@ static int dispatch_components(const fs::path &stage) {
 
 static int dispatch(const fs::path &stage) {
     const fs::path canonical = fs::canonical(stage);
-    if (canonical.parent_path() != STATUS_ROOT ||
+    if (canonical.parent_path() != STATUS_ROOT / "Work" ||
         canonical.filename().string().rfind("native-worker.", 0) != 0 ||
         !fs::is_directory(canonical / "status"))
         throw std::runtime_error("Invalid native installation stage");

@@ -301,8 +301,9 @@ int main(int argc, char **argv) {
             const auto slug = entry.slug();
             check(entry.kind == "datatype" && infiltrator_native::queue_candidate(slug),
                   "file provider must use the native queue");
-            check(entry.package == slug && fs::path(entry.resource).filename() == slug + ".so",
-                  "file provider package must match the module stem");
+            check(entry.package == slug && fs::path(entry.resource).filename() != slug + ".so" &&
+                  fs::path(entry.resource).extension() == ".so",
+                  "file provider filename must be independent of its package ID");
             check(build_dependency_packages(entry) ==
                   Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
                   "standalone provider toolchain");
@@ -325,7 +326,7 @@ int main(int argc, char **argv) {
             save(file, wrong);
             rejects([&]() { (void)catalogue(file); }, "image assigned to audio directory");
             wrong = read_file("packaging/datatype-resources.json");
-            wrong.insert(wrong.find("image-jpeg.so"), "wrong-");
+            wrong.insert(wrong.find("JPEG.so"), "wrong-");
             save(file, wrong);
             rejects([&]() { (void)catalogue(file); }, "wrong module name in the correct directory");
         }
@@ -338,27 +339,27 @@ int main(int argc, char **argv) {
         };
         for (const auto &expected : std::vector<RenamedProvider>{
             {"ntfs", "Filesystem-NTFS", "filesystem-ntfs",
-             "/System/Filesystems/NTFS.so", "v1.0.117", "filesystem-ntfs-1.0.117-native-installer.run"},
+             "/System/Libraries/Filesystems/NTFS.so", "v1.0.117", "filesystem-ntfs-1.0.117-native-installer.run"},
             {"ufs1", "Filesystem-UFS1", "filesystem-ufs1",
-             "/System/Filesystems/UFS1.so", "v1.0.114", "filesystem-ufs1-1.0.114-native-installer.run"},
+             "/System/Libraries/Filesystems/UFS1.so", "v1.0.114", "filesystem-ufs1-1.0.114-native-installer.run"},
             {"xfs4", "Filesystem-XFS4", "filesystem-xfs4",
-             "/System/Filesystems/XFS4.so", "v0.1.0", "filesystem-xfs4-0.1.0-native-installer.run"},
+             "/System/Libraries/Filesystems/XFS 4.so", "v0.1.0", "filesystem-xfs4-0.1.0-native-installer.run"},
             {"swap0", "Filesystem-Swap0", "filesystem-swap0",
-             "/System/Filesystems/SWAP0.so", "v0.1.1", "filesystem-swap0-0.1.1-native-installer.run"},
+             "/System/Libraries/Filesystems/Swap 0.so", "v0.1.1", "filesystem-swap0-0.1.1-native-installer.run"},
             {"xfs", "Filesystem-XFS5", "filesystem-xfs",
-             "/System/Filesystems/XFS.so", "v1.1.0", "filesystem-xfs-1.1.0-native-installer.run"},
+             "/System/Libraries/Filesystems/XFS 5.so", "v1.1.0", "filesystem-xfs-1.1.0-native-installer.run"},
             {"swap", "Filesystem-Swap1", "filesystem-swap",
-             "/System/Filesystems/SWAP.so", "v1.1.0", "filesystem-swap-1.1.0-native-installer.run"},
+             "/System/Libraries/Filesystems/Swap 1.so", "v1.1.0", "filesystem-swap-1.1.0-native-installer.run"},
             {"fosfat", "Filesystem-FOS", "filesystem-fosfat",
-             "/System/Filesystems/FOSFAT.so", "v0.1.0", "filesystem-fosfat-0.1.0-native-installer.run"},
+             "/System/Libraries/Filesystems/Fosfat.so", "v0.1.0", "filesystem-fosfat-0.1.0-native-installer.run"},
             {"sysv", "Filesystem-SysV-R4", "filesystem-sysv",
-             "/System/Filesystems/SYSV.so", "v1.0.0", "filesystem-sysv-1.0.0-native-installer.run"},
+             "/System/Libraries/Filesystems/SysV.so", "v1.0.0", "filesystem-sysv-1.0.0-native-installer.run"},
             {"minix1", "Filesystem-Minix1", "filesystem-minix1",
-             "/System/Filesystems/MINIX1.so", "v1.0.4", "filesystem-minix1-1.0.4-native-installer.run"},
+             "/System/Libraries/Filesystems/Minix 1.so", "v1.0.4", "filesystem-minix1-1.0.4-native-installer.run"},
             {"minix2", "Filesystem-Minix2", "filesystem-minix2",
-             "/System/Filesystems/MINIX2.so", "v1.0.4", "filesystem-minix2-1.0.4-native-installer.run"},
+             "/System/Libraries/Filesystems/Minix 2.so", "v1.0.4", "filesystem-minix2-1.0.4-native-installer.run"},
             {"minix3", "Filesystem-Minix3", "filesystem-minix3",
-             "/System/Filesystems/MINIX3.so", "v1.0.0", "filesystem-minix3-1.0.0-native-installer.run"}
+             "/System/Libraries/Filesystems/Minix 3.so", "v1.0.0", "filesystem-minix3-1.0.0-native-installer.run"}
         }) {
             const auto it = std::find_if(additional.begin(), additional.end(),
                 [&](const Entry &entry) { return entry.id == expected.id; });
@@ -380,7 +381,7 @@ int main(int argc, char **argv) {
         {
             TempDir fixture(fs::temp_directory_path(), "native-catalogue-");
             const auto file = fixture.path / "catalogue.json";
-            const std::string valid = R"([{"id":"xfs","name":"XFS","repository":"Filesystem-XFS5","package":"filesystem-xfs","resource":"/System/Filesystems/XFS.so"}])";
+            const std::string valid = R"([{"id":"xfs","name":"XFS","repository":"Filesystem-XFS5","package":"filesystem-xfs","resource":"/System/Libraries/Filesystems/XFS 5.so"}])";
             save(file, valid);
             check(catalogue(file, 1).front().slug() == "filesystem-xfs", "renamed provider canonical slug");
             auto invalid = valid;
@@ -408,13 +409,13 @@ int main(int argc, char **argv) {
         }), "obsolete combined MINIX identity is not selected");
         check(std::any_of(additional.begin(), additional.end(), [](const Entry &entry) {
             return entry.id == "bcachefs" && entry.kind != "documentation" &&
-                   entry.resource == "/System/Filesystems/BCACHEFS.so";
+                   entry.resource == "/System/Libraries/Filesystems/bcachefs.so";
         }), "Bcachefs requires its recognition module");
         const std::set<std::string> documentation_ids{};
         std::set<std::string> observed_documentation;
         for (const auto &entry : additional) {
             if (entry.kind != "documentation") continue;
-            check(entry.resource == "/System/Resources/Documentation/" + entry.repo + ".pdf",
+            check(entry.resource == "/System/Resources/Manuals/Filesystems/" + entry.repo + ".pdf",
                   "documentation-only provider has a PDF, not a shared-object resource");
             check(infiltrator_native::queue_candidate(entry.slug()),
                   "documentation-only component uses normal resource admission");
@@ -434,7 +435,7 @@ int main(int argc, char **argv) {
             check(entry != additional.end() && entry->slug() == slug &&
                   entry->repo == "Filesystem-" + name &&
                   entry->package == slug &&
-                  entry->resource == "/System/Filesystems/" + name + ".so" &&
+                  entry->resource == "/System/Libraries/Filesystems/" + name + ".so" &&
                   infiltrator_native::queue_candidate(slug),
                   "new filesystem uses the ordinary independent native queue");
         }
@@ -443,7 +444,7 @@ int main(int argc, char **argv) {
                 [&](const Entry &e) { return e.id == id; });
             check(entry != additional.end() && entry->kind != "documentation", "published runtime promoted");
             const std::string name = id == std::string_view("cpm") ? "CPM" : id == std::string_view("gfs2") ? "GFS2" : id == std::string_view("jfs") ? "JFS" : "F2FS";
-            check(entry->resource == "/System/Filesystems/" + name + ".so", "native runtime resource");
+            check(entry->resource == "/System/Libraries/Filesystems/" + name + ".so", "native runtime resource");
             const auto deps = build_dependency_packages(*entry);
             check(std::find(deps.begin(), deps.end(), "build-essential") != deps.end(), "native compilation dependencies");
         }
@@ -452,12 +453,12 @@ int main(int argc, char **argv) {
                 [&](const Entry &e) { return e.id == id; });
             check(entry != additional.end() && entry->kind != "documentation", "qualified runtime entry");
             const std::string name = id == std::string_view("ocfs2") ? "OCFS2" : id == std::string_view("vmfs6") ? "VMFS6" : "VMFS";
-            check(entry->resource == "/System/Filesystems/" + name + ".so", "native shared-object path");
+            check(entry->resource == "/System/Libraries/Filesystems/" + name + ".so", "native shared-object path");
             const auto deps = build_dependency_packages(*entry);
             check(std::find(deps.begin(), deps.end(), "build-essential") != deps.end(), "runtime build prerequisites");
         }
         const auto nilfs = std::find_if(additional.begin(), additional.end(), [](const Entry &e) { return e.id == "nilfs2"; });
-        check(nilfs != additional.end() && nilfs->kind != "documentation" && nilfs->resource == "/System/Filesystems/NILFS2.so", "published NILFS2 native runtime");
+        check(nilfs != additional.end() && nilfs->kind != "documentation" && nilfs->resource == "/System/Libraries/Filesystems/NILFS2.so", "published NILFS2 native runtime");
         const auto nilfs_deps = build_dependency_packages(*nilfs);
         check(std::find(nilfs_deps.begin(), nilfs_deps.end(), "build-essential") != nilfs_deps.end(), "NILFS2 native compilation dependencies");
         TempDir module_fixture(fs::temp_directory_path(), "native-module-");
@@ -511,7 +512,7 @@ int main(int argc, char **argv) {
         for (const auto &id : {"intuition", "gadtools", "asl", "graphics"}) {
             const auto library = application(id);
             check(library.slug() == id && library.package == id &&
-                  library.resource == std::string("/System/Libraries/") + id + ".so" &&
+                  library.resource == std::string("/System/Libraries/Interface/") + library.repo + ".so" &&
                   build_dependency_packages(library) == Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
                   "Desktop libraries have separate native builds");
             const auto name = library.slug() + "-0.3.0-native-installer.run";
@@ -527,7 +528,7 @@ int main(int argc, char **argv) {
               "Image Viewer builds independently");
         check(infiltrator_native::queued_applications.size() == 10 &&
               viewer.repo == "Image-Viewer" && viewer.package == "image-viewer" &&
-              viewer.resource == "/Programs/image-viewer" && viewer.kind == "application" &&
+              viewer.resource == "/Programs/Image Viewer" && viewer.kind == "application" &&
               !native_datatype_folder(viewer.id.data(), viewer.id.size()),
               "Image Viewer is a separate application, not an image module");
         for (const auto app : infiltrator_native::queued_applications) {
@@ -669,11 +670,11 @@ int main(int argc, char **argv) {
         rejects([&]() { (void)native_asset(boot,tag,page+page); }, "ambiguous digest");
         rejects([&]() { (void)native_asset(boot,"v0.1.457",page); }, "unrelated release asset");
         rejects([&]() { (void)native_asset(boot,tag,""); }, "missing native installer");
-        check(application("defragmenter").resource == "/Programs/defragmenter",
+        check(application("defragmenter").resource == "/Programs/Defragmenter",
               "defragmenter destination");
         const auto calendar = application("calendar");
         check(calendar.repo == "Calendar" && calendar.package == "calendar" &&
-              calendar.resource == "/usr/libexec/calendar-about", "Calendar applet identity");
+              calendar.resource == "/Programs/Calendar", "Calendar applet identity");
         rejects([&]() { (void)application("unrecognised"); }, "application");
 
         {

@@ -41,11 +41,12 @@ fi
 case "${1:-}" in install|upgrade) ;; *) exit 0 ;; esac
 check_legacy_workers /Temporary/InfiltratorOS || exit 1
 prepare_status_root "$STATUS_ROOT" || exit 1
-if [ -L "$STATUS_ROOT/provision.lock" ]; then
+check_legacy_workers "$STATUS_ROOT" || exit 1
+if [ -L "$STATUS_ROOT/Locks/provision.lock" ]; then
     echo 'InfiltratorOS: provisioning lock is a symbolic link.' >&2
     exit 1
 fi
-exec 9>"$STATUS_ROOT/provision.lock"
+exec 9>"$STATUS_ROOT/Locks/provision.lock"
 # Never wait on a native installer that might itself be waiting for dpkg.
 # The existing deferred postinst path handles overlapping upgrades.
 provision_lock try 9 || {
@@ -53,15 +54,16 @@ provision_lock try 9 || {
     [ "$rc" -eq 1 ] || exit "$rc"
     exit 0
 }
+migrate_installation_records "$STATUS_ROOT" || exit 1
 recover_abandoned_supervisor "$STATUS_ROOT"
-pending="$STATUS_ROOT/preinstall-$VERSION.pending"
+pending="$STATUS_ROOT/Records/preinstall-$VERSION.pending"
 # Recover abandoned preinst stages, including a previous package version.
-for stale in "$STATUS_ROOT"/preinstall-*.pending; do
+for stale in "$STATUS_ROOT/Records"/preinstall-*.pending; do
     [ -f "$stale" ] && [ ! -L "$stale" ] || continue
     old=$(cat "$stale")
     case "$old" in
-        "$STATUS_ROOT"/native-worker.*)
-            if [ "${old%/*}" = "$STATUS_ROOT" ] && [ -d "$old" ] && [ ! -L "$old" ] &&
+        "$STATUS_ROOT/Work"/native-worker.*)
+            if [ "${old%/*}" = "$STATUS_ROOT/Work" ] && [ -d "$old" ] && [ ! -L "$old" ] &&
                [ "$(stat -c '%u:%a' "$old")" = 0:755 ]; then
                 bootstrap_rollback_fonts "$old" "" || {
                     echo 'Could not recover abandoned early font changes.' >&2
@@ -73,7 +75,7 @@ for stale in "$STATUS_ROOT"/preinstall-*.pending; do
     rm -f -- "$stale"
 done
 
-stage=$(mktemp -d "$STATUS_ROOT/native-worker.XXXXXXXX")
+stage=$(mktemp -d "$STATUS_ROOT/Work/native-worker.XXXXXXXX")
 chmod 0755 "$stage"
 mkdir -m 0755 "$stage/status"
 fail_bootstrap() {
@@ -86,7 +88,7 @@ fail_bootstrap() {
         rm -f -- "$pending"
         printf 'state=failed\nstage=%s\n' "$stage" > "$STATUS_ROOT/.early-summary.$$"
         chmod 0644 "$STATUS_ROOT/.early-summary.$$"
-        mv -f -- "$STATUS_ROOT/.early-summary.$$" "$STATUS_ROOT/last-provision.status"
+        mv -f -- "$STATUS_ROOT/.early-summary.$$" "$STATUS_ROOT/Records/last-provision.status"
     fi
     exit "$result"
 }
@@ -111,7 +113,7 @@ printf '%s\n' "$VERSION" > "$stage/bootstrap-version"
 printf 'unpacking\n' > "$stage/phase"
 printf 'state=running\nstage=%s\n' "$stage" > "$STATUS_ROOT/.early-summary.$$"
 chmod 0644 "$STATUS_ROOT/.early-summary.$$"
-mv -f -- "$STATUS_ROOT/.early-summary.$$" "$STATUS_ROOT/last-provision.status"
+mv -f -- "$STATUS_ROOT/.early-summary.$$" "$STATUS_ROOT/Records/last-provision.status"
 
 # The launcher waits for the first mapped/drawn frame when a desktop exists.
 # Headless systems continue immediately; unavailable graphics do not prevent

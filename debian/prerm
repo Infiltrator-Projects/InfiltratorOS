@@ -8,20 +8,20 @@ if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
     root=$STATUS_ROOT
     if [ -d "$root" ]; then
         [ ! -L /System ] && [ ! -L "$root" ] || exit 1
-        [ ! -L "$root/provision.lock" ] && [ ! -L "$root/provision-pending.lock" ] || exit 1
-        exec 9>"$root/provision.lock"
-        exec 8>"$root/provision-pending.lock"
+        [ ! -L "$root/Locks/provision.lock" ] && [ ! -L "$root/Locks/provision-pending.lock" ] || exit 1
+        exec 9>"$root/Locks/provision.lock"
+        exec 8>"$root/Locks/provision-pending.lock"
         # Never wait for a worker that may be waiting for our dpkg lock.
         if ! provision_lock try 9 || ! provision_lock try 8; then
             echo 'InfiltratorOS provisioning is active or deferred; refusing removal during an installation.' >&2
             exit 1
         fi
-        rm -f -- "$root/boot-config.sha256"
+        rm -f -- "$root/Checksums/boot-config.sha256"
     fi
-    /System/Commands/InfiltratorOS/select-theme "$1"
+    "/System/Commands/InfiltratorOS/Select Theme" "$1"
     # Downloaded files are outside dpkg's file list. Leave local artwork alone.
-    if [ "$1" = remove ] && [ -x /System/Commands/InfiltratorOS/ensure-native-icons ]; then
-        /System/Commands/InfiltratorOS/ensure-native-icons --remove ||
+    if [ "$1" = remove ] && [ -x "/System/Commands/InfiltratorOS/Ensure Native Icons" ]; then
+        "/System/Commands/InfiltratorOS/Ensure Native Icons" --remove ||
             echo 'InfiltratorOS: could not safely clean up the shared icons.' >&2
     fi
 fi

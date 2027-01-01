@@ -14,8 +14,10 @@ for version in 1 2; do
         printf 'old fonts' > "$docs/InfiltratorOS/fonts.sha256"
         printf 'old icons' > "$docs/InfiltratorOS/icons.sha256"
     else
-        printf 'new fonts' > "$docs/InfiltratorOS-fonts.sha256"
-        printf 'new icons' > "$docs/InfiltratorOS-icons.sha256"
+        docs="$image/System/Installation/Checksums"
+        mkdir -p "$docs"
+        printf 'new fonts' > "$docs/fonts.sha256"
+        printf 'new icons' > "$docs/icons.sha256"
     fi
     dpkg-deb --root-owner-group --build "$image" "$work/v$version.deb" >/dev/null
 done
@@ -26,9 +28,10 @@ dpkg --root "$system" --unpack "$work/v2.deb" >/dev/null
 docs="$system/System/Resources/Documentation"
 test ! -e "$docs/InfiltratorOS"
 test "$(cat "$docs/Personal.pdf")" = 'personal manual'
-for name in InfiltratorOS-fonts.sha256 InfiltratorOS-icons.sha256; do
+docs="$system/System/Installation/Checksums"
+for name in fonts.sha256 icons.sha256; do
     test -f "$docs/$name"
-    owner=$(dpkg-query --admindir "$system/var/lib/dpkg" --search "/System/Resources/Documentation/$name")
-    test "$owner" = "infiltratoros-layout-fixture: /System/Resources/Documentation/$name"
+    owner=$(dpkg-query --admindir "$system/var/lib/dpkg" --search "/System/Installation/Checksums/$name")
+    test "$owner" = "infiltratoros-layout-fixture: /System/Installation/Checksums/$name"
 done
 echo 'OS manifest upgrade removes its old empty folder and retains independent documents'

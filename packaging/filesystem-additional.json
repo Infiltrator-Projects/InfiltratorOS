@@ -4,63 +4,63 @@
     "name": "NTFS",
     "repository": "Filesystem-NTFS",
     "package": "filesystem-ntfs",
-    "resource": "/System/Filesystems/NTFS.so"
+    "resource": "/System/Libraries/Filesystems/NTFS.so"
   },
   {
     "id": "ext2",
     "name": "EXT2",
     "repository": "Filesystem-EXT2",
     "package": "filesystem-ext2",
-    "resource": "/System/Filesystems/EXT2.so"
+    "resource": "/System/Libraries/Filesystems/ext2.so"
   },
   {
     "id": "ext3",
     "name": "EXT3",
     "repository": "Filesystem-EXT3",
     "package": "filesystem-ext3",
-    "resource": "/System/Filesystems/EXT3.so"
+    "resource": "/System/Libraries/Filesystems/ext3.so"
   },
   {
     "id": "ext4",
     "name": "EXT4",
     "repository": "Filesystem-EXT4",
     "package": "filesystem-ext4",
-    "resource": "/System/Filesystems/EXT4.so"
+    "resource": "/System/Libraries/Filesystems/ext4.so"
   },
   {
     "id": "xfs4",
     "name": "XFS4",
     "repository": "Filesystem-XFS4",
     "package": "filesystem-xfs4",
-    "resource": "/System/Filesystems/XFS4.so"
+    "resource": "/System/Libraries/Filesystems/XFS 4.so"
   },
   {
     "id": "xfs",
     "name": "XFS5",
     "repository": "Filesystem-XFS5",
     "package": "filesystem-xfs",
-    "resource": "/System/Filesystems/XFS.so"
+    "resource": "/System/Libraries/Filesystems/XFS 5.so"
   },
   {
     "id": "btrfs",
     "name": "BTRFS",
     "repository": "Filesystem-Btrfs",
     "package": "filesystem-btrfs",
-    "resource": "/System/Filesystems/BTRFS.so"
+    "resource": "/System/Libraries/Filesystems/Btrfs.so"
   },
   {
     "id": "ffs",
     "name": "FFS",
     "repository": "Filesystem-FFS",
     "package": "filesystem-ffs",
-    "resource": "/System/Filesystems/FFS.so"
+    "resource": "/System/Libraries/Filesystems/FFS.so"
   },
   {
     "id": "sfs",
     "name": "SFS",
     "repository": "Filesystem-SFS",
     "package": "filesystem-sfs",
-    "resource": "/System/Filesystems/SFS.so",
+    "resource": "/System/Libraries/Filesystems/SFS.so",
     "qualification": "4 KiB offline writer with up to 25 extent leaves in the first administration area"
   },
   {
@@ -68,21 +68,21 @@
     "name": "PFS3",
     "repository": "Filesystem-PFS3",
     "package": "filesystem-pfs3",
-    "resource": "/System/Filesystems/PFS3.so"
+    "resource": "/System/Libraries/Filesystems/PFS3.so"
   },
   {
     "id": "hfs",
     "name": "HFS",
     "repository": "Filesystem-HFS",
     "package": "filesystem-hfs",
-    "resource": "/System/Filesystems/HFS.so"
+    "resource": "/System/Libraries/Filesystems/HFS.so"
   },
   {
     "id": "hfsplus",
     "name": "HFSPLUS",
     "repository": "Filesystem-HFSPlus",
     "package": "filesystem-hfsplus",
-    "resource": "/System/Filesystems/HFSPLUS.so",
+    "resource": "/System/Libraries/Filesystems/HFS+.so",
     "qualification": "HFS+ and HFSX with explicit journalling and HFSX catalogue comparison choices"
   },
   {
@@ -90,7 +90,7 @@
     "name": "MINIX1",
     "repository": "Filesystem-Minix1",
     "package": "filesystem-minix1",
-    "resource": "/System/Filesystems/MINIX1.so",
+    "resource": "/System/Libraries/Filesystems/Minix 1.so",
     "qualification": "MINIX V1 with original 14-byte or explicit Linux 30-byte names"
   },
   {
@@ -98,7 +98,7 @@
     "name": "MINIX2",
     "repository": "Filesystem-Minix2",
     "package": "filesystem-minix2",
-    "resource": "/System/Filesystems/MINIX2.so",
+    "resource": "/System/Libraries/Filesystems/Minix 2.so",
     "qualification": "MINIX V2 with original 14-byte or explicit Linux 30-byte names"
   },
   {
@@ -106,49 +106,49 @@
     "name": "MINIX3",
     "repository": "Filesystem-Minix3",
     "package": "filesystem-minix3",
-    "resource": "/System/Filesystems/MINIX3.so"
+    "resource": "/System/Libraries/Filesystems/Minix 3.so"
   },
   {
     "id": "ufs2",
     "name": "UFS2",
     "repository": "Filesystem-UFS2",
     "package": "filesystem-ufs2",
-    "resource": "/System/Filesystems/UFS2.so"
+    "resource": "/System/Libraries/Filesystems/UFS2.so"
   },
   {
     "id": "zfs",
     "name": "ZFS",
     "repository": "Filesystem-ZFS",
     "package": "filesystem-zfs",
-    "resource": "/System/Filesystems/ZFS.so"
+    "resource": "/System/Libraries/Filesystems/ZFS.so"
   },
   {
     "id": "apfs",
     "name": "APFS",
     "repository": "Filesystem-APFS",
     "package": "filesystem-apfs",
-    "resource": "/System/Filesystems/APFS.so"
+    "resource": "/System/Libraries/Filesystems/APFS.so"
   },
   {
     "id": "swap0",
     "name": "Swap0",
     "repository": "Filesystem-Swap0",
     "package": "filesystem-swap0",
-    "resource": "/System/Filesystems/SWAP0.so"
+    "resource": "/System/Libraries/Filesystems/Swap 0.so"
   },
   {
     "id": "swap",
     "name": "Swap1",
     "repository": "Filesystem-Swap1",
     "package": "filesystem-swap",
-    "resource": "/System/Filesystems/SWAP.so"
+    "resource": "/System/Libraries/Filesystems/Swap 1.so"
   },
   {
     "id": "sfs2",
     "name": "SFS2",
     "repository": "Filesystem-SFS2",
     "package": "filesystem-sfs2",
-    "resource": "/System/Filesystems/SFS2.so",
+    "resource": "/System/Libraries/Filesystems/SFS2.so",
     "qualification": "4 KiB offline writer with 16-byte extent records and up to 25 leaves in the first administration area"
   },
   {
@@ -156,7 +156,7 @@
     "name": "UFS1",
     "repository": "Filesystem-UFS1",
     "package": "filesystem-ufs1",
-    "resource": "/System/Filesystems/UFS1.so",
+    "resource": "/System/Libraries/Filesystems/UFS1.so",
     "qualification": "experimental; independent real-media mutation and recovery not qualified"
   },
   {
@@ -164,21 +164,21 @@
     "name": "BFS",
     "repository": "Filesystem-BFS",
     "package": "filesystem-bfs",
-    "resource": "/System/Filesystems/BFS.so"
+    "resource": "/System/Libraries/Filesystems/BFS.so"
   },
   {
     "id": "efs",
     "name": "EFS",
     "repository": "Filesystem-EFS",
     "package": "filesystem-efs",
-    "resource": "/System/Filesystems/EFS.so"
+    "resource": "/System/Libraries/Filesystems/EFS.so"
   },
   {
     "id": "adfs",
     "name": "ADFS",
     "repository": "Filesystem-ADFS",
     "package": "filesystem-adfs",
-    "resource": "/System/Filesystems/ADFS.so",
+    "resource": "/System/Libraries/Filesystems/ADFS.so",
     "qualification": "FileCore new-map media with bounded offline updates"
   },
   {
@@ -186,7 +186,7 @@
     "name": "BeFS",
     "repository": "Filesystem-BeFS",
     "package": "filesystem-befs",
-    "resource": "/System/Filesystems/BEFS.so",
+    "resource": "/System/Libraries/Filesystems/BeFS.so",
     "qualification": "Both byte orders on read, bounded little-endian offline writer"
   },
   {
@@ -194,7 +194,7 @@
     "name": "Fosfat",
     "repository": "Filesystem-FOS",
     "package": "filesystem-fosfat",
-    "resource": "/System/Filesystems/FOSFAT.so",
+    "resource": "/System/Libraries/Filesystems/Fosfat.so",
     "qualification": "Smaky FOS media with bounded offline updates"
   },
   {
@@ -202,7 +202,7 @@
     "name": "HPFS",
     "repository": "Filesystem-HPFS",
     "package": "filesystem-hpfs",
-    "resource": "/System/Filesystems/HPFS.so",
+    "resource": "/System/Libraries/Filesystems/HPFS.so",
     "qualification": "Offline creation and mutation within the provider's supported geometry"
   },
   {
@@ -210,7 +210,7 @@
     "name": "OMFS",
     "repository": "Filesystem-OMFS",
     "package": "filesystem-omfs",
-    "resource": "/System/Filesystems/OMFS.so",
+    "resource": "/System/Libraries/Filesystems/OMFS.so",
     "qualification": "Bounded offline updates with bitmap and extent checks"
   },
   {
@@ -218,7 +218,7 @@
     "name": "QNX6",
     "repository": "Filesystem-QNX6",
     "package": "filesystem-qnx6",
-    "resource": "/System/Filesystems/QNX6.so",
+    "resource": "/System/Libraries/Filesystems/QNX6.so",
     "qualification": "Power-Safe little- and big-endian offline formats with blocks from 512 to 4096 bytes. Audi MMI recognition does not imply write support."
   },
   {
@@ -226,7 +226,7 @@
     "name": "ReiserFS",
     "repository": "Filesystem-ReiserFS",
     "package": "filesystem-reiserfs",
-    "resource": "/System/Filesystems/REISERFS.so",
+    "resource": "/System/Libraries/Filesystems/ReiserFS.so",
     "qualification": "3.5 and 3.6 reader, bounded 3.6 offline writer"
   },
   {
@@ -234,7 +234,7 @@
     "name": "SysV",
     "repository": "Filesystem-SysV-R4",
     "package": "filesystem-sysv",
-    "resource": "/System/Filesystems/SYSV.so",
+    "resource": "/System/Libraries/Filesystems/SysV.so",
     "qualification": "One provider covers eight formats and 32 formatter choices. Ambiguous layouts require explicit hints."
   },
   {
@@ -242,7 +242,7 @@
     "name": "UDF",
     "repository": "Filesystem-UDF",
     "package": "filesystem-udf",
-    "resource": "/System/Filesystems/UDF.so",
+    "resource": "/System/Libraries/Filesystems/UDF.so",
     "qualification": "Offline updates within the supported UDF 1.02 profile"
   },
   {
@@ -250,7 +250,7 @@
     "name": "Bcachefs",
     "repository": "Filesystem-Bcachefs",
     "package": "filesystem-bcachefs",
-    "resource": "/System/Filesystems/BCACHEFS.so",
+    "resource": "/System/Libraries/Filesystems/bcachefs.so",
     "qualification": "Single-member offline profile with 4 KiB blocks and uncompressed data"
   },
   {
@@ -258,7 +258,7 @@
     "name": "CPM",
     "repository": "Filesystem-CPM",
     "package": "filesystem-cpm",
-    "resource": "/System/Filesystems/CPM.so",
+    "resource": "/System/Libraries/Filesystems/CPM.so",
     "qualification": "PCW180 and PCW720 with optional CP/M Plus timestamps and numbered user areas"
   },
   {
@@ -266,7 +266,7 @@
     "name": "F2FS",
     "repository": "Filesystem-F2FS",
     "package": "filesystem-f2fs",
-    "resource": "/System/Filesystems/F2FS.so",
+    "resource": "/System/Libraries/Filesystems/F2FS.so",
     "qualification": "Offline checkpoint updates require durable exclusive access"
   },
   {
@@ -274,7 +274,7 @@
     "name": "GFS2",
     "repository": "Filesystem-GFS2",
     "package": "filesystem-gfs2",
-    "resource": "/System/Filesystems/GFS2.so",
+    "resource": "/System/Libraries/Filesystems/GFS2.so",
     "qualification": "Offline single-resource-group and single-journal profile only"
   },
   {
@@ -282,7 +282,7 @@
     "name": "JFS",
     "repository": "Filesystem-JFS",
     "package": "filesystem-jfs",
-    "resource": "/System/Filesystems/JFS.so",
+    "resource": "/System/Libraries/Filesystems/JFS.so",
     "qualification": "Offline JFS v1 with 4 KiB blocks and inline log"
   },
   {
@@ -290,7 +290,7 @@
     "name": "NILFS2",
     "repository": "Filesystem-NILFS2",
     "package": "filesystem-nilfs2",
-    "resource": "/System/Filesystems/NILFS2.so",
+    "resource": "/System/Libraries/Filesystems/NILFS2.so",
     "qualification": "Offline 4 KiB checkpoint profile"
   },
   {
@@ -298,7 +298,7 @@
     "name": "OCFS2",
     "repository": "Filesystem-OCFS2",
     "package": "filesystem-ocfs2",
-    "resource": "/System/Filesystems/OCFS2.so",
+    "resource": "/System/Libraries/Filesystems/OCFS2.so",
     "qualification": "Offline single-slot updates only, no live cluster writes"
   },
   {
@@ -306,7 +306,7 @@
     "name": "VMFS",
     "repository": "Filesystem-VMFS",
     "package": "filesystem-vmfs",
-    "resource": "/System/Filesystems/VMFS.so",
+    "resource": "/System/Libraries/Filesystems/VMFS.so",
     "qualification": "Separate VMFS3 and VMFS5 profiles for exclusively owned offline volumes. No shared-datastore updates."
   },
   {
@@ -314,7 +314,7 @@
     "name": "VMFS6",
     "repository": "Filesystem-VMFS6",
     "package": "filesystem-vmfs6",
-    "resource": "/System/Filesystems/VMFS6.so",
+    "resource": "/System/Libraries/Filesystems/VMFS6.so",
     "qualification": "Bounded offline direct-block profile. Original ESXi interoperability remains unverified."
   },
   {
@@ -322,7 +322,7 @@
     "name": "QNX4",
     "repository": "Filesystem-QNX4",
     "package": "filesystem-qnx4",
-    "resource": "/System/Filesystems/QNX4.so",
+    "resource": "/System/Libraries/Filesystems/QNX4.so",
     "qualification": "native mutation and relocation limited to provider-formatted media; physical BOOT unqualified"
   }
 ]

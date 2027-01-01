@@ -15,16 +15,16 @@ struct ApplicationContract {
     bool queued;
 };
 inline constexpr std::array<ApplicationContract, 11> application_contracts{{
-    {"system-monitor", "System-Monitor", "system-monitor", "/Programs/system-monitor", true},
-    {"calculator", "Calculator", "calculator", "/Programs/calculator", true},
-    {"calendar", "Calendar", "calendar", "/usr/libexec/calendar-about", true},
-    {"files", "Files", "files", "/Programs/files", true},
-    {"defragmenter", "Defragmenter", "defragmenter", "/Programs/defragmenter", true},
-    {"image-viewer", "Image-Viewer", "image-viewer", "/Programs/image-viewer", true},
-    {"intuition", "Intuition", "intuition", "/System/Libraries/intuition.so", true},
-    {"gadtools", "GadTools", "gadtools", "/System/Libraries/gadtools.so", true},
-    {"asl", "ASL", "asl", "/System/Libraries/asl.so", true},
-    {"graphics", "Graphics", "graphics", "/System/Libraries/graphics.so", true},
+    {"system-monitor", "System-Monitor", "system-monitor", "/Programs/System Monitor", true},
+    {"calculator", "Calculator", "calculator", "/Programs/Calculator", true},
+    {"calendar", "Calendar", "calendar", "/Programs/Calendar", true},
+    {"files", "Files", "files", "/Programs/Files", true},
+    {"defragmenter", "Defragmenter", "defragmenter", "/Programs/Defragmenter", true},
+    {"image-viewer", "Image-Viewer", "image-viewer", "/Programs/Image Viewer", true},
+    {"intuition", "Intuition", "intuition", "/System/Libraries/Interface/Intuition.so", true},
+    {"gadtools", "GadTools", "gadtools", "/System/Libraries/Interface/GadTools.so", true},
+    {"asl", "ASL", "asl", "/System/Libraries/Interface/ASL.so", true},
+    {"graphics", "Graphics", "graphics", "/System/Libraries/Interface/Graphics.so", true},
     {"boot", "Boot", "infiltrator-boot", "/boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI", false}
 }};
 inline constexpr std::size_t queued_application_count() {

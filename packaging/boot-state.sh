@@ -5,7 +5,7 @@ boot_snapshot() (
     root=$1
     themes="$root/usr/share/plymouth/themes"
     base="$themes/infiltratoros/infiltratoros"
-    selector="$root/System/Commands/InfiltratorOS/select-theme"
+    selector="$root/System/Commands/InfiltratorOS/Select Theme"
     [ "$(readlink -f "$themes/default.plymouth")" = "$base.plymouth" ] || return 1
     sha256sum "$selector" "$base.plymouth" "$base.script" "$base.png" \
         "$root/etc/plymouth/plymouthd.conf" || return 1
@@ -115,7 +115,7 @@ prepare_split_boot() (
 configure_boot() (
     root=$1
     prepare_split_boot "$root" || return 1
-    stamp="$2/boot-config.sha256"
+    stamp="$2/Checksums/boot-config.sha256"
     temporary=$(mktemp -d "$2/.boot-check.XXXXXXXX") || return 1
     trap 'rm -rf -- "$temporary"' EXIT
     snapshot() {
@@ -129,7 +129,7 @@ configure_boot() (
     fi
     # Invalidate before changing anything, including a retry after interruption.
     rm -f -- "$stamp" || return 1
-    "$root/System/Commands/InfiltratorOS/select-theme" configure || return 1
+    "$root/System/Commands/InfiltratorOS/Select Theme" configure || return 1
     if snapshot; then
         mv -fT -- "$temporary/digest" "$stamp" || return 1
     fi

@@ -21,14 +21,14 @@ register_icon() {
         *'metadata::custom-icon:'*|*'metadata::custom-icon-name:'*) return 0 ;;
     esac
     if [ -f "$native" ] && [ ! -L "$native" ]; then
-        gio set -t string "$file" metadata::custom-icon "file://$native" >/dev/null 2>&1 || :
+        gio set -t string "$file" metadata::custom-icon "file://$(printf '%s' "$native" | sed 's/ /%20/g')" >/dev/null 2>&1 || :
     else
         gio set -t string "$file" metadata::custom-icon-name "$fallback" >/dev/null 2>&1 || :
     fi
 }
 
-register_icon calculator /System/Resources/Icons/calculator.svg calculator
-register_icon files /System/Resources/Icons/files.svg system-file-manager
-register_icon system-monitor /System/Resources/Icons/system-monitor.png system-monitor
-register_icon defragmenter /System/Resources/Icons/defragmenter.png io.github.defragmenter
-register_icon defragmenter-test-media /System/Resources/Icons/defragmenter.png io.github.defragmenter
+register_icon "Calculator" "/System/Resources/Icons/Programs/Calculator.svg" calculator
+register_icon "Files" "/System/Resources/Icons/Programs/Files.svg" system-file-manager
+register_icon "System Monitor" "/System/Resources/Icons/Programs/System Monitor.png" system-monitor
+register_icon "Defragmenter" "/System/Resources/Icons/Programs/Defragmenter.png" io.github.defragmenter
+register_icon "Defragmenter Test Media" "/System/Resources/Icons/Programs/Defragmenter.png" io.github.defragmenter

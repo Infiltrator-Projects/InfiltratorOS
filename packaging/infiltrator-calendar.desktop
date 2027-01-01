@@ -2,7 +2,7 @@
 Type=Application
 Name=InfiltratorOS Calendar Panel Migration
 Comment=Activate the verified Infiltrator Calendar in place of the stock Cinnamon clock
-Exec=/System/Commands/InfiltratorOS/activate-calendar
+Exec="/System/Commands/InfiltratorOS/Activate Calendar"
 OnlyShowIn=X-Cinnamon;
 NoDisplay=true
 Terminal=false

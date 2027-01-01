@@ -46,8 +46,8 @@ for slug in "${slugs[@]}"; do
     fi
 done
 install -d -m0777 /Temporary
-install -d -m0755 /System/Installation
-stage=$(mktemp -d /System/Installation/native-worker.live.XXXXXXXX)
+install -d -m0755 /System/Installation/{Locks,Records,Work}
+stage=$(mktemp -d /System/Installation/Work/native-worker.live.XXXXXXXX)
 cleanup() {
     rc=$?
     trap - EXIT
@@ -78,9 +78,9 @@ done
 # must recognise the resulting native package and leave it in place.
 printf '%s\n' asl > "$stage/selected.list"
 env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --queue
-requester=/System/Libraries/asl.so
+requester=/System/Libraries/Interface/ASL.so
 test -s "$requester"
-test ! -e /Programs/image-viewer
+test ! -e "/Programs/Image Viewer"
 dpkg-query -L asl | grep -Fx "$requester"
 nm -D --defined-only --format=posix "$requester" | awk '{print $1}' | grep -Fx AslRequest
 sha256sum "$requester" > "$logs/requester.sha256"
@@ -102,11 +102,11 @@ if dpkg-query -W -f='${Depends} ${Pre-Depends} ${Recommends}' image-viewer | gre
     echo 'Image Viewer must install independently of all desktop libraries' >&2
     exit 1
 fi
-test -x /Programs/image-viewer
+test -x "/Programs/Image Viewer"
 desktop=/usr/share/applications/image-viewer.desktop
-dpkg-query -L image-viewer | grep -Fx /Programs/image-viewer
+dpkg-query -L image-viewer | grep -Fx "/Programs/Image Viewer"
 dpkg-query -L image-viewer | grep -Fx "$desktop"
-grep -Fx 'Exec=/Programs/image-viewer %f' "$desktop"
+grep -Fx 'Exec="/Programs/Image Viewer" %f' "$desktop"
 for slug in "${datatypes[@]}"; do
     case "${slug%%-*}" in
         image) folder=Images ;;
@@ -116,7 +116,8 @@ for slug in "${datatypes[@]}"; do
         document) folder=Documents ;;
         *) exit 1 ;;
     esac
-    resource="/System/Resources/DataTypes/$folder/$slug.so"
+    resource=$(awk -F'"' -v pkg="$slug" '$2=="package"{found=$4==pkg} found && $2=="resource"{print $4;exit}' "$stage/datatype-resources.json")
+    [[ $resource == /System/Libraries/"$folder"/*.so ]]
     test -s "$resource"
     dpkg-query -L "$slug" | grep -Fx "$resource"
     version=$(dpkg-query -W -f='${Version}' "$slug")
@@ -133,8 +134,8 @@ done
 echo "All 25 file providers passed native installation, ownership and ABI export checks"
 for slug in "${filesystems[@]}"; do
     id=${slug#filesystem-}
-    resource="/System/Filesystems/${id^^}.so"
-    if [[ "$id" == exfat ]]; then resource=/System/Filesystems/exFAT.so; fi
+    resource=$(awk -F'"' -v pkg="$slug" '$2=="package"{found=$4==pkg} found && $2=="resource"{print $4;exit}' "$stage/filesystem-resources.json" "$stage/filesystem-additional.json")
+    [[ $resource == /System/Libraries/Filesystems/*.so ]]
     dpkg-query -L "$(package_name "$slug")" | grep -Fx "$resource" > /dev/null
     test -s "$resource"
     "$stage/native-component-worker" --validate-common-v2 "$resource" "$id"
@@ -147,8 +148,8 @@ for slug in "${filesystems[@]}"; do
         exit 1
     fi
 done
-test -s /System/Resources/Documentation/Filesystem-VMFS6.pdf
-test -s '/System/Resources/Calendars/Islamic Umm al-Qura Calendar.so'
+test -s /System/Resources/Manuals/Filesystems/VMFS6.pdf
+test -s '/System/Libraries/Calendars/Islamic Umm al-Qura.so'
 for pair in filesystem-ofs=0.1.32 filesystem-ffs=1.0.39 filesystem-pfs3=1.1.4 filesystem-vmfs=0.4.0 filesystem-sysv=1.0.4 filesystem-swap0=0.1.1 filesystem-swap=1.1.0 filesystem-xfs4=0.1.0 filesystem-xfs=1.1.0 filesystem-qnx6=0.5.0 filesystem-btrfs=1.0.23 filesystem-ntfs=1.0.117 filesystem-ufs1=1.0.114 filesystem-vmfs6=0.1.0 calendar-islamic-umalqura=1.0.14 filesystem-efs=0.1.18 filesystem-minix1=1.0.4 filesystem-minix2=1.0.4; do
     version=$(dpkg-query -W -f='${Version}' "$(package_name "${pair%=*}")")
     dpkg --compare-versions "${version%%+native*}" ge "${pair#*=}"

@@ -4,34 +4,34 @@
     "name": "FAT12",
     "repository": "Filesystem-FAT12",
     "package": "filesystem-fat12",
-    "resource": "/System/Filesystems/FAT12.so"
+    "resource": "/System/Libraries/Filesystems/FAT12.so"
   },
   {
     "id": "fat16",
     "name": "FAT16",
     "repository": "Filesystem-FAT16",
     "package": "filesystem-fat16",
-    "resource": "/System/Filesystems/FAT16.so"
+    "resource": "/System/Libraries/Filesystems/FAT16.so"
   },
   {
     "id": "fat32",
     "name": "FAT32",
     "repository": "Filesystem-FAT32",
     "package": "filesystem-fat32",
-    "resource": "/System/Filesystems/FAT32.so"
+    "resource": "/System/Libraries/Filesystems/FAT32.so"
   },
   {
     "id": "ofs",
     "name": "Amiga Original File System",
     "repository": "Filesystem-OFS",
     "package": "filesystem-ofs",
-    "resource": "/System/Filesystems/OFS.so"
+    "resource": "/System/Libraries/Filesystems/OFS.so"
   },
   {
     "id": "exfat",
     "name": "exFAT",
     "repository": "Filesystem-exFAT",
     "package": "filesystem-exfat",
-    "resource": "/System/Filesystems/exFAT.so"
+    "resource": "/System/Libraries/Filesystems/exFAT.so"
   }
 ]

@@ -7,7 +7,7 @@ trusted, authenticated binaries. Loading an arbitrary library runs its code.
 
 From the InfiltratorOS checkout, use a sibling directory named packages with a
 separate extracted Debian root for each installer repository. For example, the
-BFS module is ../packages/Filesystem-BFS/System/Filesystems/BFS.so. Use a sibling
+BFS module is ../packages/Filesystem-BFS/System/Libraries/Filesystems/BFS.so. Use a sibling
 Libraries checkout containing the current Common V2 header. The qualification run
 used d46f5104c3fb6db685cd779d65eaccab7e17ea9b. Place the calendar and clock
 checkouts under ../sources and initialise their exact common gitlinks.

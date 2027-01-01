@@ -100,7 +100,7 @@ static int finished_run_outcome(const char *status_path, int *total)
         g_file_test(aborted, G_FILE_TEST_IS_REGULAR)) return 2;
     if (snprintf(aborted, sizeof(aborted), "%s/../FAILED", status_path) < (int)sizeof(aborted) &&
         g_file_test(aborted, G_FILE_TEST_IS_REGULAR)) return 2;
-    FILE *file = fopen("/System/Installation/last-provision.status", "r");
+    FILE *file = fopen("/System/Installation/Records/last-provision.status", "r");
     if (!file) return 0;
     char state[64], stage[4096], expected[4096], count[64];
     *total = 0;
@@ -127,7 +127,7 @@ static int finished_run_outcome(const char *status_path, int *total)
     // no cooperating writer remains. Do not infer this during dpkg unpack.
     if (snprintf(aborted, sizeof(aborted), "%s/../supervisor-started", status_path) < (int)sizeof(aborted) &&
         g_file_test(aborted, G_FILE_TEST_IS_REGULAR)) {
-        int fd = open("/System/Installation/provision.lock", O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+        int fd = open("/System/Installation/Locks/provision.lock", O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
         if (fd >= 0) {
             int available = flock(fd, LOCK_SH | LOCK_NB);
             if (available == 0) (void)flock(fd, LOCK_UN);
@@ -208,9 +208,9 @@ static gboolean refresh_status(gpointer data)
 
     char detail[512] = {0};
     if (jobs.failed)
-        snprintf(detail, sizeof(detail), "Failed component · %s  |  Logs in /System/Installation", jobs.first_failure);
+        snprintf(detail, sizeof(detail), "Failed component · %s  |  Logs in /System/Installation/Recovery", jobs.first_failure);
     else if (outcome > 1)
-        snprintf(detail, sizeof(detail), "Logs in /System/Installation");
+        snprintf(detail, sizeof(detail), "Logs in /System/Installation/Recovery");
     set_detail(ui, detail);
     if (outcome > 1) {
         gtk_label_set_text(GTK_LABEL(ui->title),
@@ -264,11 +264,11 @@ static bool required_fonts_visible(const char *directory)
         const char *file;
         PangoWeight weight;
     } roles[] = {
-        {"MB Corpo A Title Cond WEB", "mb_corpo_a_title_cond_regular.ttf", PANGO_WEIGHT_NORMAL},
-        {"MB Corpo S Title WEB", "mb_corpo_s_title_bold.ttf", PANGO_WEIGHT_BOLD},
-        {"MB Corpo S Text WEB", "mb_corpo_s_text_regular.ttf", PANGO_WEIGHT_NORMAL},
-        {"MB Corpo S Text WEB Cond", "mb_corpo_s_text_cond_regular.ttf", PANGO_WEIGHT_NORMAL},
-        {"MB Corpo A Screen2 Cond WEB", "mb_corpo_a_screen_2_cond_regular.ttf", PANGO_WEIGHT_NORMAL}
+        {"MB Corpo A Title Cond WEB", "MB Corpo A/Title Condensed Regular.ttf", PANGO_WEIGHT_NORMAL},
+        {"MB Corpo S Title WEB", "MB Corpo S/Title Bold.ttf", PANGO_WEIGHT_BOLD},
+        {"MB Corpo S Text WEB", "MB Corpo S/Text Regular.ttf", PANGO_WEIGHT_NORMAL},
+        {"MB Corpo S Text WEB Cond", "MB Corpo S/Text Condensed Regular.ttf", PANGO_WEIGHT_NORMAL},
+        {"MB Corpo A Screen2 Cond WEB", "MB Corpo A/Screen 2 Condensed Regular.ttf", PANGO_WEIGHT_NORMAL}
     };
     FcConfig *config = FcConfigGetCurrent();
     PangoFontMap *map = pango_cairo_font_map_get_default();

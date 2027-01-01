@@ -6,10 +6,10 @@ set -euo pipefail
 cd /home/oscheck
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 root=/System/Installation
-summary=$root/last-provision.status
+summary=$root/Records/last-provision.status
 status_folder() {
     stage=$(sed -n 's/^stage=//p' "$summary")
-    [[ "$stage" == "$root"/native-worker.* ]]
+    [[ "$stage" == "$root/Work"/native-worker.* || "$stage" == "$root/Recovery"/native-worker.* ]]
     if [[ -d "$stage/status" ]]; then
         status=$stage/status
     else
@@ -121,9 +121,9 @@ install)
     stat -c '%n %u:%g %a' /Temporary "$old"
     apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=240 -y install ./infiltratoros_1.0.191_amd64.deb > /root/install.log 2>&1 || { tail -60 /root/install.log; exit 1; }
     stat -c '%n %u:%g %a' /Temporary "$old" "$old/legacy/public" "$old/legacy/public/notes" "$root"
-    grep -qx previous "$root"/legacy.*/native-worker.example/font-rollback/test
+    grep -qx previous "$root/Recovery"/legacy.*/native-worker.example/font-rollback/test
     test ! -e "$old/native-worker.example"
-    test "$(stat -c %a "$root"/legacy.*)" = 700
+    test "$(stat -c %a "$root/Recovery"/legacy.*)" = 700
     sudo -u nobody sh -c 'echo public >> /Temporary/InfiltratorOS/legacy/public/notes; mkdir /Temporary/shared-check'
     test "$(stat -c %a /Temporary/shared-check)" = 777
     sudo -u nobody test ! -w "$root"
@@ -193,7 +193,7 @@ verify)
     test "$(tail -c 24 /sys/firmware/efi/efivars/Boot"$current"-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d '\000')" = BOOTX64.EFI
     bash "$0" signed-files
     dpkg-query -W -f='${Package}\t${Version}\t${X-Infiltrator-Native-Profile}\n' filesystem-{bfs,hfs,minix3}
-    sha256sum /System/Filesystems/{BFS,HFS,MINIX3}.so
+    sha256sum /System/Libraries/Filesystems/{BFS,HFS,"Minix 3"}.so
     bash "$0" trust
     test -s /boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI
     test "$(dpkg-query -W -f='${Version}' infiltratoros)" = 1.0.191
@@ -201,8 +201,8 @@ verify)
     systemctl is-active graphical.target
     pgrep -u oscheck -x cinnamon
     test -z "$(dpkg --audit)"
-    test -z "$(find "$root" -maxdepth 1 -name 'native-worker.*' -print -quit)"
-    grep -qx previous "$root"/legacy.*/native-worker.example/font-rollback/test
+    test -z "$(find "$root/Work" -maxdepth 1 -name 'native-worker.*' -print -quit)"
+    grep -qx previous "$root/Recovery"/legacy.*/native-worker.example/font-rollback/test
     sudo -u nobody grep -qx public /Temporary/InfiltratorOS/legacy/public/notes
     echo 'All 138 results verified, 137 installed packages, signed BOOT through Shim, Secure Boot enforced and Cinnamon active.'
     ;;

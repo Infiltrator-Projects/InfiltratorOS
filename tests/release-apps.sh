@@ -20,11 +20,11 @@ from decimal import Decimal
 import subprocess
 for expr, expected in (("2+3*4", 14), ("(2+3)*4", 20), ("sqrt(144)", 12),
                        ("2^10", 1024), ("0.1+0.2", Decimal("0.3"))):
-    result = subprocess.check_output(["/Programs/calculator", "/cli", expr], text=True).strip()
+    result = subprocess.check_output(["/Programs/Calculator", "/cli", expr], text=True).strip()
     print(expr, result, flush=True)
     if Decimal(result) != expected:
         raise ValueError("wrong calculator value")
-if subprocess.run(["/Programs/calculator", "/cli", "1/0"]).returncode != 1:
+if subprocess.run(["/Programs/Calculator", "/cli", "1/0"]).returncode != 1:
     raise ValueError("division by zero was not rejected")
 PY
     ;;
@@ -34,7 +34,7 @@ calendar)
 system-monitor)
     sleep 80 &
     pid=$!
-    strace -f -qq -e trace=%file -o "$work/monitor.trace" /Programs/system-monitor --pgo-train
+    strace -f -qq -e trace=%file -o "$work/monitor.trace" "/Programs/System Monitor" --pgo-train
     grep -m1 -E '"/proc/stat".*= [0-9]+' "$work/monitor.trace"
     grep -m1 -E "\"/proc/$pid(/|\").*= [0-9]+" "$work/monitor.trace"
     kill -0 "$pid"
@@ -45,7 +45,7 @@ files)
     printf 'second\n' > "$work/source/Second file.txt"
     # Each transfer uses two real windows. Identify each by its loaded
     # location, so a transient GTK window cannot receive the keyboard input.
-    /Programs/files "$work/source" "$work/destination" "$work/moved" &
+    /Programs/Files "$work/source" "$work/destination" "$work/moved" &
     pid=$!
     trap 'xdotool search --onlyvisible --name . getwindowname %@ || true
           find "$work" -maxdepth 2 -type f -print
@@ -101,8 +101,8 @@ files)
 defragmenter)
     # The pinned consumer supplies the fixture writer and result verifier only.
     # Use the installed application engine, mapper and installed filesystem modules for the operation.
-    engine=/System/Commands/Defragmenter/defragmenter-operation-engine
-    mapper=/System/Commands/Defragmenter/defragmenter-mapper
+    engine="/System/Commands/Defragmenter/Operation Engine"
+    mapper=/System/Commands/Defragmenter/Mapper
     cd consumer/defragger
     common=$PWD/shared/infiltratr-common
     sed "s/@DEFRAGMENTER_PACKAGE_VERSION@/$(cat VERSION)/" src/core/version.h.in > "$work/version.h"

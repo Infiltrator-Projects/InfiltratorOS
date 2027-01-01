@@ -5,7 +5,7 @@
     "kind": "calendar",
     "name": "Traditional Armenian Calendar",
     "package": "calendar-armenian-traditional",
-    "resource": "/System/Resources/Calendars/Traditional Armenian Calendar.so"
+    "resource": "/System/Libraries/Calendars/Traditional Armenian.so"
   },
   {
     "repository": "Calendar-Bahai",
@@ -13,7 +13,7 @@
     "kind": "calendar",
     "name": "Bahai Badi Calendar",
     "package": "calendar-bahai",
-    "resource": "/System/Resources/Calendars/Bahai Badi Calendar.so"
+    "resource": "/System/Libraries/Calendars/Bahai Badi.so"
   },
   {
     "repository": "Calendar-Buddhist",
@@ -21,7 +21,7 @@
     "kind": "calendar",
     "name": "Buddhist Era Calendar",
     "package": "calendar-buddhist",
-    "resource": "/System/Resources/Calendars/Buddhist Era Calendar.so"
+    "resource": "/System/Libraries/Calendars/Buddhist Era.so"
   },
   {
     "repository": "Calendar-Byzantine",
@@ -29,7 +29,7 @@
     "kind": "calendar",
     "name": "Byzantine Anno Mundi Calendar",
     "package": "calendar-byzantine",
-    "resource": "/System/Resources/Calendars/Byzantine Anno Mundi Calendar.so"
+    "resource": "/System/Libraries/Calendars/Byzantine Anno Mundi.so"
   },
   {
     "repository": "Calendar-Chinese",
@@ -37,7 +37,7 @@
     "kind": "calendar",
     "name": "Traditional Chinese Lunisolar Calendar",
     "package": "calendar-chinese",
-    "resource": "/System/Resources/Calendars/Traditional Chinese Lunisolar Calendar.so"
+    "resource": "/System/Libraries/Calendars/Traditional Chinese Lunisolar.so"
   },
   {
     "repository": "Calendar-Coptic",
@@ -45,7 +45,7 @@
     "kind": "calendar",
     "name": "Coptic Calendar",
     "package": "calendar-coptic",
-    "resource": "/System/Resources/Calendars/Coptic Calendar.so"
+    "resource": "/System/Libraries/Calendars/Coptic.so"
   },
   {
     "repository": "Calendar-Dangi",
@@ -53,7 +53,7 @@
     "kind": "calendar",
     "name": "Korean Dangi Calendar",
     "package": "calendar-dangi",
-    "resource": "/System/Resources/Calendars/Korean Dangi Calendar.so"
+    "resource": "/System/Libraries/Calendars/Korean Dangi.so"
   },
   {
     "repository": "Calendar-Egyptian-Nabonassar",
@@ -61,7 +61,7 @@
     "kind": "calendar",
     "name": "Egyptian Nabonassar Era Calendar",
     "package": "calendar-egyptian-nabonassar",
-    "resource": "/System/Resources/Calendars/Egyptian Nabonassar Era Calendar.so"
+    "resource": "/System/Libraries/Calendars/Egyptian Nabonassar Era.so"
   },
   {
     "repository": "Calendar-Ethiopian",
@@ -69,7 +69,7 @@
     "kind": "calendar",
     "name": "Ethiopian Amete Mihret Calendar",
     "package": "calendar-ethiopian",
-    "resource": "/System/Resources/Calendars/Ethiopian Amete Mihret Calendar.so"
+    "resource": "/System/Libraries/Calendars/Ethiopian Amete Mihret.so"
   },
   {
     "repository": "Calendar-Ethiopic-Amete-Alem",
@@ -77,7 +77,7 @@
     "kind": "calendar",
     "name": "Ethiopian Amete Alem Calendar",
     "package": "calendar-ethiopic-amete-alem",
-    "resource": "/System/Resources/Calendars/Ethiopian Amete Alem Calendar.so"
+    "resource": "/System/Libraries/Calendars/Ethiopian Amete Alem.so"
   },
   {
     "repository": "Calendar-French-Republican",
@@ -85,7 +85,7 @@
     "kind": "calendar",
     "name": "French Republican Calendar",
     "package": "calendar-french-republican",
-    "resource": "/System/Resources/Calendars/French Republican Calendar.so"
+    "resource": "/System/Libraries/Calendars/French Republican.so"
   },
   {
     "repository": "Calendar-Gregorian",
@@ -93,7 +93,7 @@
     "kind": "calendar",
     "name": "Gregorian Calendar",
     "package": "calendar-gregorian",
-    "resource": "/System/Resources/Calendars/Gregorian Calendar.so"
+    "resource": "/System/Libraries/Calendars/Gregorian.so"
   },
   {
     "repository": "Calendar-Hebrew",
@@ -101,7 +101,7 @@
     "kind": "calendar",
     "name": "Hebrew Calendar",
     "package": "calendar-hebrew",
-    "resource": "/System/Resources/Calendars/Hebrew Calendar.so"
+    "resource": "/System/Libraries/Calendars/Hebrew.so"
   },
   {
     "repository": "Calendar-ISO-Week",
@@ -109,7 +109,7 @@
     "kind": "calendar",
     "name": "ISO 8601 Week Calendar",
     "package": "calendar-iso-week",
-    "resource": "/System/Resources/Calendars/ISO 8601 Week Calendar.so"
+    "resource": "/System/Libraries/Calendars/ISO 8601 Week.so"
   },
   {
     "repository": "Calendar-Indian",
@@ -117,7 +117,7 @@
     "kind": "calendar",
     "name": "Indian National Saka Calendar",
     "package": "calendar-indian",
-    "resource": "/System/Resources/Calendars/Indian National Saka Calendar.so"
+    "resource": "/System/Libraries/Calendars/Indian National Saka.so"
   },
   {
     "repository": "Calendar-International-Fixed",
@@ -125,7 +125,7 @@
     "kind": "calendar",
     "name": "International Fixed Calendar",
     "package": "calendar-international-fixed",
-    "resource": "/System/Resources/Calendars/International Fixed Calendar.so"
+    "resource": "/System/Libraries/Calendars/International Fixed.so"
   },
   {
     "repository": "Calendar-Islamic",
@@ -133,7 +133,7 @@
     "kind": "calendar",
     "name": "Islamic Computational Calendar",
     "package": "calendar-islamic",
-    "resource": "/System/Resources/Calendars/Islamic Computational Calendar.so"
+    "resource": "/System/Libraries/Calendars/Islamic Computational.so"
   },
   {
     "repository": "Calendar-Islamic-Civil",
@@ -141,7 +141,7 @@
     "kind": "calendar",
     "name": "Islamic Civil Calendar",
     "package": "calendar-islamic-civil",
-    "resource": "/System/Resources/Calendars/Islamic Civil Calendar.so"
+    "resource": "/System/Libraries/Calendars/Islamic Civil.so"
   },
   {
     "repository": "Calendar-Islamic-TBLA",
@@ -149,7 +149,7 @@
     "kind": "calendar",
     "name": "Islamic Tabular Calendar Astronomical Epoch",
     "package": "calendar-islamic-tbla",
-    "resource": "/System/Resources/Calendars/Islamic Tabular Calendar Astronomical Epoch.so"
+    "resource": "/System/Libraries/Calendars/Islamic Tabular Calendar Astronomical Epoch.so"
   },
   {
     "repository": "Calendar-Islamic-Umalqura",
@@ -157,7 +157,7 @@
     "kind": "calendar",
     "name": "Islamic Umm al-Qura Calendar",
     "package": "calendar-islamic-umalqura",
-    "resource": "/System/Resources/Calendars/Islamic Umm al-Qura Calendar.so"
+    "resource": "/System/Libraries/Calendars/Islamic Umm al-Qura.so"
   },
   {
     "repository": "Calendar-Japanese",
@@ -165,7 +165,7 @@
     "kind": "calendar",
     "name": "Japanese Imperial Era Calendar",
     "package": "calendar-japanese",
-    "resource": "/System/Resources/Calendars/Japanese Imperial Era Calendar.so"
+    "resource": "/System/Libraries/Calendars/Japanese Imperial Era.so"
   },
   {
     "repository": "Calendar-Julian",
@@ -173,7 +173,7 @@
     "kind": "calendar",
     "name": "Julian Calendar",
     "package": "calendar-julian",
-    "resource": "/System/Resources/Calendars/Julian Calendar.so"
+    "resource": "/System/Libraries/Calendars/Julian.so"
   },
   {
     "repository": "Calendar-Mayan",
@@ -181,7 +181,7 @@
     "kind": "calendar",
     "name": "Maya Long Count Calendar",
     "package": "calendar-mayan",
-    "resource": "/System/Resources/Calendars/Maya Long Count Calendar.so"
+    "resource": "/System/Libraries/Calendars/Maya Long Count.so"
   },
   {
     "repository": "Calendar-Minguo",
@@ -189,7 +189,7 @@
     "kind": "calendar",
     "name": "Republic of China Minguo Calendar",
     "package": "calendar-minguo",
-    "resource": "/System/Resources/Calendars/Republic of China Minguo Calendar.so"
+    "resource": "/System/Libraries/Calendars/Republic of China Minguo.so"
   },
   {
     "repository": "Calendar-Persian",
@@ -197,7 +197,7 @@
     "kind": "calendar",
     "name": "Persian Solar Hijri Calendar",
     "package": "calendar-persian",
-    "resource": "/System/Resources/Calendars/Persian Solar Hijri Calendar.so"
+    "resource": "/System/Libraries/Calendars/Persian Solar Hijri.so"
   },
   {
     "repository": "Calendar-Positivist",
@@ -205,7 +205,7 @@
     "kind": "calendar",
     "name": "Positivist Calendar",
     "package": "calendar-positivist",
-    "resource": "/System/Resources/Calendars/Positivist Calendar.so"
+    "resource": "/System/Libraries/Calendars/Positivist.so"
   },
   {
     "repository": "Calendar-Revised-Julian",
@@ -213,7 +213,7 @@
     "kind": "calendar",
     "name": "Revised Julian Calendar",
     "package": "calendar-revised-julian",
-    "resource": "/System/Resources/Calendars/Revised Julian Calendar.so"
+    "resource": "/System/Libraries/Calendars/Revised Julian.so"
   },
   {
     "repository": "Calendar-Roman",
@@ -221,7 +221,7 @@
     "kind": "calendar",
     "name": "Ancient Roman Calendar Notation",
     "package": "calendar-roman",
-    "resource": "/System/Resources/Calendars/Ancient Roman Calendar Notation.so"
+    "resource": "/System/Libraries/Calendars/Ancient Roman Notation.so"
   },
   {
     "repository": "Calendar-Swedish-Historical",
@@ -229,7 +229,7 @@
     "kind": "calendar",
     "name": "Swedish Historical Calendar",
     "package": "calendar-swedish-historical",
-    "resource": "/System/Resources/Calendars/Swedish Historical Calendar.so"
+    "resource": "/System/Libraries/Calendars/Swedish Historical.so"
   },
   {
     "repository": "Calendar-Thai-Buddhist-Solar",
@@ -237,7 +237,7 @@
     "kind": "calendar",
     "name": "Historical Thai Buddhist Solar Calendar",
     "package": "calendar-thai-buddhist-solar",
-    "resource": "/System/Resources/Calendars/Historical Thai Buddhist Solar Calendar.so"
+    "resource": "/System/Libraries/Calendars/Historical Thai Buddhist Solar.so"
   },
   {
     "repository": "Calendar-World",
@@ -245,7 +245,7 @@
     "kind": "calendar",
     "name": "World Calendar",
     "package": "calendar-world",
-    "resource": "/System/Resources/Calendars/World Calendar.so"
+    "resource": "/System/Libraries/Calendars/World.so"
   },
   {
     "repository": "Clock-Babylonian-Ancient",
@@ -253,7 +253,7 @@
     "kind": "clock",
     "name": "Ancient Babylonian Beru US Clock",
     "package": "clock-babylonian-ancient",
-    "resource": "/System/Resources/Clocks/Ancient Babylonian Beru US Clock.so"
+    "resource": "/System/Libraries/Clocks/Ancient Babylonian Beru US.so"
   },
   {
     "repository": "Clock-Babylonian-Hours",
@@ -261,7 +261,7 @@
     "kind": "clock",
     "name": "Renaissance Babylonian Hours Clock",
     "package": "clock-babylonian-hours",
-    "resource": "/System/Resources/Clocks/Renaissance Babylonian Hours Clock.so"
+    "resource": "/System/Libraries/Clocks/Renaissance Babylonian Hours.so"
   },
   {
     "repository": "Clock-Binary",
@@ -269,7 +269,7 @@
     "kind": "clock",
     "name": "Binary Digital Clock",
     "package": "clock-binary",
-    "resource": "/System/Resources/Clocks/Binary Digital Clock.so"
+    "resource": "/System/Libraries/Clocks/Binary Digital.so"
   },
   {
     "repository": "Clock-Chinese-Ke",
@@ -277,7 +277,7 @@
     "kind": "clock",
     "name": "Traditional Chinese Hundred-Ke Clock",
     "package": "clock-chinese-ke",
-    "resource": "/System/Resources/Clocks/Traditional Chinese Hundred-Ke Clock.so"
+    "resource": "/System/Libraries/Clocks/Traditional Chinese Hundred-Ke.so"
   },
   {
     "repository": "Clock-Chinese-Time",
@@ -285,7 +285,7 @@
     "kind": "clock",
     "name": "Traditional Chinese Double-Hour Clock",
     "package": "clock-chinese-time",
-    "resource": "/System/Resources/Clocks/Traditional Chinese Double-Hour Clock.so"
+    "resource": "/System/Libraries/Clocks/Traditional Chinese Double-Hour.so"
   },
   {
     "repository": "Clock-Decimal",
@@ -293,7 +293,7 @@
     "kind": "clock",
     "name": "French Revolutionary Decimal Clock",
     "package": "clock-decimal",
-    "resource": "/System/Resources/Clocks/French Revolutionary Decimal Clock.so"
+    "resource": "/System/Libraries/Clocks/French Revolutionary Decimal.so"
   },
   {
     "repository": "Clock-Hexadecimal",
@@ -301,7 +301,7 @@
     "kind": "clock",
     "name": "Hexadecimal Day Clock",
     "package": "clock-hexadecimal",
-    "resource": "/System/Resources/Clocks/Hexadecimal Day Clock.so"
+    "resource": "/System/Libraries/Clocks/Hexadecimal Day.so"
   },
   {
     "repository": "Clock-Indian-Ghati",
@@ -309,7 +309,7 @@
     "kind": "clock",
     "name": "Traditional Indian Ghati Clock",
     "package": "clock-indian-ghati",
-    "resource": "/System/Resources/Clocks/Traditional Indian Ghati Clock.so"
+    "resource": "/System/Libraries/Clocks/Traditional Indian Ghati.so"
   },
   {
     "repository": "Clock-Internet",
@@ -317,7 +317,7 @@
     "kind": "clock",
     "name": "Swatch Internet Time Clock",
     "package": "clock-internet",
-    "resource": "/System/Resources/Clocks/Swatch Internet Time Clock.so"
+    "resource": "/System/Libraries/Clocks/Swatch Internet Time.so"
   },
   {
     "repository": "Clock-Italian-Hours",
@@ -325,7 +325,7 @@
     "kind": "clock",
     "name": "Historical Italian Hours Clock",
     "package": "clock-italian-hours",
-    "resource": "/System/Resources/Clocks/Historical Italian Hours Clock.so"
+    "resource": "/System/Libraries/Clocks/Historical Italian Hours.so"
   },
   {
     "repository": "Clock-Japanese-Temporal",
@@ -333,7 +333,7 @@
     "kind": "clock",
     "name": "Late Edo Japanese Temporal Clock",
     "package": "clock-japanese-temporal",
-    "resource": "/System/Resources/Clocks/Late Edo Japanese Temporal Clock.so"
+    "resource": "/System/Libraries/Clocks/Late Edo Japanese Temporal.so"
   },
   {
     "repository": "Clock-Japanese-Temporal-Early",
@@ -341,7 +341,7 @@
     "kind": "clock",
     "name": "Early Edo Japanese Temporal Clock",
     "package": "clock-japanese-temporal-early",
-    "resource": "/System/Resources/Clocks/Early Edo Japanese Temporal Clock.so"
+    "resource": "/System/Libraries/Clocks/Early Edo Japanese Temporal.so"
   },
   {
     "repository": "Clock-Julian",
@@ -349,7 +349,7 @@
     "kind": "clock",
     "name": "Astronomical Julian Date Clock",
     "package": "clock-julian",
-    "resource": "/System/Resources/Clocks/Astronomical Julian Date Clock.so"
+    "resource": "/System/Libraries/Clocks/Astronomical Julian Date.so"
   },
   {
     "repository": "Clock-Mean-Solar",
@@ -357,7 +357,7 @@
     "kind": "clock",
     "name": "Local Mean Solar Clock",
     "package": "clock-mean-solar",
-    "resource": "/System/Resources/Clocks/Local Mean Solar Clock.so"
+    "resource": "/System/Libraries/Clocks/Local Mean Solar.so"
   },
   {
     "repository": "Clock-Modified-Julian",
@@ -365,7 +365,7 @@
     "kind": "clock",
     "name": "Modified Julian Date Clock",
     "package": "clock-modified-julian",
-    "resource": "/System/Resources/Clocks/Modified Julian Date Clock.so"
+    "resource": "/System/Libraries/Clocks/Modified Julian Date.so"
   },
   {
     "repository": "Clock-Nuremberg-Hours",
@@ -373,7 +373,7 @@
     "kind": "clock",
     "name": "Historical Nuremberg Great Clock",
     "package": "clock-nuremberg-hours",
-    "resource": "/System/Resources/Clocks/Historical Nuremberg Great Clock.so"
+    "resource": "/System/Libraries/Clocks/Historical Nuremberg Great.so"
   },
   {
     "repository": "Clock-Nuremberg-Solar",
@@ -381,7 +381,7 @@
     "kind": "clock",
     "name": "Nuremberg Style Solar Clock",
     "package": "clock-nuremberg-solar",
-    "resource": "/System/Resources/Clocks/Nuremberg Style Solar Clock.so"
+    "resource": "/System/Libraries/Clocks/Nuremberg Style Solar.so"
   },
   {
     "repository": "Clock-Roman-Temporal",
@@ -389,7 +389,7 @@
     "kind": "clock",
     "name": "Ancient Roman Temporal Clock",
     "package": "clock-roman-temporal",
-    "resource": "/System/Resources/Clocks/Ancient Roman Temporal Clock.so"
+    "resource": "/System/Libraries/Clocks/Ancient Roman Temporal.so"
   },
   {
     "repository": "Clock-Sidereal",
@@ -397,7 +397,7 @@
     "kind": "clock",
     "name": "Local Sidereal Clock",
     "package": "clock-sidereal",
-    "resource": "/System/Resources/Clocks/Local Sidereal Clock.so"
+    "resource": "/System/Libraries/Clocks/Local Sidereal.so"
   },
   {
     "repository": "Clock-Solar",
@@ -405,7 +405,7 @@
     "kind": "clock",
     "name": "Apparent Solar Clock",
     "package": "clock-solar",
-    "resource": "/System/Resources/Clocks/Apparent Solar Clock.so"
+    "resource": "/System/Libraries/Clocks/Apparent Solar.so"
   },
   {
     "repository": "Clock-Standard-12",
@@ -413,7 +413,7 @@
     "kind": "clock",
     "name": "Standard 12-Hour Clock",
     "package": "clock-standard-12",
-    "resource": "/System/Resources/Clocks/Standard 12-Hour Clock.so"
+    "resource": "/System/Libraries/Clocks/Standard 12-Hour.so"
   },
   {
     "repository": "Clock-Standard-24",
@@ -421,7 +421,7 @@
     "kind": "clock",
     "name": "Standard 24-Hour Clock",
     "package": "clock-standard-24",
-    "resource": "/System/Resources/Clocks/Standard 24-Hour Clock.so"
+    "resource": "/System/Libraries/Clocks/Standard 24-Hour.so"
   },
   {
     "repository": "Clock-Unix",
@@ -429,6 +429,6 @@
     "kind": "clock",
     "name": "Unix Epoch Clock",
     "package": "clock-unix",
-    "resource": "/System/Resources/Clocks/Unix Epoch Clock.so"
+    "resource": "/System/Libraries/Clocks/Unix Epoch.so"
   }
 ]

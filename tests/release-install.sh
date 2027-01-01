@@ -7,9 +7,9 @@ set -euo pipefail
 group=$2
 logs=$(realpath "$3")
 [[ ! -e /System/Installation && -d $logs ]]
-install -d -m 0755 /System/Installation
+install -d -m 0755 /System/Installation/{Work,Locks,Records}
 install -d -m 0777 /Temporary
-stage=$(mktemp -d /System/Installation/native-worker.verify.XXXXXXXX)
+stage=$(mktemp -d /System/Installation/Work/native-worker.verify.XXXXXXXX)
 control=$(mktemp -d)
 cleanup() {
     rc=$?
@@ -95,9 +95,9 @@ while read -r slug; do
         calendar|calendar-*|clock-*)
             dpkg-query -W -f='${Depends}\n${Pre-Depends}\n' "$pkg" > "$control/requirements"
             if [[ $slug == calendar ]]; then
-                binaries=(/usr/lib/x86_64-linux-gnu/libcalendar.so.0.0.0 /usr/libexec/calendar-about)
+                binaries=(/usr/lib/x86_64-linux-gnu/libcalendar.so.0.0.0 /Programs/Calendar)
             else
-                mapfile -t binaries < <(dpkg-query -L "$pkg" | grep -E '^/System/Resources/(Calendars|Clocks)/[^/]+\.so$')
+                mapfile -t binaries < <(dpkg-query -L "$pkg" | grep -E '^/System/Libraries/(Calendars|Clocks)/[^/]+\.so$')
                 test "${#binaries[@]}" -eq 1
             fi
             for binary in "${binaries[@]}"; do

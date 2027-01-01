@@ -5,15 +5,16 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 . "$ROOT/packaging/supervisor-recovery.sh"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-stage=$(mktemp -d "$work/native-worker.XXXXXXXX")
+mkdir "$work/Work" "$work/Records"
+stage=$(mktemp -d "$work/Work/native-worker.XXXXXXXX")
 chmod 0755 "$stage"
-printf 'state=running\nstage=%s\n' "$stage" > "$work/last-provision.status"
+printf 'state=running\nstage=%s\n' "$stage" > "$work/Records/last-provision.status"
 recover_abandoned_supervisor "$work"
-grep -Fxq 'state=running' "$work/last-provision.status"
+grep -Fxq 'state=running' "$work/Records/last-provision.status"
 touch "$stage/supervisor-started"
 printf 'preserve logs\n' > "$stage/dispatcher.log"
 recover_abandoned_supervisor "$work"
-grep -Fxq 'state=failed' "$work/last-provision.status"
+grep -Fxq 'state=failed' "$work/Records/last-provision.status"
 test -f "$stage/FAILED"
 grep -Fxq 'preserve logs' "$stage/dispatcher.log"
 # Existing private state must never become shared.
@@ -27,6 +28,17 @@ prepare_status_root "$legacy"
 test "$(stat -c '%a' "$parent")" = 755
 test "$(stat -c '%u:%g:%a:%i' "$legacy")" = "$original"
 grep -Fxq 'old diagnostic' "$legacy/last-provision.status"
+touch "$legacy/image-jpeg.lock" "$legacy/boot-config.sha256" "$legacy/personal"
+mkdir "$legacy/legacy.test" "$legacy/native-worker.test"
+touch "$legacy/native-worker.test/FAILED" "$legacy/native-worker.test/SUPERVISOR_REAPED"
+migrate_installation_records "$legacy"
+migrate_installation_records "$legacy"
+grep -Fxq 'old diagnostic' "$legacy/Records/last-provision.status"
+test -f "$legacy/Locks/image-jpeg.lock"
+test -f "$legacy/Checksums/boot-config.sha256"
+test -f "$legacy/personal"
+test -d "$legacy/Recovery/legacy.test"
+test -f "$legacy/Recovery/native-worker.test/FAILED"
 prepare_status_root "$legacy"
 test "$(stat -c '%a' "$parent")" = 755
 test "$(stat -c '%u:%g:%a:%i' "$legacy")" = "$original"

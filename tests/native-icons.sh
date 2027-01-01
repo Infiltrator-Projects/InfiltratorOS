@@ -10,7 +10,7 @@ mkdir -p "$WORK/reference" "$WORK/bin"
 tar -xJf "$archive" -C "$WORK/reference"
 (cd "$WORK/reference/mercedes" && sha256sum --strict --quiet -c "$WORK/reference/SHA256SUMS")
 manifest="$WORK/icons.sha256"
-tr / - < "$WORK/reference/SHA256SUMS" > "$manifest"
+cp "$ROOT/assets/icons/installed.sha256" "$manifest"
 test "$(wc -l < "$manifest")" -eq 1233
 
 cat > "$WORK/bin/wget" <<'WGET'
@@ -32,14 +32,14 @@ WGET
 chmod +x "$WORK/bin/wget"
 export PATH="$WORK/bin:$PATH" ARCHIVE="$archive" REQUESTS="$WORK/downloads"
 stage_icons() {
-    mkdir -p "$1/System/Resources/Icons" "$1/System/Resources/Documentation"
-    cp "$manifest" "$1/System/Resources/Documentation/InfiltratorOS-icons.sha256"
+    mkdir -p "$1/System/Resources/Icons" "$1/System/Installation/Checksums"
+    cp "$manifest" "$1/System/Installation/Checksums/icons.sha256"
 }
 verify_icons() {
     INFILTRATR_NATIVE_ROOT="$1" sh "$helper"
 }
 snapshot() {
-    find "$icons" -type f -printf '%f %i %T@\n' | sort
+    find "$icons" -type f -printf '%P %i %T@\n' | sort
 }
 fresh="$WORK/fresh"
 stage_icons "$fresh"
@@ -47,8 +47,8 @@ icons="$fresh/System/Resources/Icons"
 verify_icons "$fresh" 2>"$WORK/check.log" || { cat "$WORK/check.log"; exit 1; }
 test ! -s "$WORK/check.log"
 test "$(wc -l < "$REQUESTS")" -eq 1
-test "$(find "$icons" -maxdepth 1 -type f | wc -l)" -eq 1233
-test "$(find "$icons" -mindepth 1 -type d | wc -l)" -eq 0
+test "$(find "$icons" -type f | wc -l)" -eq 1233
+test "$(find "$icons" -mindepth 1 -type d | wc -l)" -eq 7
 test -z "$(find "$icons" -type f ! -links 1 -print -quit)"
 (cd "$icons" && sha256sum --strict --quiet -c "$manifest")
 snapshot > "$WORK/before"
@@ -58,15 +58,15 @@ cmp "$WORK/before" "$WORK/after"
 test "$(wc -l < "$REQUESTS")" -eq 1
 
 # Preserve all valid files during failed downloads and targeted repair.
-rm "$icons/adapter-default-arrow_link_icon.png"
-printf 'damaged\n' > "$icons/adapter-default-arrow_right_icon.png"
+rm "$icons/Navigation/Arrow Link.png"
+printf 'damaged\n' > "$icons/Navigation/Arrow Right.png"
 printf 'local\n' > "$icons/custom.svg"
 snapshot > "$WORK/before"
 for failure in offline damaged; do
     if RESPONSE=$failure verify_icons "$fresh" > "$WORK/rejected" 2>&1; then
         echo "Accepted a failed transfer ($failure)" >&2; exit 1
     fi
-    test -z "$(find "$icons" -mindepth 1 -type d -print -quit)"
+    test -z "$(find "$icons" -mindepth 1 -type d -name ".install.*" -print -quit)"
     snapshot > "$WORK/after"
     cmp "$WORK/before" "$WORK/after"
 done
@@ -75,18 +75,18 @@ verify_icons "$fresh" 2>"$WORK/check.log" || { cat "$WORK/check.log"; exit 1; }
 test ! -s "$WORK/check.log"
 test "$(wc -l < "$REQUESTS")" -eq 4
 (cd "$icons" && sha256sum --strict --quiet -c "$manifest")
-snapshot | grep -v '^adapter-default-arrow_\(link\|right\)_icon.png ' > "$WORK/repaired"
-grep -v '^adapter-default-arrow_right_icon.png ' "$WORK/before" > "$WORK/unchanged"
+snapshot | grep -Fv -e 'Navigation/Arrow Link.png ' -e 'Navigation/Arrow Right.png ' > "$WORK/repaired"
+grep -Fv 'Navigation/Arrow Right.png ' "$WORK/before" > "$WORK/unchanged"
 cmp "$WORK/unchanged" "$WORK/repaired"
 grep -qx 'local' "$icons/custom.svg"
 
 # Removing the OS never needs the network or removes a user's own artwork.
-printf 'customised\n' > "$icons/adapter-default-arrow_link_icon.png"
+printf 'customised\n' > "$icons/Navigation/Arrow Link.png"
 INFILTRATR_NATIVE_ROOT="$fresh" sh "$helper" --remove
 test "$(wc -l < "$REQUESTS")" -eq 4
 test "$(find "$icons" -type f | wc -l)" -eq 2
 grep -qx 'local' "$icons/custom.svg"
-grep -qx 'customised' "$icons/adapter-default-arrow_link_icon.png"
+grep -qx 'customised' "$icons/Navigation/Arrow Link.png"
 
 upgrade="$WORK/upgrade"
 stage_icons "$upgrade"
@@ -95,7 +95,7 @@ cp -a "$WORK/reference/mercedes" "$icons/"
 printf 'shared custom icon\n' > "$icons/custom.svg"
 verify_icons "$upgrade"
 test ! -e "$icons/mercedes"
-test "$(find "$icons" -maxdepth 1 -type f | wc -l)" -eq 1234
+test "$(find "$icons" -type f | wc -l)" -eq 1234
 grep -qx 'shared custom icon' "$icons/custom.svg"
 
 preserve="$WORK/preserve"
@@ -115,14 +115,15 @@ unsafe="$WORK/unsafe"
 stage_icons "$unsafe"
 icons="$unsafe/System/Resources/Icons"
 printf 'outside sentinel\n' > "$WORK/sentinel"
-ln -s "$WORK/sentinel" "$icons/adapter-default-arrow_link_icon.png"
+mkdir -p "$icons/Navigation"
+ln -s "$WORK/sentinel" "$icons/Navigation/Arrow Link.png"
 if verify_icons "$unsafe" >"$WORK/unsafe-log" 2>&1; then
     echo 'Accepted an unsafe icon symlink' >&2; exit 1
 fi
 grep -q 'Unsafe icon destination:' "$WORK/unsafe-log"
 grep -qx 'outside sentinel' "$WORK/sentinel"
-rm "$icons/adapter-default-arrow_link_icon.png"
-sed -i '1d' "$unsafe/System/Resources/Documentation/InfiltratorOS-icons.sha256"
+rm "$icons/Navigation/Arrow Link.png"
+sed -i '1d' "$unsafe/System/Installation/Checksums/icons.sha256"
 if verify_icons "$unsafe" >"$WORK/invalid-log" 2>&1; then
     echo 'Accepted a truncated icon inventory' >&2; exit 1
 fi
