@@ -40,6 +40,22 @@
     "resource": "/System/Resources/DataTypes/Images/sample-image-avif.so"
   },
   {
+    "repository": "Image-GIF",
+    "id": "gif",
+    "kind": "datatype",
+    "name": "GIF",
+    "package": "infiltrator-image-gif",
+    "resource": "/System/Resources/DataTypes/Images/sample-image-gif.so"
+  },
+  {
+    "repository": "Image-TIFF",
+    "id": "tiff",
+    "kind": "datatype",
+    "name": "TIFF",
+    "package": "infiltrator-image-tiff",
+    "resource": "/System/Resources/DataTypes/Images/sample-image-tiff.so"
+  },
+  {
     "repository": "Video-MPEG",
     "id": "mpeg",
     "kind": "datatype",

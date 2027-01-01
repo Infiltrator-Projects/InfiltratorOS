@@ -18,16 +18,18 @@ test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 48
 # Exercise the default file provider selection from the actual installation plan.
 "$tools/native-component-worker" --plan > "$logs/default.list"
 cmp "$logs/inventory.list" "$logs/default.list"
-test "$(wc -l < "$logs/default.list")" -eq 133
+test "$(wc -l < "$logs/default.list")" -eq 135
 grep -Fxq file-requester "$logs/default.list"
 grep -Fxq image-viewer "$logs/default.list"
 grep -Fxq image-bmp "$logs/default.list"
 grep -Fxq image-avif "$logs/default.list"
+grep -Fxq image-gif "$logs/default.list"
+grep -Fxq image-tiff "$logs/default.list"
 # Use the installer's selectors. Image Viewer also begins with "image-".
 env INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' \
     INFILTRATOROS_SELECTED_FILESYSTEMS='' "$tools/native-component-worker" --plan > "$logs/providers.list"
 mapfile -t datatypes < <(grep -vx boot "$logs/providers.list")
-test "${#datatypes[@]}" -eq 23
+test "${#datatypes[@]}" -eq 25
 slugs=(file-requester image-viewer "${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
 package_name() {
     if [[ $1 == image-viewer ]]; then echo "$1"; else echo "infiltrator-$1"; fi
@@ -115,7 +117,7 @@ for slug in "${datatypes[@]}"; do
     dpkg-query -L "infiltrator-$slug" | grep -Fx "$resource"
     if [[ $folder == Images ]]; then
         version=$(dpkg-query -W -f='${Version}' "infiltrator-$slug")
-        dpkg --compare-versions "${version%%+native*}" ge 0.1.0
+        dpkg --compare-versions "${version%%+native*}" ge 0.2.0
         nm -D --undefined-only "$resource" > "$logs/$slug-imports.txt"
         readelf -dW "$resource" > "$logs/$slug-dynamic.txt"
         test ! -s "$logs/$slug-imports.txt"
@@ -124,7 +126,7 @@ for slug in "${datatypes[@]}"; do
     nm -D --defined-only --format=posix "$resource" | awk '{print $1}' |
         grep -Fx "infiltratr_${slug%%-*}_provider_v1"
 done
-echo "All 23 file providers passed native installation, ownership and ABI export checks"
+echo "All 25 file providers passed native installation, ownership and ABI export checks"
 for slug in "${filesystems[@]}"; do
     id=${slug#filesystem-}
     resource="/System/Filesystems/${id^^}.so"

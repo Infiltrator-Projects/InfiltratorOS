@@ -65,13 +65,13 @@ Both the native `.run` installer and the downloadable `.deb` install the same mo
 
 | Directory under `/System/Resources/DataTypes` | Formats |
 |---|---|
-| `Images` | JPEG, PNG, SVG, BMP, AVIF |
+| `Images` | JPEG, PNG, SVG, BMP, AVIF, GIF, TIFF |
 | `Video` | MPEG, H.264, H.265, AV1 |
 | `Audio` | MP3, FLAC, AAC |
 | `Archives` | ZIP, TAR, 7Z, GZIP, LZMA, ZSTD, MP4, MKV, AVI |
 | `Documents` | PDF, ODF |
 
-The default OS installation selects all 23 providers. Image modules use `Images/sample-image-<id>.so`, including `Images/sample-image-bmp.so` and `Images/sample-image-avif.so`. The worker obtains each native installer from its own latest stable release, verifies it, builds the package and checks that the installed package owns the expected module. Image Viewer runs from `/Programs/image-viewer` and uses these image modules to open files. Additional formats can use the same directories. Add a format to `packaging/datatype-resources.json` to include it in the default installation.
+The default OS installation selects all 25 providers. Image modules use `Images/sample-image-<id>.so`, including `Images/sample-image-gif.so` and `Images/sample-image-tiff.so`. The worker obtains each native installer from its own latest stable release, verifies it, builds the package and checks that the installed package owns the expected module. Image Viewer runs from `/Programs/image-viewer` and uses these image modules to open files. Additional formats can use the same directories. Add a format to `packaging/datatype-resources.json` to include it in the default installation.
 
 ## Executable discovery
 

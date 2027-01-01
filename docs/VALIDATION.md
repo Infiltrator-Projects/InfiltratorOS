@@ -19,14 +19,14 @@ Publication uses the built DEB and checksum manifest, and checks that the workfl
 
 ## Provider qualification available in the regression suite
 
-- The file provider checks cover all 23 catalogue entries, native installer names, build options, selection and module destinations. The complete progress test exercises 133 job records.
+- The file provider checks cover all 25 catalogue entries, native installer names, build options, selection and module destinations. The complete progress test exercises 135 job records.
 - The installed provider workflow checks all 31 calendars and 23 clocks. It runs each C++20 release's `verify-installed` and `conformance` targets against the package-owned module. Older releases use the JSON vectors and checker from their pinned sources.
 - **Established filesystems:** `tests/native-component-test.cpp` checks the five fixed identities, release integrity and Common V2 symbol export, identity and callback-table validation against the released Common ABI, in a bounded privilege-dropped process.
 - The native component and progress tests cover the 43 additional filesystem providers, including separate MINIX1, MINIX2 and MINIX3 releases.
-- `tests/component-plan.sh` checks all 133 entries, each of the 48 filesystem and 23 file provider selections, empty groups, mixed subsets, invalid selections and BOOT alone.
+- `tests/component-plan.sh` checks all 135 entries, each of the 48 filesystem and 25 file provider selections, empty groups, mixed subsets, invalid selections and BOOT alone.
 - `tests/boot-state.sh` checks unchanged configuration reuse and reconfiguration after a failed attempt, a missing initrd or changes to the theme, hooks, bootloader or kernel.
 - `tests/packaged-installer.sh` checks the window during unpacking, boot, installation, verification, failure and success. It also checks counts, the failed component name and Close button contrast.
-- `tests/native-progress-count-test.c` verifies that the progress display counts all 133 jobs, including FileRequester, Image Viewer, Calendar and BOOT, and rejects missing or malformed manifests.
+- `tests/native-progress-count-test.c` verifies that the progress display counts all 135 jobs, including FileRequester, Image Viewer, Calendar and BOOT, and rejects missing or malformed manifests.
 
 The native worker tests direct release asset identity, matching GitHub-published SHA-256, and tagged source identity. Debian payload and Common V2 descriptor validation remain independent of release publication.
 
@@ -72,8 +72,8 @@ The native worker regression suite includes the production implementation and fo
 
 ### Real native component integration
 
-The `Real native provider integration` workflow runs on a disposable GitHub-hosted Ubuntu VM. It first installs FileRequester without Image Viewer, checks the library path, package ownership and v1 export, then verifies the native build is reused. It sends FileRequester, Image Viewer, the 23 file providers selected by the default plan, all 48 filesystem providers, the Binary Clock and the Islamic Umm al-Qura Calendar through the production worker. Each file provider must own a module in its ABI directory and export the expected entry point. Each package must install with a native version suffix. A second request must recognise each package as current. The workflow checks package ownership, the Common V2 identity, unresolved imports, shared dependencies and embedded drivers for every installed filesystem module.
+The `Real native provider integration` workflow runs on a disposable GitHub-hosted Ubuntu VM. It first installs FileRequester without Image Viewer, checks the library path, package ownership and v1 export, then verifies the native build is reused. It sends FileRequester, Image Viewer, the 25 file providers selected by the default plan, all 48 filesystem providers, the Binary Clock and the Islamic Umm al-Qura Calendar through the production worker. Each file provider must own a module in its ABI directory and export the expected entry point. Each package must install with a native version suffix. A second request must recognise each package as current. The workflow checks package ownership, the Common V2 identity, unresolved imports, shared dependencies and embedded drivers for every installed filesystem module.
 
-An unprivileged display test opens matching JPEG, PNG, SVG, BMP and AVIF files in the installed Image Viewer, checks five areas of each window against expected colours and saves screenshots with the logs. The test inputs and window check come from fixed, checksum-verified revisions of the image projects. The test also opens BMP and AVIF through FileRequester and checks the thumbnails. The five installed decoders must have no undefined imports or shared-library dependencies.
+An unprivileged display test opens matching JPEG, PNG, SVG, BMP, AVIF, GIF and TIFF files in the installed Image Viewer, checks five areas of each window against expected colours and saves screenshots with the logs. The test inputs and window check come from fixed, checksum-verified revisions of the image projects. The test also opens each format through FileRequester and checks the thumbnails. The seven installed image providers must have no undefined imports or shared-library dependencies.
 
 The filesystem test runs without root privileges. It uses the three installed MINIX modules to format anonymous images with 512-byte and 4096-byte sectors. It writes a binary payload and requires an exact comparison after closing and reopening each image. The workflow retains the package versions and logs. It runs independently of DEB publication and leaves BOOT untouched.

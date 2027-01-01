@@ -43,7 +43,7 @@ if [[ $group == calendar || $group == clock || $group == app-calendar ]]; then
         $(pkg-config --libs libcurl json-c openssl) -ldl
     cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
        packaging/temporal-resources.json packaging/datatype-resources.json "$stage/"
-    catalogue_count=133
+    catalogue_count=135
 else
     # The pinned 1.0.171 runtime predates the 21 DataTypes providers.
     catalogue_count=108

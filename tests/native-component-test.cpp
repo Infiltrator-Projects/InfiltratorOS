@@ -264,7 +264,7 @@ int main(int argc, char **argv) {
         auto temporal = catalogue("packaging/temporal-resources.json", 54);
         auto established = catalogue("packaging/filesystem-resources.json", 5);
         auto additional = catalogue("packaging/filesystem-additional.json", 43);
-        auto datatypes = catalogue("packaging/datatype-resources.json", 23);
+        auto datatypes = catalogue("packaging/datatype-resources.json", 25);
         check(temporal.size() == 54, "temporal cardinality");
         const std::set<std::string> provider_prerequisites{
             "build-essential", "binutils", "dpkg-dev", "pkg-config", "gettext", "git",

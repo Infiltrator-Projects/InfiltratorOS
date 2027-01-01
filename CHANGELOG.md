@@ -1,3 +1,9 @@
+## 1.0.183 — Include GIF and TIFF in the default installation
+
+- Add GIF and TIFF to the existing Images directory through their own native installers. The default plan has 25 file providers and 135 jobs.
+- Keep Image Viewer and individual formats independently selectable.
+- Verify the seven installed image modules, pictures and FileRequester thumbnails in the native integration test.
+
 ## 1.0.182 — Install BMP and AVIF with the default image providers
 
 - Build BMP and AVIF through their own verified native `.run` installers. The default plan now includes 23 file providers and 133 jobs in total.
