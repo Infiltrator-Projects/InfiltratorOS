@@ -86,7 +86,6 @@ while read -r slug; do
     grep -qx 'progress=100' "$stage/status/$slug-install.status"
     case "$slug" in
         filesystem-*) pkg=${filesystem_packages[$slug]} ;;
-        calendar-*|clock-*) pkg=infiltrator-$slug ;;
         *) pkg=$slug ;;
     esac
     test "$(dpkg-query -W -f='${Status}' "$pkg")" = 'install ok installed'

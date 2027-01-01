@@ -10,56 +10,56 @@
     "id": "ext2",
     "name": "EXT2",
     "repository": "Filesystem-EXT2",
-    "package": "infiltrator-filesystem-ext2",
+    "package": "filesystem-ext2",
     "resource": "/System/Filesystems/EXT2.so"
   },
   {
     "id": "ext3",
     "name": "EXT3",
     "repository": "Filesystem-EXT3",
-    "package": "infiltrator-filesystem-ext3",
+    "package": "filesystem-ext3",
     "resource": "/System/Filesystems/EXT3.so"
   },
   {
     "id": "ext4",
     "name": "EXT4",
     "repository": "Filesystem-EXT4",
-    "package": "infiltrator-filesystem-ext4",
+    "package": "filesystem-ext4",
     "resource": "/System/Filesystems/EXT4.so"
   },
   {
     "id": "xfs4",
     "name": "XFS4",
     "repository": "Filesystem-XFS4",
-    "package": "infiltrator-filesystem-xfs4",
+    "package": "filesystem-xfs4",
     "resource": "/System/Filesystems/XFS4.so"
   },
   {
     "id": "xfs",
     "name": "XFS5",
     "repository": "Filesystem-XFS5",
-    "package": "infiltrator-filesystem-xfs",
+    "package": "filesystem-xfs",
     "resource": "/System/Filesystems/XFS.so"
   },
   {
     "id": "btrfs",
     "name": "BTRFS",
     "repository": "Filesystem-Btrfs",
-    "package": "infiltrator-filesystem-btrfs",
+    "package": "filesystem-btrfs",
     "resource": "/System/Filesystems/BTRFS.so"
   },
   {
     "id": "ffs",
     "name": "FFS",
     "repository": "Filesystem-FFS",
-    "package": "infiltrator-filesystem-ffs",
+    "package": "filesystem-ffs",
     "resource": "/System/Filesystems/FFS.so"
   },
   {
     "id": "sfs",
     "name": "SFS",
     "repository": "Filesystem-SFS",
-    "package": "infiltrator-filesystem-sfs",
+    "package": "filesystem-sfs",
     "resource": "/System/Filesystems/SFS.so",
     "qualification": "4 KiB offline writer with up to 25 extent leaves in the first administration area"
   },
@@ -67,21 +67,21 @@
     "id": "pfs3",
     "name": "PFS3",
     "repository": "Filesystem-PFS3",
-    "package": "infiltrator-filesystem-pfs3",
+    "package": "filesystem-pfs3",
     "resource": "/System/Filesystems/PFS3.so"
   },
   {
     "id": "hfs",
     "name": "HFS",
     "repository": "Filesystem-HFS",
-    "package": "infiltrator-filesystem-hfs",
+    "package": "filesystem-hfs",
     "resource": "/System/Filesystems/HFS.so"
   },
   {
     "id": "hfsplus",
     "name": "HFSPLUS",
     "repository": "Filesystem-HFSPlus",
-    "package": "infiltrator-filesystem-hfsplus",
+    "package": "filesystem-hfsplus",
     "resource": "/System/Filesystems/HFSPLUS.so",
     "qualification": "HFS+ and HFSX with explicit journalling and HFSX catalogue comparison choices"
   },
@@ -89,7 +89,7 @@
     "id": "minix1",
     "name": "MINIX1",
     "repository": "Filesystem-Minix1",
-    "package": "infiltrator-filesystem-minix1",
+    "package": "filesystem-minix1",
     "resource": "/System/Filesystems/MINIX1.so",
     "qualification": "MINIX V1 with original 14-byte or explicit Linux 30-byte names"
   },
@@ -97,7 +97,7 @@
     "id": "minix2",
     "name": "MINIX2",
     "repository": "Filesystem-Minix2",
-    "package": "infiltrator-filesystem-minix2",
+    "package": "filesystem-minix2",
     "resource": "/System/Filesystems/MINIX2.so",
     "qualification": "MINIX V2 with original 14-byte or explicit Linux 30-byte names"
   },
@@ -105,49 +105,49 @@
     "id": "minix3",
     "name": "MINIX3",
     "repository": "Filesystem-Minix3",
-    "package": "infiltrator-filesystem-minix3",
+    "package": "filesystem-minix3",
     "resource": "/System/Filesystems/MINIX3.so"
   },
   {
     "id": "ufs2",
     "name": "UFS2",
     "repository": "Filesystem-UFS2",
-    "package": "infiltrator-filesystem-ufs2",
+    "package": "filesystem-ufs2",
     "resource": "/System/Filesystems/UFS2.so"
   },
   {
     "id": "zfs",
     "name": "ZFS",
     "repository": "Filesystem-ZFS",
-    "package": "infiltrator-filesystem-zfs",
+    "package": "filesystem-zfs",
     "resource": "/System/Filesystems/ZFS.so"
   },
   {
     "id": "apfs",
     "name": "APFS",
     "repository": "Filesystem-APFS",
-    "package": "infiltrator-filesystem-apfs",
+    "package": "filesystem-apfs",
     "resource": "/System/Filesystems/APFS.so"
   },
   {
     "id": "swap0",
     "name": "Swap0",
     "repository": "Filesystem-Swap0",
-    "package": "infiltrator-filesystem-swap0",
+    "package": "filesystem-swap0",
     "resource": "/System/Filesystems/SWAP0.so"
   },
   {
     "id": "swap",
     "name": "Swap1",
     "repository": "Filesystem-Swap1",
-    "package": "infiltrator-filesystem-swap",
+    "package": "filesystem-swap",
     "resource": "/System/Filesystems/SWAP.so"
   },
   {
     "id": "sfs2",
     "name": "SFS2",
     "repository": "Filesystem-SFS2",
-    "package": "infiltrator-filesystem-sfs2",
+    "package": "filesystem-sfs2",
     "resource": "/System/Filesystems/SFS2.so",
     "qualification": "4 KiB offline writer with 16-byte extent records and up to 25 leaves in the first administration area"
   },
@@ -163,21 +163,21 @@
     "id": "bfs",
     "name": "BFS",
     "repository": "Filesystem-BFS",
-    "package": "infiltrator-filesystem-bfs",
+    "package": "filesystem-bfs",
     "resource": "/System/Filesystems/BFS.so"
   },
   {
     "id": "efs",
     "name": "EFS",
     "repository": "Filesystem-EFS",
-    "package": "infiltrator-filesystem-efs",
+    "package": "filesystem-efs",
     "resource": "/System/Filesystems/EFS.so"
   },
   {
     "id": "adfs",
     "name": "ADFS",
     "repository": "Filesystem-ADFS",
-    "package": "infiltrator-filesystem-adfs",
+    "package": "filesystem-adfs",
     "resource": "/System/Filesystems/ADFS.so",
     "qualification": "FileCore new-map media with bounded offline updates"
   },
@@ -185,7 +185,7 @@
     "id": "befs",
     "name": "BeFS",
     "repository": "Filesystem-BeFS",
-    "package": "infiltrator-filesystem-befs",
+    "package": "filesystem-befs",
     "resource": "/System/Filesystems/BEFS.so",
     "qualification": "Both byte orders on read, bounded little-endian offline writer"
   },
@@ -193,7 +193,7 @@
     "id": "fosfat",
     "name": "Fosfat",
     "repository": "Filesystem-FOS",
-    "package": "infiltrator-filesystem-fosfat",
+    "package": "filesystem-fosfat",
     "resource": "/System/Filesystems/FOSFAT.so",
     "qualification": "Smaky FOS media with bounded offline updates"
   },
@@ -201,7 +201,7 @@
     "id": "hpfs",
     "name": "HPFS",
     "repository": "Filesystem-HPFS",
-    "package": "infiltrator-filesystem-hpfs",
+    "package": "filesystem-hpfs",
     "resource": "/System/Filesystems/HPFS.so",
     "qualification": "Offline creation and mutation within the provider's supported geometry"
   },
@@ -209,7 +209,7 @@
     "id": "omfs",
     "name": "OMFS",
     "repository": "Filesystem-OMFS",
-    "package": "infiltrator-filesystem-omfs",
+    "package": "filesystem-omfs",
     "resource": "/System/Filesystems/OMFS.so",
     "qualification": "Bounded offline updates with bitmap and extent checks"
   },
@@ -217,7 +217,7 @@
     "id": "qnx6",
     "name": "QNX6",
     "repository": "Filesystem-QNX6",
-    "package": "infiltrator-filesystem-qnx6",
+    "package": "filesystem-qnx6",
     "resource": "/System/Filesystems/QNX6.so",
     "qualification": "Power-Safe little- and big-endian offline formats with blocks from 512 to 4096 bytes. Audi MMI recognition does not imply write support."
   },
@@ -225,7 +225,7 @@
     "id": "reiserfs",
     "name": "ReiserFS",
     "repository": "Filesystem-ReiserFS",
-    "package": "infiltrator-filesystem-reiserfs",
+    "package": "filesystem-reiserfs",
     "resource": "/System/Filesystems/REISERFS.so",
     "qualification": "3.5 and 3.6 reader, bounded 3.6 offline writer"
   },
@@ -233,7 +233,7 @@
     "id": "sysv",
     "name": "SysV",
     "repository": "Filesystem-SysV-R4",
-    "package": "infiltrator-filesystem-sysv",
+    "package": "filesystem-sysv",
     "resource": "/System/Filesystems/SYSV.so",
     "qualification": "One provider covers eight formats and 32 formatter choices. Ambiguous layouts require explicit hints."
   },
@@ -241,7 +241,7 @@
     "id": "udf",
     "name": "UDF",
     "repository": "Filesystem-UDF",
-    "package": "infiltrator-filesystem-udf",
+    "package": "filesystem-udf",
     "resource": "/System/Filesystems/UDF.so",
     "qualification": "Offline updates within the supported UDF 1.02 profile"
   },
@@ -249,7 +249,7 @@
     "id": "bcachefs",
     "name": "Bcachefs",
     "repository": "Filesystem-Bcachefs",
-    "package": "infiltrator-filesystem-bcachefs",
+    "package": "filesystem-bcachefs",
     "resource": "/System/Filesystems/BCACHEFS.so",
     "qualification": "Single-member offline profile with 4 KiB blocks and uncompressed data"
   },
@@ -257,7 +257,7 @@
     "id": "cpm",
     "name": "CPM",
     "repository": "Filesystem-CPM",
-    "package": "infiltrator-filesystem-cpm",
+    "package": "filesystem-cpm",
     "resource": "/System/Filesystems/CPM.so",
     "qualification": "PCW180 and PCW720 with optional CP/M Plus timestamps and numbered user areas"
   },
@@ -265,7 +265,7 @@
     "id": "f2fs",
     "name": "F2FS",
     "repository": "Filesystem-F2FS",
-    "package": "infiltrator-filesystem-f2fs",
+    "package": "filesystem-f2fs",
     "resource": "/System/Filesystems/F2FS.so",
     "qualification": "Offline checkpoint updates require durable exclusive access"
   },
@@ -273,7 +273,7 @@
     "id": "gfs2",
     "name": "GFS2",
     "repository": "Filesystem-GFS2",
-    "package": "infiltrator-filesystem-gfs2",
+    "package": "filesystem-gfs2",
     "resource": "/System/Filesystems/GFS2.so",
     "qualification": "Offline single-resource-group and single-journal profile only"
   },
@@ -281,7 +281,7 @@
     "id": "jfs",
     "name": "JFS",
     "repository": "Filesystem-JFS",
-    "package": "infiltrator-filesystem-jfs",
+    "package": "filesystem-jfs",
     "resource": "/System/Filesystems/JFS.so",
     "qualification": "Offline JFS v1 with 4 KiB blocks and inline log"
   },
@@ -289,7 +289,7 @@
     "id": "nilfs2",
     "name": "NILFS2",
     "repository": "Filesystem-NILFS2",
-    "package": "infiltrator-filesystem-nilfs2",
+    "package": "filesystem-nilfs2",
     "resource": "/System/Filesystems/NILFS2.so",
     "qualification": "Offline 4 KiB checkpoint profile"
   },
@@ -297,7 +297,7 @@
     "id": "ocfs2",
     "name": "OCFS2",
     "repository": "Filesystem-OCFS2",
-    "package": "infiltrator-filesystem-ocfs2",
+    "package": "filesystem-ocfs2",
     "resource": "/System/Filesystems/OCFS2.so",
     "qualification": "Offline single-slot updates only, no live cluster writes"
   },
@@ -305,7 +305,7 @@
     "id": "vmfs",
     "name": "VMFS",
     "repository": "Filesystem-VMFS",
-    "package": "infiltrator-filesystem-vmfs",
+    "package": "filesystem-vmfs",
     "resource": "/System/Filesystems/VMFS.so",
     "qualification": "Separate VMFS3 and VMFS5 profiles for exclusively owned offline volumes. No shared-datastore updates."
   },
@@ -313,7 +313,7 @@
     "id": "vmfs6",
     "name": "VMFS6",
     "repository": "Filesystem-VMFS6",
-    "package": "infiltrator-filesystem-vmfs6",
+    "package": "filesystem-vmfs6",
     "resource": "/System/Filesystems/VMFS6.so",
     "qualification": "Bounded offline direct-block profile. Original ESXi interoperability remains unverified."
   },
@@ -321,7 +321,7 @@
     "id": "qnx4",
     "name": "QNX4",
     "repository": "Filesystem-QNX4",
-    "package": "infiltrator-filesystem-qnx4",
+    "package": "filesystem-qnx4",
     "resource": "/System/Filesystems/QNX4.so",
     "qualification": "native mutation and relocation limited to provider-formatted media; physical BOOT unqualified"
   }

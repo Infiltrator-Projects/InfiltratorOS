@@ -192,7 +192,7 @@ verify)
     [[ $(efibootmgr | awk -F'[: ,]+' '/^BootOrder:/ {print $2}') == "$current" ]]
     test "$(tail -c 24 /sys/firmware/efi/efivars/Boot"$current"-8be4df61-93ca-11d2-aa0d-00e098032b8c | tr -d '\000')" = BOOTX64.EFI
     bash "$0" signed-files
-    dpkg-query -W -f='${Package}\t${Version}\t${X-Infiltrator-Native-Profile}\n' infiltrator-filesystem-{bfs,hfs,minix3}
+    dpkg-query -W -f='${Package}\t${Version}\t${X-Infiltrator-Native-Profile}\n' filesystem-{bfs,hfs,minix3}
     sha256sum /System/Filesystems/{BFS,HFS,MINIX3}.so
     bash "$0" trust
     test -s /boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI

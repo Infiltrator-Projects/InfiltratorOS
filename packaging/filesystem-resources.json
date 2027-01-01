@@ -3,35 +3,35 @@
     "id": "fat12",
     "name": "FAT12",
     "repository": "Filesystem-FAT12",
-    "package": "infiltrator-filesystem-fat12",
+    "package": "filesystem-fat12",
     "resource": "/System/Filesystems/FAT12.so"
   },
   {
     "id": "fat16",
     "name": "FAT16",
     "repository": "Filesystem-FAT16",
-    "package": "infiltrator-filesystem-fat16",
+    "package": "filesystem-fat16",
     "resource": "/System/Filesystems/FAT16.so"
   },
   {
     "id": "fat32",
     "name": "FAT32",
     "repository": "Filesystem-FAT32",
-    "package": "infiltrator-filesystem-fat32",
+    "package": "filesystem-fat32",
     "resource": "/System/Filesystems/FAT32.so"
   },
   {
     "id": "ofs",
     "name": "Amiga Original File System",
     "repository": "Filesystem-OFS",
-    "package": "infiltrator-filesystem-ofs",
+    "package": "filesystem-ofs",
     "resource": "/System/Filesystems/OFS.so"
   },
   {
     "id": "exfat",
     "name": "exFAT",
     "repository": "Filesystem-exFAT",
-    "package": "infiltrator-filesystem-exfat",
+    "package": "filesystem-exfat",
     "resource": "/System/Filesystems/exFAT.so"
   }
 ]

@@ -161,10 +161,10 @@ int main(int argc, char **argv) {
             TempDir database(fs::temp_directory_path(), "dpkg-reference-");
             save(database.path / "status",
                  "Package: reference-fixture\nStatus: install ok installed\nArchitecture: amd64\n"
-                 "Version: 1.0\nBreaks: infiltrator-clock-unix (<< 1.1)\n"
+                 "Version: 1.0\nBreaks: clock-unix (<< 1.1)\n"
                  "Description: fixture\nMaintainer: Test <test@example.org>\n\n");
             const auto ref = output({"/usr/bin/dpkg-query", "--admindir=" + database.path.string(),
-                                     "-W", "-f=${Status}\t${Version}\t${Architecture}", "infiltrator-clock-unix"});
+                                     "-W", "-f=${Status}\t${Version}\t${Architecture}", "clock-unix"});
             check(ref == "unknown ok not-installed" && no_previous_package(tabs(ref)),
                   "dpkg reference-only entries have no rollback payload");
             for (const auto *state : {"install ok installed", "install ok unpacked",
@@ -273,6 +273,7 @@ int main(int argc, char **argv) {
             "e2fsprogs", "autoconf", "automake", "libtool", "libgcrypt20-dev"};
         for (const auto *group : {&temporal, &established, &additional, &datatypes}) {
             for (const auto &entry : *group) {
+                check(entry.package == entry.slug(), "package identity matches the native component");
                 const auto deps = build_dependency_packages(entry);
                 if (entry.id == "xfs4" || entry.id == "xfs")
                     check(std::find(deps.begin(), deps.end(), "xfsprogs") != deps.end(),
@@ -340,23 +341,23 @@ int main(int argc, char **argv) {
              "/System/Filesystems/NTFS.so", "v1.0.117", "filesystem-ntfs-1.0.117-native-installer.run"},
             {"ufs1", "Filesystem-UFS1", "filesystem-ufs1",
              "/System/Filesystems/UFS1.so", "v1.0.114", "filesystem-ufs1-1.0.114-native-installer.run"},
-            {"xfs4", "Filesystem-XFS4", "infiltrator-filesystem-xfs4",
+            {"xfs4", "Filesystem-XFS4", "filesystem-xfs4",
              "/System/Filesystems/XFS4.so", "v0.1.0", "filesystem-xfs4-0.1.0-native-installer.run"},
-            {"swap0", "Filesystem-Swap0", "infiltrator-filesystem-swap0",
+            {"swap0", "Filesystem-Swap0", "filesystem-swap0",
              "/System/Filesystems/SWAP0.so", "v0.1.1", "filesystem-swap0-0.1.1-native-installer.run"},
-            {"xfs", "Filesystem-XFS5", "infiltrator-filesystem-xfs",
+            {"xfs", "Filesystem-XFS5", "filesystem-xfs",
              "/System/Filesystems/XFS.so", "v1.1.0", "filesystem-xfs-1.1.0-native-installer.run"},
-            {"swap", "Filesystem-Swap1", "infiltrator-filesystem-swap",
+            {"swap", "Filesystem-Swap1", "filesystem-swap",
              "/System/Filesystems/SWAP.so", "v1.1.0", "filesystem-swap-1.1.0-native-installer.run"},
-            {"fosfat", "Filesystem-FOS", "infiltrator-filesystem-fosfat",
+            {"fosfat", "Filesystem-FOS", "filesystem-fosfat",
              "/System/Filesystems/FOSFAT.so", "v0.1.0", "filesystem-fosfat-0.1.0-native-installer.run"},
-            {"sysv", "Filesystem-SysV-R4", "infiltrator-filesystem-sysv",
+            {"sysv", "Filesystem-SysV-R4", "filesystem-sysv",
              "/System/Filesystems/SYSV.so", "v1.0.0", "filesystem-sysv-1.0.0-native-installer.run"},
-            {"minix1", "Filesystem-Minix1", "infiltrator-filesystem-minix1",
+            {"minix1", "Filesystem-Minix1", "filesystem-minix1",
              "/System/Filesystems/MINIX1.so", "v1.0.4", "filesystem-minix1-1.0.4-native-installer.run"},
-            {"minix2", "Filesystem-Minix2", "infiltrator-filesystem-minix2",
+            {"minix2", "Filesystem-Minix2", "filesystem-minix2",
              "/System/Filesystems/MINIX2.so", "v1.0.4", "filesystem-minix2-1.0.4-native-installer.run"},
-            {"minix3", "Filesystem-Minix3", "infiltrator-filesystem-minix3",
+            {"minix3", "Filesystem-Minix3", "filesystem-minix3",
              "/System/Filesystems/MINIX3.so", "v1.0.0", "filesystem-minix3-1.0.0-native-installer.run"}
         }) {
             const auto it = std::find_if(additional.begin(), additional.end(),
@@ -379,14 +380,18 @@ int main(int argc, char **argv) {
         {
             TempDir fixture(fs::temp_directory_path(), "native-catalogue-");
             const auto file = fixture.path / "catalogue.json";
-            const std::string valid = R"([{"id":"xfs","name":"XFS","repository":"Filesystem-XFS5","package":"infiltrator-filesystem-xfs","resource":"/System/Filesystems/XFS.so"}])";
+            const std::string valid = R"([{"id":"xfs","name":"XFS","repository":"Filesystem-XFS5","package":"filesystem-xfs","resource":"/System/Filesystems/XFS.so"}])";
             save(file, valid);
             check(catalogue(file, 1).front().slug() == "filesystem-xfs", "renamed provider canonical slug");
             auto invalid = valid;
-            invalid.replace(invalid.find("infiltrator-filesystem-xfs"), std::string("infiltrator-filesystem-xfs").size(),
-                            "infiltrator-filesystem-xfs5");
+            invalid.replace(invalid.find("filesystem-xfs"), std::string("filesystem-xfs").size(),
+                            "filesystem-xfs5");
             save(file, invalid);
             rejects([&]() { (void)catalogue(file); }, "renamed provider wrong package identity");
+            invalid = valid;
+            invalid.insert(invalid.find("filesystem-xfs"), "infiltrator-");
+            save(file, invalid);
+            rejects([&]() { (void)catalogue(file); }, "obsolete package prefix");
             invalid = valid;
             invalid.replace(invalid.find("Filesystem-XFS5"), std::string("Filesystem-XFS5").size(),
                             "Filesystem-Unknown");
@@ -428,7 +433,7 @@ int main(int argc, char **argv) {
             const std::string name = id == std::string_view("bfs") ? "BFS" : "EFS";
             check(entry != additional.end() && entry->slug() == slug &&
                   entry->repo == "Filesystem-" + name &&
-                  entry->package == "infiltrator-" + slug &&
+                  entry->package == slug &&
                   entry->resource == "/System/Filesystems/" + name + ".so" &&
                   infiltrator_native::queue_candidate(slug),
                   "new filesystem uses the ordinary independent native queue");

@@ -35,7 +35,6 @@ source "$(dirname "$0")/filesystem-packages.sh" "$tools"
 package_name() {
     case "$1" in
         filesystem-*) echo "${filesystem_packages[$1]}" ;;
-        clock-*|calendar-*) echo "infiltrator-$1" ;;
         *) echo "$1" ;;
     esac
 }
