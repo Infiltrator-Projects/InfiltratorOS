@@ -117,12 +117,12 @@ for slug in "${datatypes[@]}"; do
         document) folder=Documents ;;
         *) exit 1 ;;
     esac
-    resource="/System/Resources/DataTypes/$folder/sample-$slug.so"
+    resource="/System/Resources/DataTypes/$folder/$slug.so"
     test -s "$resource"
     dpkg-query -L "infiltrator-$slug" | grep -Fx "$resource"
     if [[ $folder == Images ]]; then
         version=$(dpkg-query -W -f='${Version}' "infiltrator-$slug")
-        dpkg --compare-versions "${version%%+native*}" ge 0.2.0
+        dpkg --compare-versions "${version%%+native*}" ge 0.2.1
         nm -D --undefined-only "$resource" > "$logs/$slug-imports.txt"
         readelf -dW "$resource" > "$logs/$slug-dynamic.txt"
         test ! -s "$logs/$slug-imports.txt"

@@ -1,3 +1,8 @@
+## 1.0.189 — File provider names
+
+- Use the same names as all 25 provider projects. For example, the JPEG module is `Images/image-jpeg.so` and the H.264 module is `Video/video-h264.so` under `/System/Resources/DataTypes`.
+- Check that each package owns its renamed module. The seven image providers support real pictures. The other 18 providers still accept test records only.
+
 ## 1.0.188 — Download shared icons during installation
 
 - Fetch the 1,233 shared icons from a single versioned GitHub archive during setup. The DEB carries the checksum inventory and leaves the icon directory empty.

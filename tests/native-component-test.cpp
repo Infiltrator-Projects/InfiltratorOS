@@ -300,8 +300,8 @@ int main(int argc, char **argv) {
             const auto slug = entry.slug();
             check(entry.kind == "datatype" && infiltrator_native::queue_candidate(slug),
                   "file provider must use the native queue");
-            check(fs::path(entry.resource).filename() == "sample-" + slug + ".so",
-                  "installed sample module filename");
+            check(fs::path(entry.resource).filename() == slug + ".so",
+                  "installed file provider name");
             check(build_dependency_packages(entry) ==
                   Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
                   "standalone provider toolchain");
