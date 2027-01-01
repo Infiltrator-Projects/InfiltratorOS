@@ -21,6 +21,14 @@ if dpkg-deb -f "$deb" Pre-Depends Depends | grep -Eq '(^|[[:space:],|])(util-lin
     exit 1
 fi
 dpkg-deb -x "$deb" "$work/image"
+# Fetch the pinned catalogue with the packaged helper, in the disposable image.
+icons="$work/image/System/Resources/Icons"
+test -d "$icons" && test -z "$(find "$icons" -mindepth 1 -print -quit)"
+INFILTRATR_NATIVE_ROOT="$work/image" "$work/image/System/Commands/InfiltratorOS/ensure-native-icons"
+test "$(find "$icons" -maxdepth 1 -type f | wc -l)" -eq 1233
+test -z "$(find "$icons" -mindepth 1 -type d -print -quit)"
+(cd "$icons" && sha256sum --strict --quiet -c ../Documentation/InfiltratorOS-icons.sha256)
+echo "Verified 1,233 icons from GitHub. Package size $(stat -c %s "$deb") bytes."
 mkdir "$work/runtime"
 sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
     "$work/control/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$work/runtime"

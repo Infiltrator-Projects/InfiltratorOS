@@ -1,52 +1,92 @@
 #!/bin/sh
-# Exercise package-owned direct icons: clean install, repeat verification,
-# legacy migration, local modifications and symlink defence. No Seed directory.
+# Verify the installer with the actual Git archive. Intercept only the network.
 set -eu
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
-mkdir -p "$WORK/reference" "$WORK/flat"
-cat "$ROOT"/assets/icons/mercedes-icons-v1.part?? > "$WORK/icons.tar.xz"
-printf '%s  %s\n' \
-  '8d55ccbe5f1eefe3800ab12578a641524742b9482410d95757317434523b342c' \
-  "$WORK/icons.tar.xz" | sha256sum -c - >/dev/null
-tar -xJf "$WORK/icons.tar.xz" -C "$WORK/reference"
-(cd "$WORK/reference/mercedes" && sha256sum -c "$WORK/reference/SHA256SUMS") >/dev/null
-manifest="$WORK/icons.sha256"
-: > "$manifest"
-while IFS= read -r entry || [ -n "$entry" ]; do
-    digest=${entry%%  *}
-    name=${entry#*  }
-    flat=$(printf '%s' "$name" | tr / -)
-    install -m 0644 "$WORK/reference/mercedes/$name" "$WORK/flat/$flat"
-    printf '%s  %s\n' "$digest" "$flat" >> "$manifest"
-done < "$WORK/reference/SHA256SUMS"
-test "$(wc -l < "$manifest")" -eq 1233
-(cd "$WORK/flat" && sha256sum -c "$manifest") >/dev/null
-
+archive="$ROOT/assets/icons/mercedes-icons-v1.tar.xz"
 helper="$ROOT/packaging/ensure-native-icons.sh"
+mkdir -p "$WORK/reference" "$WORK/bin"
+tar -xJf "$archive" -C "$WORK/reference"
+(cd "$WORK/reference/mercedes" && sha256sum --strict --quiet -c "$WORK/reference/SHA256SUMS")
+manifest="$WORK/icons.sha256"
+tr / - < "$WORK/reference/SHA256SUMS" > "$manifest"
+test "$(wc -l < "$manifest")" -eq 1233
+
+cat > "$WORK/bin/wget" <<'WGET'
+#!/bin/sh
+set -eu
+while [ "$1" != -O ]; do shift; done
+test "$#" -eq 3
+echo "$3" >> "$REQUESTS"
+case "$3" in
+    https://raw.githubusercontent.com/Infiltrator-Projects/InfiltratorOS/*/assets/icons/mercedes-icons-v1.tar.xz) ;;
+    *) exit 6 ;;
+esac
+case "${RESPONSE:-ok}" in
+    offline) exit 4 ;;
+    damaged) echo 'bad archive' > "$2" ;;
+    ok) cp "$ARCHIVE" "$2" ;;
+esac
+WGET
+chmod +x "$WORK/bin/wget"
+export PATH="$WORK/bin:$PATH" ARCHIVE="$archive" REQUESTS="$WORK/downloads"
 stage_icons() {
-    root=$1
-    mkdir -p "$root/System/Resources/Icons" \
-             "$root/System/Resources/Documentation"
-    cp -a "$WORK/flat/." "$root/System/Resources/Icons/"
-    cp "$manifest" "$root/System/Resources/Documentation/InfiltratorOS-icons.sha256"
+    mkdir -p "$1/System/Resources/Icons" "$1/System/Resources/Documentation"
+    cp "$manifest" "$1/System/Resources/Documentation/InfiltratorOS-icons.sha256"
 }
 verify_icons() {
     INFILTRATR_NATIVE_ROOT="$1" sh "$helper"
 }
-
+snapshot() {
+    find "$icons" -type f -printf '%f %i %T@\n' | sort
+}
 fresh="$WORK/fresh"
 stage_icons "$fresh"
-verify_icons "$fresh"
 icons="$fresh/System/Resources/Icons"
-test ! -e "$icons/Seed"
+verify_icons "$fresh" 2>"$WORK/check.log" || { cat "$WORK/check.log"; exit 1; }
+test ! -s "$WORK/check.log"
+test "$(wc -l < "$REQUESTS")" -eq 1
 test "$(find "$icons" -maxdepth 1 -type f | wc -l)" -eq 1233
 test "$(find "$icons" -mindepth 1 -type d | wc -l)" -eq 0
-find "$icons" -type f -printf '%f %i %T@\n' | sort > "$WORK/before"
-verify_icons "$fresh"
-find "$icons" -type f -printf '%f %i %T@\n' | sort > "$WORK/after"
+test -z "$(find "$icons" -type f ! -links 1 -print -quit)"
+(cd "$icons" && sha256sum --strict --quiet -c "$manifest")
+snapshot > "$WORK/before"
+RESPONSE=offline verify_icons "$fresh"
+snapshot > "$WORK/after"
 cmp "$WORK/before" "$WORK/after"
+test "$(wc -l < "$REQUESTS")" -eq 1
+
+# Preserve all valid files during failed downloads and targeted repair.
+rm "$icons/adapter-default-arrow_link_icon.png"
+printf 'damaged\n' > "$icons/adapter-default-arrow_right_icon.png"
+printf 'local\n' > "$icons/custom.svg"
+snapshot > "$WORK/before"
+for failure in offline damaged; do
+    if RESPONSE=$failure verify_icons "$fresh" > "$WORK/rejected" 2>&1; then
+        echo "Accepted a failed transfer ($failure)" >&2; exit 1
+    fi
+    test -z "$(find "$icons" -mindepth 1 -type d -print -quit)"
+    snapshot > "$WORK/after"
+    cmp "$WORK/before" "$WORK/after"
+done
+grep -q 'icon archive checksum mismatch' "$WORK/rejected"
+verify_icons "$fresh" 2>"$WORK/check.log" || { cat "$WORK/check.log"; exit 1; }
+test ! -s "$WORK/check.log"
+test "$(wc -l < "$REQUESTS")" -eq 4
+(cd "$icons" && sha256sum --strict --quiet -c "$manifest")
+snapshot | grep -v '^adapter-default-arrow_\(link\|right\)_icon.png ' > "$WORK/repaired"
+grep -v '^adapter-default-arrow_right_icon.png ' "$WORK/before" > "$WORK/unchanged"
+cmp "$WORK/unchanged" "$WORK/repaired"
+grep -qx 'local' "$icons/custom.svg"
+
+# Removing the OS never needs the network or removes a user's own artwork.
+printf 'customised\n' > "$icons/adapter-default-arrow_link_icon.png"
+INFILTRATR_NATIVE_ROOT="$fresh" sh "$helper" --remove
+test "$(wc -l < "$REQUESTS")" -eq 4
+test "$(find "$icons" -type f | wc -l)" -eq 2
+grep -qx 'local' "$icons/custom.svg"
+grep -qx 'customised' "$icons/adapter-default-arrow_link_icon.png"
 
 upgrade="$WORK/upgrade"
 stage_icons "$upgrade"
@@ -74,26 +114,18 @@ test "$(find "$icons/mercedes" -type f | wc -l)" -eq 2
 unsafe="$WORK/unsafe"
 stage_icons "$unsafe"
 icons="$unsafe/System/Resources/Icons"
-mkdir -p "$WORK/outside"
-printf 'outside sentinel\n' > "$WORK/outside/sentinel"
-rm "$icons/adapter-default-arrow_link_icon.png"
-ln -s "$WORK/outside/sentinel" "$icons/adapter-default-arrow_link_icon.png"
-if verify_icons "$unsafe" > "$WORK/unsafe-log" 2>&1; then
+printf 'outside sentinel\n' > "$WORK/sentinel"
+ln -s "$WORK/sentinel" "$icons/adapter-default-arrow_link_icon.png"
+if verify_icons "$unsafe" >"$WORK/unsafe-log" 2>&1; then
     echo 'Accepted an unsafe icon symlink' >&2; exit 1
 fi
-grep -q 'Missing/unsafe packaged icon:' "$WORK/unsafe-log"
-grep -qx 'outside sentinel' "$WORK/outside/sentinel"
-
-missing="$WORK/missing"
-stage_icons "$missing"
-rm "$missing/System/Resources/Icons/adapter-default-arrow_link_icon.png"
-if verify_icons "$missing" > "$WORK/missing-log" 2>&1; then
-    echo 'Accepted a missing directly packaged icon' >&2; exit 1
+grep -q 'Unsafe icon destination:' "$WORK/unsafe-log"
+grep -qx 'outside sentinel' "$WORK/sentinel"
+rm "$icons/adapter-default-arrow_link_icon.png"
+sed -i '1d' "$unsafe/System/Resources/Documentation/InfiltratorOS-icons.sha256"
+if verify_icons "$unsafe" >"$WORK/invalid-log" 2>&1; then
+    echo 'Accepted a truncated icon inventory' >&2; exit 1
 fi
-
-printf 'corrupt icon\n' > "$missing/System/Resources/Icons/adapter-default-arrow_link_icon.png"
-if verify_icons "$missing" > "$WORK/corrupt-log" 2>&1; then
-    echo 'Accepted a corrupt packaged icon' >&2; exit 1
-fi
-
-printf 'Direct native icon package and legacy migration checks passed.\n'
+grep -q 'invalid icon inventory' "$WORK/invalid-log"
+test "$(wc -l < "$REQUESTS")" -eq 6
+echo 'Icon download, offline reuse, repair, removal and legacy migration passed.'

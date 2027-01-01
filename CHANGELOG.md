@@ -1,3 +1,9 @@
+## 1.0.188 — Download shared icons during installation
+
+- Fetch the 1,233 shared icons from a single versioned GitHub archive during setup. The DEB carries the checksum inventory and leaves the icon directory empty.
+- Verify the archive and every image before installation. Reuse valid icons on later runs, restore missing or damaged files, and discard the temporary download.
+- Preserve custom artwork on removal and keep the existing font installation sequence.
+
 ## 1.0.186 — Graphics
 
 - Install graphics.so from the Graphics project as an independent desktop library in /System/Libraries. The full plan contains 138 entries.

@@ -32,10 +32,7 @@ PKGROOT="$WORK/root"
 RUNTIME_BUILD="$WORK/native-runtime"
 THEME_DIR="$PKGROOT/usr/share/plymouth/themes/infiltratoros"
 FONT_DIR="$PKGROOT/System/Resources/Fonts"
-ICON_DIR="$PKGROOT/System/Resources/Icons"
 RESOURCE_MANIFEST_DIR="$PKGROOT/System/Resources/Documentation"
-ICON_PART_DIR="$ROOT/assets/icons"
-ICON_ARCHIVE_SHA256="8d55ccbe5f1eefe3800ab12578a641524742b9482410d95757317434523b342c"
 SYSTEM_ROOT="$PKGROOT/System"
 ARTWORK="$ROOT/assets/infiltratoros.png"
 FONT_MANIFEST="$ROOT/assets/fonts/SHA256SUMS"
@@ -49,7 +46,6 @@ mkdir -p \
     "$PKGROOT/etc/xdg/autostart" \
     "$PKGROOT/System/Commands/InfiltratorOS" \
     "$FONT_DIR" \
-    "$ICON_DIR" \
     "$RESOURCE_MANIFEST_DIR" \
     "$SYSTEM_ROOT/Commands" \
     "$SYSTEM_ROOT/Libraries" \
@@ -79,33 +75,11 @@ chmod 0777 "$PKGROOT/Temporary"
 stage='verifying artwork and fonts'
 test -f "$FONT_MANIFEST"
 (cd "$ROOT/assets/fonts" && sha256sum -c SHA256SUMS)
-# Reassemble and verify the source archive before flattening its icons.
-stage='assembling icons'
-archive="$WORK/mercedes-icons-v1.tar.xz"
-cat "$ICON_PART_DIR"/mercedes-icons-v1.part?? > "$archive"
-printf '%s  %s\n' "$ICON_ARCHIVE_SHA256" "$archive" | sha256sum -c -
-mkdir -p "$WORK/icon-source"
-tar -xJf "$archive" -C "$WORK/icon-source" --no-same-owner
-original_manifest="$WORK/icon-source/SHA256SUMS"
-icon_manifest="$RESOURCE_MANIFEST_DIR/InfiltratorOS-icons.sha256"
-: > "$icon_manifest"
-while IFS= read -r entry || [ -n "$entry" ]; do
-    digest=${entry%%  *}
-    name=${entry#*  }
-    case "$name" in
-        adapter/default/*|adapter/night/*|connect/default/*|connect/night/*|\
-        eco-coach/default/*|eco-coach/night/*|finance/default/*|finance/night/*|\
-        logbook/default/*|logbook/night/*|remote-parking/default/*|remote-parking/night/*) ;;
-        *) echo "Invalid icon name: $name" >&2; exit 1 ;;
-    esac
-    case "$name" in *'..'*|*'//'*) echo "Unsafe icon path: $name" >&2; exit 1 ;; esac
-    case "$name" in *.png|*.webp) ;; *) echo "Invalid icon format: $name" >&2; exit 1 ;; esac
-    flat=$(printf '%s' "$name" | tr / -)
-    case "$flat" in *[!a-zA-Z0-9._-]*|'') echo "Unsafe flattened icon: $flat" >&2; exit 1 ;; esac
-    if [ -e "$ICON_DIR/$flat" ]; then echo "Duplicate icon destination: $flat" >&2; exit 1; fi
-    install -m 0644 -- "$WORK/icon-source/mercedes/$name" "$ICON_DIR/$flat"
-    printf '%s  %s\n' "$digest" "$flat" >> "$icon_manifest"
-done < "$original_manifest"
+# Only the filename and checksum inventory ships in the DEB. The installer
+# retrieves the matching catalogue after the progress window is visible.
+stage='preparing the icon inventory'
+tar -xOJf "$ROOT/assets/icons/mercedes-icons-v1.tar.xz" SHA256SUMS > "$WORK/icon-names"
+tr / - < "$WORK/icon-names" > "$RESOURCE_MANIFEST_DIR/InfiltratorOS-icons.sha256"
 
 stage='staging Debian files and fonts'
 sed "s/@VERSION@/$VERSION/g" "$ROOT/debian/control.in" > "$PKGROOT/DEBIAN/control"

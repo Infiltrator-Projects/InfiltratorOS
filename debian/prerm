@@ -19,6 +19,11 @@ if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
         rm -f -- "$root/boot-config.sha256"
     fi
     /System/Commands/InfiltratorOS/select-theme "$1"
+    # Downloaded files are outside dpkg's file list. Leave local artwork alone.
+    if [ "$1" = remove ] && [ -x /System/Commands/InfiltratorOS/ensure-native-icons ]; then
+        /System/Commands/InfiltratorOS/ensure-native-icons --remove ||
+            echo 'InfiltratorOS: could not safely clean up the shared icons.' >&2
+    fi
 fi
 
 exit 0

@@ -172,9 +172,9 @@ static void update_phase_chips(Ui *ui, NativeProgressPhase phase, int outcome,
 static const char *preparation_activity(NativeProgressPhase phase)
 {
     switch (phase) {
-    case NATIVE_PHASE_UNPACKING: return "Installing packaged fonts, icons and system resources…";
+    case NATIVE_PHASE_UNPACKING: return "Installing packaged fonts and system resources…";
     case NATIVE_PHASE_FONTS: return "Verifying and registering system fonts…";
-    case NATIVE_PHASE_ICONS: return "Verifying the native icon collection…";
+    case NATIVE_PHASE_ICONS: return "Checking and installing the shared icons…";
     case NATIVE_PHASE_BOOT: return "Configuring Plymouth and checking boot files…";
     case NATIVE_PHASE_COMPONENTS: return "Preparing native components…";
     case NATIVE_PHASE_VERIFYING: return "Verifying installed components…";

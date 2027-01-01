@@ -84,8 +84,9 @@ static Names expected() {
     }
     demand(font_count == 23, "Expected exactly 23 font faces");
     const auto icons = command_lines(
-        "cat assets/icons/mercedes-icons-v1.part?? | tar -xOJf - SHA256SUMS");
+        "tar -xOJf assets/icons/mercedes-icons-v1.tar.xz SHA256SUMS");
     demand(icons.size() == 1233, "Expected 1,233 canonical icon identities");
+    Names catalogue;
     for (const std::string &line : icons) {
         demand(line.size() > 66 && digest(line.substr(0, 64)) &&
                line.substr(64, 2) == "  ", "Invalid icon SHA-256 manifest");
@@ -102,7 +103,7 @@ static Names expected() {
                 (name.size() >= 5 && name.substr(name.size()-5) == ".webp")),
                "Unapproved icon identity: " + name);
         std::replace(name.begin(), name.end(), '/', '-');
-        add(names, "System/Resources/Icons/" + name);
+        add(catalogue, name);
     }
     return names;
 }
@@ -110,7 +111,7 @@ static Names actual(const fs::path &package) {
     Names names;
     const std::string datatypes = "./System/Resources/DataTypes/";
     const Names roots{"./System/Filesystems/", "./System/Resources/Clocks/",
-                      "./System/Resources/Calendars/", datatypes};
+                      "./System/Resources/Calendars/", "./System/Resources/Icons/", datatypes};
     Names directories = roots;
     for (const char *group : {"Images", "Video", "Audio", "Archives", "Documents"})
         directories.insert(datatypes + group + "/");
@@ -151,7 +152,7 @@ int main(int argc, char **argv) {
         }
         demand(good, "Native package layout differs from approved files");
         std::cout << "InfiltratorOS layout: " << found.size()
-                  << " approved persistent files, no installed worker executables\n";
+                  << " approved persistent files, no bundled icon images or installed workers\n";
         return 0;
     } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';
