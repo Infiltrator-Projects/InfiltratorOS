@@ -495,48 +495,37 @@ int main(int argc, char **argv) {
               infiltrator_native::queue_candidate("calendar-armenian-traditional") &&
               !infiltrator_native::queue_candidate("boot"),
               "all selected provider families are eligible; BOOT is not a parallel build");
-        const auto requester = application("file-requester");
-        check(requester.slug() == "file-requester" && requester.repo == "FileRequester" &&
-              requester.package == "infiltrator-file-requester" &&
-              requester.resource == "/System/Libraries/FileRequester.so" &&
-              build_dependency_packages(requester) == Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
-              "FileRequester has its own independent native build");
-        {
-            const std::string name = "file-requester-0.1.0-native-installer.run";
-            const auto path = "/Infiltrator-Projects/FileRequester/releases/download/v0.1.0/" + name;
+        for (const auto &id : {"intuition", "gadtools", "asl"}) {
+            const auto library = application(id);
+            check(library.slug() == id && library.package == id &&
+                  library.resource == std::string("/System/Libraries/") + id + ".so" &&
+                  build_dependency_packages(library) == Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
+                  "Desktop libraries have separate native builds");
+            const auto name = library.slug() + "-0.3.0-native-installer.run";
+            const auto path = "/Infiltrator-Projects/" + library.repo + "/releases/download/v0.3.0/" + name;
             const auto page = "<a href=\"" + path + "\">RUN</a><clipboard-copy value=\"sha256:" +
                 std::string(64, 'a') + "\" aria-label=\"Copy to clipboard digest for " + name + "\"></clipboard-copy>";
-            const auto asset = native_asset(requester, "v0.1.0", page);
+            const auto asset = native_asset(library, "v0.3.0", page);
             check(asset.url == "https://github.com" + path && asset.sha == std::string(64, 'a'),
-                  "FileRequester native release digest and RUN filename");
+                  "Desktop native release digest and RUN filename");
         }
         const auto viewer = application("image-viewer");
-        {
-            std::vector<Entry> selected{viewer};
-            include_required_libraries(selected);
-            include_required_libraries(selected);
-            check(selected.size() == 2 && selected.front().slug() == "image-viewer" &&
-                  selected.back().slug() == "file-requester",
-                  "Viewer queues the requester exactly once and no decoders");
-            selected = {requester};
-            include_required_libraries(selected);
-            check(selected.size() == 1 && selected.front().slug() == "file-requester",
-                  "FileRequester can be installed on its own");
-        }
-        check(infiltrator_native::queued_applications.size() == 7 &&
+        check(build_dependency_packages(viewer) == Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
+              "Image Viewer builds independently");
+        check(infiltrator_native::queued_applications.size() == 9 &&
               viewer.repo == "Image-Viewer" && viewer.package == "image-viewer" &&
               viewer.resource == "/Programs/image-viewer" && viewer.kind == "application" &&
               !native_datatype_folder(viewer.id.data(), viewer.id.size()),
               "Image Viewer is a separate application, not an image module");
         for (const auto app : infiltrator_native::queued_applications) {
-            check(infiltrator_native::queue_candidate(app), "applications and FileRequester are queued");
+            check(infiltrator_native::queue_candidate(app), "applications and desktop libraries are queued");
             const auto e = application(std::string(app));
             check(!application_build_dependencies(e).empty(), "application prerequisites declared");
             auto args = build_only_arguments(e, "/tmp/output", "2");
             if (app == "calendar")
                 check(args == Strings({"--build-only", "--output-dir", "/tmp/output"}),
                       "Calendar build-only contract");
-            else if (app == "calculator" || app == "system-monitor" || app == "image-viewer" || app == "file-requester")
+            else if (app == "calculator" || app == "system-monitor" || app == "image-viewer" || infiltrator_native::desktop_library(app))
                 check(args == Strings({"--system-package-mode", "--jobs", "2", "--build-only", "--output", "/tmp/output"}),
                       "explicit application CPU reservation");
             else
@@ -544,7 +533,7 @@ int main(int argc, char **argv) {
                       "application-owned build-only contract");
         }
         {
-            // Execute the actual scheduler and subprocess path with seven
+            // Execute the actual scheduler and subprocess path with nine
             // disposable packages; no host package installation is performed.
             TempDir fixture(fs::temp_directory_path(), "native-all-apps-");
             std::vector<Job> jobs;
@@ -560,7 +549,7 @@ int main(int argc, char **argv) {
                 fs::create_directories(package_tree / "DEBIAN");
                 const auto version = app.id == "calendar" ? "1.2.3+nativepgo1" :
                     app.id == "files" || app.id == "defragmenter" || app.id == "image-viewer" ||
-                    app.id == "file-requester" ? "1.2.3+native1" : "1.2.3";
+                    infiltrator_native::desktop_library(app.id) ? "1.2.3+native1" : "1.2.3";
                 save(package_tree / "DEBIAN/control", "Package: " + app.package +
                      "\nVersion: " + version + "\nArchitecture: amd64\n"
                      "Maintainer: Test <test@example.invalid>\nDescription: disposable scheduler fixture\n");

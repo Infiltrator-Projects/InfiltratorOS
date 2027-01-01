@@ -18,8 +18,8 @@ test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 48
 # Exercise the default file provider selection from the actual installation plan.
 "$tools/native-component-worker" --plan > "$logs/default.list"
 cmp "$logs/inventory.list" "$logs/default.list"
-test "$(wc -l < "$logs/default.list")" -eq 135
-grep -Fxq file-requester "$logs/default.list"
+test "$(wc -l < "$logs/default.list")" -eq 137
+for lib in asl gadtools intuition; do grep -Fxq "$lib" "$logs/default.list"; done
 grep -Fxq image-viewer "$logs/default.list"
 grep -Fxq image-bmp "$logs/default.list"
 grep -Fxq image-avif "$logs/default.list"
@@ -30,9 +30,9 @@ env INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' \
     INFILTRATOROS_SELECTED_FILESYSTEMS='' "$tools/native-component-worker" --plan > "$logs/providers.list"
 mapfile -t datatypes < <(grep -vx boot "$logs/providers.list")
 test "${#datatypes[@]}" -eq 25
-slugs=(file-requester image-viewer "${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
+slugs=(asl gadtools intuition image-viewer "${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
 package_name() {
-    if [[ $1 == image-viewer ]]; then echo "$1"; else echo "infiltrator-$1"; fi
+    if [[ $1 =~ ^(image-viewer|intuition|gadtools|asl)$ ]]; then echo "$1"; else echo "infiltrator-$1"; fi
 }
 for slug in "${slugs[@]}"; do
     name=$(package_name "$slug")
@@ -72,15 +72,15 @@ done
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
 # Install the library by itself before the viewer exists. The full queue
 # must recognise the resulting native package and leave it in place.
-printf '%s\n' file-requester > "$stage/selected.list"
+printf '%s\n' asl > "$stage/selected.list"
 env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --queue
-requester=/System/Libraries/FileRequester.so
+requester=/System/Libraries/asl.so
 test -s "$requester"
 test ! -e /Programs/image-viewer
-dpkg-query -L infiltrator-file-requester | grep -Fx "$requester"
-nm -D --defined-only --format=posix "$requester" | awk '{print $1}' | grep -Fx infiltratr_file_requester_v1
+dpkg-query -L asl | grep -Fx "$requester"
+nm -D --defined-only --format=posix "$requester" | awk '{print $1}' | grep -Fx AslRequest
 sha256sum "$requester" > "$logs/requester.sha256"
-cp "$stage/status/file-requester-install.status" "$logs/library-only.status"
+cp "$stage/status/asl-install.status" "$logs/library-only.status"
 printf '%s\n' "${slugs[@]}" > "$stage/selected.list"
 env INFILTRATOROS_INSTALL_RUNTIME="$stage" "$stage/native-component-worker" --queue
 for slug in "${slugs[@]}"; do
@@ -92,10 +92,10 @@ for slug in "${slugs[@]}"; do
     [[ "$version" =~ \+native(1|pgo[0-9]+)$ ]]
     printf '%s %s\n' "$slug" "$version" >> "$logs/installed-versions.txt"
 done
-grep -qx 'stage=Already current' "$stage/status/file-requester-install.status"
+grep -qx 'stage=Already current' "$stage/status/asl-install.status"
 sha256sum --check "$logs/requester.sha256"
-if dpkg-query -W -f='${Depends} ${Pre-Depends} ${Recommends}' image-viewer | grep -q infiltrator-file-requester; then
-    echo 'Image Viewer must install independently of FileRequester' >&2
+if dpkg-query -W -f='${Depends} ${Pre-Depends} ${Recommends}' image-viewer | grep -Eq 'asl|gadtools|intuition'; then
+    echo 'Image Viewer must install independently of all desktop libraries' >&2
     exit 1
 fi
 test -x /Programs/image-viewer

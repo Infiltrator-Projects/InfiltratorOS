@@ -8,10 +8,10 @@ unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILT
 "$worker" --catalogue > "$work/all"
 "$worker" --plan > "$work/plan"
 cmp "$work/all" "$work/plan"
-[ "$(sort -u "$work/all" | wc -l)" -eq 135 ]
-[ "$(wc -l < "$work/all")" -eq 135 ]
+[ "$(sort -u "$work/all" | wc -l)" -eq 137 ]
+[ "$(wc -l < "$work/all")" -eq 137 ]
 grep -Fxq image-viewer "$work/all"
-grep -Fxq file-requester "$work/all"
+for library in intuition gadtools asl; do grep -Fxq "$library" "$work/all"; done
 grep '^filesystem-' "$work/all" > "$work/filesystems"
 [ "$(wc -l < "$work/filesystems")" -eq 48 ]
 export INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' INFILTRATOROS_SELECTED_FILESYSTEMS=''
@@ -22,14 +22,14 @@ printf '%s\n' boot image-jpeg image-png image-svg image-bmp image-avif image-gif
 "$worker" --plan | cmp - "$work/datatypes"
 export INFILTRATOROS_SELECTED_DATATYPES=''
 [ "$("$worker" --plan)" = boot ]
-INFILTRATOROS_SELECTED_APPLICATIONS=file-requester "$worker" --plan > "$work/plan"
-printf '%s\n' file-requester boot | cmp - "$work/plan"
-INFILTRATOROS_SELECTED_APPLICATIONS=file-requester,image-viewer "$worker" --plan > "$work/plan"
-printf '%s\n' image-viewer file-requester boot | cmp - "$work/plan"
+INFILTRATOROS_SELECTED_APPLICATIONS=asl "$worker" --plan > "$work/plan"
+printf '%s\n' asl boot | cmp - "$work/plan"
+INFILTRATOROS_SELECTED_APPLICATIONS=asl,image-viewer,intuition,gadtools "$worker" --plan > "$work/plan"
+printf '%s\n' image-viewer intuition gadtools asl boot | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=image-viewer "$worker" --plan > "$work/plan"
-printf '%s\n' image-viewer file-requester boot | cmp - "$work/plan"
+printf '%s\n' image-viewer boot | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=image-viewer INFILTRATOROS_SELECTED_DATATYPES=image-jpeg,image-png,image-svg "$worker" --plan > "$work/plan"
-printf '%s\n' image-viewer file-requester boot image-jpeg image-png image-svg | cmp - "$work/plan"
+printf '%s\n' image-viewer boot image-jpeg image-png image-svg | cmp - "$work/plan"
 # A format selection never selects its own application or requester.
 INFILTRATOROS_SELECTED_DATATYPES=image-jpeg "$worker" --plan > "$work/plan"
 printf '%s\n' boot image-jpeg | cmp - "$work/plan"
@@ -63,4 +63,4 @@ for group in APPLICATIONS TEMPORAL FILESYSTEMS DATATYPES; do
     [ ! -s "$work/plan" ]
 done
 if "$worker" --component ../files 2>/dev/null; then exit 1; fi
-echo 'All 135 native entries, 25 file providers, 48 filesystem selections and mixed subsets passed.'
+echo 'All 137 native entries, 25 file providers, 48 filesystem selections and mixed subsets passed.'

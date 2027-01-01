@@ -618,7 +618,7 @@ static bool package_resource_present(const Entry &entry) {
     if (!fs::is_regular_file(entry.resource, error) || error) return false;
     const auto owned = lines(output({"/usr/bin/dpkg-query", "-L", entry.package}));
     if (std::find(owned.begin(), owned.end(), entry.resource) == owned.end()) return false;
-    if (entry.kind == "application" && entry.id == "file-requester")
+    if (entry.kind == "application" && infiltrator_native::desktop_library(entry.id))
         return regular(entry.resource) && fs::file_size(entry.resource, error) > 0 && !error &&
                access(entry.resource.c_str(), R_OK) == 0;
     if (entry.kind == "application" && entry.id == "image-viewer") {
@@ -1051,7 +1051,7 @@ Strings build_only_arguments(const Entry &entry, const fs::path &folder,
             throw std::runtime_error("Application has no parallel build contract");
         Strings args{"--system-package-mode"};
         if (entry.id == "system-monitor" || entry.id == "calculator" ||
-            entry.id == "image-viewer" || entry.id == "file-requester")
+            entry.id == "image-viewer" || infiltrator_native::desktop_library(entry.id))
             args.insert(args.end(), {"--jobs", slots});
         args.insert(args.end(), {"--build-only", "--output", folder.string()});
         return args;
@@ -1415,10 +1415,8 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
 Strings application_build_dependencies(const Entry &e) {
     if (e.id == "system-monitor")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "pkg-config", "libgtk-3-dev"};
-    if (e.id == "file-requester")
+    if (infiltrator_native::desktop_library(e.id) || e.id == "image-viewer")
         return {"build-essential", "binutils", "dpkg-dev", "git"};
-    if (e.id == "image-viewer")
-        return {"build-essential", "binutils", "dpkg-dev", "git", "pkg-config", "libgtk-3-dev"};
     if (e.id == "calculator")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "debhelper", "libgtk-4-dev",
                 "pkg-config", "xvfb", "xauth", "tar", "gzip", "ca-certificates", "curl",
@@ -1498,7 +1496,7 @@ static bool can_build(const Entry &e) {
     if (e.kind == "application") {
         if (e.id == "files")
             return execute({"pkg-config", "--exists", "gtk4 >= 4.10", "libarchive"}) == 0;
-        if (e.id == "system-monitor" || e.id == "image-viewer")
+        if (e.id == "system-monitor")
             return execute({"pkg-config", "--exists", "gtk+-3.0 >= 3.22"}) == 0;
         if (e.id == "calculator")
             return execute({"pkg-config", "--exists", "gtk4"}) == 0;
@@ -1534,20 +1532,7 @@ void prepare_build_dependencies(const Entry &entry, Status &status) {
 
 // Unified installation lifecycle
 
-// Open requires the system requester. Format providers remain a user selection.
-// Apply the same rule to the visible plan, direct --component and queue calls.
-static void include_required_libraries(std::vector<Entry> &chosen) {
-    const auto viewer = std::find_if(chosen.begin(), chosen.end(), [](const Entry &e) {
-        return e.kind == "application" && e.id == "image-viewer";
-    });
-    if (viewer == chosen.end()) return;
-    for (const auto &e : chosen)
-        if (e.kind == "application" && e.id == "file-requester") return;
-    chosen.insert(viewer + 1, application("file-requester"));
-}
-
 static int run_selected_builds(std::vector<Entry> chosen, const fs::path &statuses) {
-    include_required_libraries(chosen);
     std::vector<std::unique_ptr<Lock>> locks;
     std::set<std::string> slugs;
     for (const auto &entry : chosen)
@@ -1717,7 +1702,6 @@ static Strings plan(const std::vector<Entry> &entries) {
     for (size_t i = 0; i < requests.size(); ++i)
         if (!requests[i].empty())
             throw std::runtime_error(std::string(selectors[i]) + ": unknown component " + *requests[i].begin());
-    include_required_libraries(chosen);
     Strings slugs;
     for (const auto &e : chosen) slugs.push_back(e.slug());
     return slugs;

@@ -1,3 +1,9 @@
+## 1.0.184 — Independent desktop libraries
+
+- Install intuition.so, gadtools.so and asl.so under /System/Libraries from their own native installers.
+- Build Image Viewer separately. Its installer does not select or download other components.
+- The full plan now includes 137 independent jobs.
+
 ## 1.0.183 — Include GIF and TIFF in the default installation
 
 - Add GIF and TIFF to the existing Images directory through their own native installers. The default plan has 25 file providers and 135 jobs.

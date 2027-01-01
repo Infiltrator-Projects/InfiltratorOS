@@ -44,7 +44,7 @@ jobs:
             $(pkg-config --libs libcurl json-c openssl) -ldl
           cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
              packaging/temporal-resources.json packaging/datatype-resources.json "$RUNNER_TEMP/native-tools/"
-      - name: Install FileRequester separately, then retry it with Image Viewer, 25 file providers, 48 filesystems, a calendar and a clock
+      - name: Install ASL separately, then retry it with Image Viewer, 25 file providers, 48 filesystems, a calendar and a clock
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"
@@ -71,7 +71,7 @@ jobs:
           fixture GIF 9fe833a0a762ac44ac50961698fa44e41b6aad85 coast.gif 849c9fab0dc166aba68a1f7e7c0ef7882060bf6bbd5641aa3a8a16a52f824de4
           fixture TIFF df7be8806afdf66325a9c8701b41c62cc81184e9 coast.tiff 9e8a1c3fc453e0d2725a1c02317ef85a2631193b45d7177d6ac0df86192c9ccd
           # The current viewer opens at 864x608. Check the displayed pixels and
-          # open an extensionless copy through FileRequester for each format.
+          # open an extensionless copy through ASL for each format.
           for ext in jpg png svg bmp avif gif tiff; do
             xvfb-run -a -s "-screen 0 1024x768x24" /usr/bin/python3 window.py \
               coast "coast.$ext" "native-integration-logs/viewer-$ext.png"

@@ -117,7 +117,7 @@ EOF
         -device virtio-blk-pci,drive=mint,serial=ios-mint-target \
         -drive if=none,id=live,format=raw,file="$dir/filesystem.squashfs",readonly=on \
         -device virtio-blk-pci,drive=live,serial=ios-mint-source
-    wait_boot 135
+    wait_boot 137
     guest 'sudo cloud-init status --wait || test $? = 2'
     ;;
 populate)
