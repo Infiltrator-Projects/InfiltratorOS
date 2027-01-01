@@ -23,7 +23,7 @@ inline constexpr std::array<ApplicationContract, 10> application_contracts{{
     {"image-viewer", "Image-Viewer", "image-viewer", "/Programs/image-viewer", true},
     {"intuition", "Intuition", "intuition", "/System/Libraries/intuition.so", true},
     {"gadtools", "GadTools", "gadtools", "/System/Libraries/gadtools.so", true},
-    {"asl", "FileRequester", "asl", "/System/Libraries/asl.so", true},
+    {"asl", "ASL", "asl", "/System/Libraries/asl.so", true},
     {"boot", "Boot", "infiltrator-boot", "/boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI", false}
 }};
 inline constexpr std::size_t queued_application_count() {

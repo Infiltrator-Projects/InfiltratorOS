@@ -1,3 +1,7 @@
+## 1.0.185 — ASL repository
+
+- Build asl.so from the independent ASL project in the standard system installation.
+
 ## 1.0.184 — Independent desktop libraries
 
 - Install intuition.so, gadtools.so and asl.so under /System/Libraries from their own native installers.
