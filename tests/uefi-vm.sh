@@ -8,8 +8,8 @@ dir=$RUNNER_TEMP/vm
 mkdir -p "$dir/evidence"
 cd "$dir"
 out=$dir/evidence
-deb=infiltratoros_1.0.192_amd64.deb
-base=https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.192
+deb=infiltratoros_1.0.193_amd64.deb
+base=https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.193
 opts=(-i "$dir/guest-key" -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$dir/hosts" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=6 -o LogLevel=ERROR)
 guest() { ssh -p 22022 "${opts[@]}" oscheck@127.0.0.1 "$@"; }
 run_guest() { guest sudo bash /home/oscheck/vm-guest.sh "$@"; }
@@ -109,7 +109,7 @@ users:
 ssh_pwauth: false
 disable_root: true
 EOF
-    printf 'instance-id: ios-192\nlocal-hostname: ios-vm\n' > meta-data
+    printf 'instance-id: ios-193\nlocal-hostname: ios-vm\n' > meta-data
     cloud-localds seed.img user-data meta-data
     phase=initial
     launch -drive if=virtio,format=raw,file="$dir/seed.img",readonly=on \
@@ -139,7 +139,7 @@ mintboot)
     phase=mint
     launch
     wait_boot 270
-    # All 127 providers, six applications and four libraries have package-owned runtime resources.
+    # All 127 providers, six applications and seven libraries have package-owned runtime resources.
     python3 - "$repo"/packaging/{temporal-resources,filesystem-resources,filesystem-additional,datatype-resources}.json > inventory.tsv <<'PY'
 import json, sys
 from pathlib import Path
@@ -150,10 +150,11 @@ PY
     printf '%s\t%s\n' system-monitor "/Programs/System Monitor" calculator /Programs/Calculator calendar /Programs/Calendar files /Programs/Files defragmenter /Programs/Defragmenter \
         image-viewer "/Programs/Image Viewer" intuition /System/Libraries/Interface/Intuition.so \
         gadtools /System/Libraries/Interface/GadTools.so asl /System/Libraries/Interface/ASL.so \
-        graphics /System/Libraries/Interface/Graphics.so >> inventory.tsv
-    test "$(wc -l < inventory.tsv)" -eq 137
-    test "$(cut -f1 inventory.tsv | sort -u | wc -l)" -eq 137
-    test "$(cut -f2 inventory.tsv | sort -u | wc -l)" -eq 137
+        graphics /System/Libraries/Interface/Graphics.so expansion /System/Libraries/Expansion.so \
+        filesystem /System/Libraries/Filesystem.so dos /System/Libraries/DOS.so >> inventory.tsv
+    test "$(wc -l < inventory.tsv)" -eq 140
+    test "$(cut -f1 inventory.tsv | sort -u | wc -l)" -eq 140
+    test "$(cut -f2 inventory.tsv | sort -u | wc -l)" -eq 140
     scp -P 22022 "${opts[@]}" inventory.tsv "$repo/tests/vm-guest.sh" oscheck@127.0.0.1:
     ;;
 desktop)
@@ -166,7 +167,7 @@ install)
     download "$base/$deb" "$deb"
     download "$base/SHA256SUMS.txt" sums
     grep -F "  $deb" sums | sha256sum -c -
-    echo "e5ef5faf8ee9984d7a4085e799308eeaff66d2b7fa274bb18c994b8a5bf9140a  $deb" | sha256sum -c -
+    echo "5bf97be2a9f469949cfb01acaad0c196f204150aa0b743244e0022b6b48525fa  $deb" | sha256sum -c -
     sha256sum "$deb" > "$out/package.sha256"
     scp -P 22022 "${opts[@]}" "$deb" oscheck@127.0.0.1:
     run_guest install | tee "$out/apt-install"
@@ -201,7 +202,7 @@ audit)
     run_guest report > "$out/records-before"
     run_guest errors > "$out/diagnostics-before"
     guest 'sudo cat /proc/sys/kernel/random/boot_id' > "$out/before.id"
-    guest 'sudo test ! -e /run/ios-192-random-boot-test && sudo touch /run/ios-192-random-boot-test'
+    guest 'sudo test ! -e /run/ios-193-random-boot-test && sudo touch /run/ios-193-random-boot-test'
     guest 'sudo cat /System/Installation/Records/last-provision.status' | tee "$out/summary"
     if grep -q '^state=running$' "$out/summary"; then echo 'Queue still active, refusing power off'; exit 1; fi
     picture before-poweroff
@@ -220,7 +221,7 @@ reboot)
         exit 1
     fi
     ! cmp -s "$out/before.id" "$out/installed.id" || exit 1
-    guest 'test ! -e /run/ios-192-random-boot-test'
+    guest 'test ! -e /run/ios-193-random-boot-test'
     for ((i=0;i<60;i++)); do guest 'pgrep -x -u oscheck cinnamon >/dev/null' && break; sleep 2; done
     sleep 7
     picture cinnamon-start
@@ -236,13 +237,13 @@ reboot)
     ;;
 verify)
     for phase in started finished installed; do
-        test "$(awk -v p="$phase" '$2==p {sub(/;$/,"",$3);print $3}' "$out/native-builds" | sort -u | wc -l)" -eq 137
+        test "$(awk -v p="$phase" '$2==p {sub(/;$/,"",$3);print $3}' "$out/native-builds" | sort -u | wc -l)" -eq 140
     done
     if grep -q 'ms skipped ' "$out/native-builds"; then exit 1; fi
     grep -q '^boot complete Installed Independent BOOT installer completed' "$out/records-after"
-    test "$(wc -l < "$out/records-after")" -eq 138
+    test "$(wc -l < "$out/records-after")" -eq 141
     grep -qx 'state=complete' "$out/summary"
-    test "$(grep -c ' complete ' "$out/records-after")" -eq 138
+    test "$(grep -c ' complete ' "$out/records-after")" -eq 141
     cmp "$out/records-before" "$out/records-after"
     cmp "$out/packages-before.tsv" "$out/installed-packages.tsv"
     cmp "$out/efi-before" "$out/efi-after"

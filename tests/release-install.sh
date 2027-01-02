@@ -42,21 +42,19 @@ if [[ $group == filesystem || $group == calendar || $group == clock || $group ==
         $(pkg-config --libs libcurl json-c openssl) -ldl
     cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
        packaging/temporal-resources.json packaging/datatype-resources.json "$stage/"
-    catalogue_count=141
 else
     # Check the published worker and the package identities in its own manifests.
-    catalogue_count=138
     deb=$control/os.deb
     curl -fsSL --proto '=https' --proto-redir '=https' --retry 4 --max-time 240 \
-        https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.192/infiltratoros_1.0.192_amd64.deb -o "$deb"
-    echo "e5ef5faf8ee9984d7a4085e799308eeaff66d2b7fa274bb18c994b8a5bf9140a  $deb" | sha256sum -c -
+        https://github.com/Infiltrator-Projects/InfiltratorOS/releases/download/v1.0.193/infiltratoros_1.0.193_amd64.deb -o "$deb"
+    echo "5bf97be2a9f469949cfb01acaad0c196f204150aa0b743244e0022b6b48525fa  $deb" | sha256sum -c -
     dpkg-deb -e "$deb" "$control/scripts"
     sed -n '/^__INFILTRATOROS_NATIVE_BUNDLE_BEGIN__$/,/^__INFILTRATOROS_NATIVE_BUNDLE_END__$/p' \
         "$control/scripts/postinst" | sed '1d;$d' | base64 -d | tar -xzf - -C "$stage"
 fi
 mkdir -p "$stage/status"
 "$stage/native-component-worker" --catalogue > "$stage/catalogue.list"
-test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq "$catalogue_count"
+test "$(sort -u "$stage/catalogue.list" | wc -l)" -eq 141
 case "$group" in
     filesystem) count=48 ;;
     calendar) count=31 ;;
