@@ -14,7 +14,7 @@ struct ApplicationContract {
     std::string_view slug, repository, package, resource;
     bool queued;
 };
-inline constexpr std::array<ApplicationContract, 11> application_contracts{{
+inline constexpr std::array<ApplicationContract, 14> application_contracts{{
     {"system-monitor", "System-Monitor", "system-monitor", "/Programs/System Monitor", true},
     {"calculator", "Calculator", "calculator", "/Programs/Calculator", true},
     {"calendar", "Calendar", "calendar", "/Programs/Calendar", true},
@@ -25,6 +25,9 @@ inline constexpr std::array<ApplicationContract, 11> application_contracts{{
     {"gadtools", "GadTools", "gadtools", "/System/Libraries/Interface/GadTools.so", true},
     {"asl", "ASL", "asl", "/System/Libraries/Interface/ASL.so", true},
     {"graphics", "Graphics", "graphics", "/System/Libraries/Interface/Graphics.so", true},
+    {"expansion", "Expansion", "expansion", "/System/Libraries/Expansion.so", true},
+    {"filesystem", "Filesystem", "filesystem", "/System/Libraries/Filesystem.so", true},
+    {"dos", "DOS", "dos", "/System/Libraries/DOS.so", true},
     {"boot", "Boot", "infiltrator-boot", "/boot/efi/EFI/InfiltratorOS/BOOT/BOOTX64.EFI", false}
 }};
 inline constexpr std::size_t queued_application_count() {
@@ -41,6 +44,12 @@ inline constexpr auto queued_applications = [] {
 }();
 inline constexpr bool desktop_library(std::string_view slug) {
     return slug == "intuition" || slug == "gadtools" || slug == "asl" || slug == "graphics";
+}
+inline constexpr bool storage_library(std::string_view slug) {
+    return slug == "expansion" || slug == "filesystem" || slug == "dos";
+}
+inline constexpr bool system_library(std::string_view slug) {
+    return desktop_library(slug) || storage_library(slug);
 }
 inline bool queue_application(std::string_view name) {
     for (const auto app : queued_applications) if (name == app) return true;

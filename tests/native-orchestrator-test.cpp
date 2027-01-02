@@ -40,11 +40,12 @@ int main() {
             check(rejected && !fs::exists(stage / "selected.list"), "Reject invalid plans before BOOT");
         }
         const Strings batch{"system-monitor", "calculator", "calendar", "files",
-                            "defragmenter", "image-viewer", "intuition", "gadtools", "asl", "graphics", "filesystem-fat12", "clock-binary",
+                            "defragmenter", "image-viewer", "intuition", "gadtools", "asl", "graphics",
+                            "expansion", "filesystem", "dos", "filesystem-fat12", "clock-binary",
                             "image-jpeg", "video-mpeg", "audio-mp3", "archive-zip", "document-pdf"};
         const std::string fixture = R"SH(
 case "$*" in
-  --plan) printf '%s\n' system-monitor calculator calendar files defragmenter image-viewer intuition gadtools asl graphics boot filesystem-fat12 clock-binary image-jpeg video-mpeg audio-mp3 archive-zip document-pdf ;;
+  --plan) printf '%s\n' system-monitor calculator calendar files defragmenter image-viewer intuition gadtools asl graphics expansion filesystem dos boot filesystem-fat12 clock-binary image-jpeg video-mpeg audio-mp3 archive-zip document-pdf ;;
   '--component boot') finish boot complete ;;
   --queue)
     grep -qx 'state=complete' status/boot-install.status

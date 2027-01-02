@@ -509,37 +509,40 @@ int main(int argc, char **argv) {
               infiltrator_native::queue_candidate("calendar-armenian-traditional") &&
               !infiltrator_native::queue_candidate("boot"),
               "all selected provider families are eligible; BOOT is not a parallel build");
-        for (const auto &id : {"intuition", "gadtools", "asl", "graphics"}) {
+        for (const auto &id : {"intuition", "gadtools", "asl", "graphics", "expansion", "filesystem", "dos"}) {
             const auto library = application(id);
-            check(library.slug() == id && library.package == id &&
-                  library.resource == std::string("/System/Libraries/Interface/") + library.repo + ".so" &&
+            const bool storage = library.id == "expansion" || library.id == "filesystem" || library.id == "dos";
+            const std::string directory = storage ? "/System/Libraries/" : "/System/Libraries/Interface/";
+            check(infiltrator_native::storage_library(id) == storage && infiltrator_native::system_library(id) &&
+                  library.slug() == id && library.package == id &&
+                  library.resource == directory + library.repo + ".so" &&
                   build_dependency_packages(library) == Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
-                  "Desktop libraries have separate native builds");
+                  "System libraries have separate native builds");
             const auto name = library.slug() + "-0.3.0-native-installer.run";
             const auto path = "/Infiltrator-Projects/" + library.repo + "/releases/download/v0.3.0/" + name;
             const auto page = "<a href=\"" + path + "\">RUN</a><clipboard-copy value=\"sha256:" +
                 std::string(64, 'a') + "\" aria-label=\"Copy to clipboard digest for " + name + "\"></clipboard-copy>";
             const auto asset = native_asset(library, "v0.3.0", page);
             check(asset.url == "https://github.com" + path && asset.sha == std::string(64, 'a'),
-                  "Desktop native release digest and RUN filename");
+                  "System library native release digest and RUN filename");
         }
         const auto viewer = application("image-viewer");
         check(build_dependency_packages(viewer) == Strings({"build-essential", "binutils", "dpkg-dev", "git"}),
               "Image Viewer builds independently");
-        check(infiltrator_native::queued_applications.size() == 10 &&
+        check(infiltrator_native::queued_applications.size() == 13 &&
               viewer.repo == "Image-Viewer" && viewer.package == "image-viewer" &&
               viewer.resource == "/Programs/Image Viewer" && viewer.kind == "application" &&
               !native_datatype_folder(viewer.id.data(), viewer.id.size()),
               "Image Viewer is a separate application, not an image module");
         for (const auto app : infiltrator_native::queued_applications) {
-            check(infiltrator_native::queue_candidate(app), "applications and desktop libraries are queued");
+            check(infiltrator_native::queue_candidate(app), "applications and system libraries are queued");
             const auto e = application(std::string(app));
             check(!application_build_dependencies(e).empty(), "application prerequisites declared");
             auto args = build_only_arguments(e, "/tmp/output", "2");
             if (app == "calendar")
                 check(args == Strings({"--build-only", "--output-dir", "/tmp/output"}),
                       "Calendar build-only contract");
-            else if (app == "calculator" || app == "system-monitor" || app == "image-viewer" || infiltrator_native::desktop_library(app))
+            else if (app == "calculator" || app == "system-monitor" || app == "image-viewer" || infiltrator_native::system_library(app))
                 check(args == Strings({"--system-package-mode", "--jobs", "2", "--build-only", "--output", "/tmp/output"}),
                       "explicit application CPU reservation");
             else
@@ -547,7 +550,7 @@ int main(int argc, char **argv) {
                       "application-owned build-only contract");
         }
         {
-            // Execute the actual scheduler and subprocess path with nine
+            // Execute the actual scheduler and subprocess path with
             // disposable packages; no host package installation is performed.
             TempDir fixture(fs::temp_directory_path(), "native-all-apps-");
             std::vector<Job> jobs;
@@ -563,7 +566,7 @@ int main(int argc, char **argv) {
                 fs::create_directories(package_tree / "DEBIAN");
                 const auto version = app.id == "calendar" ? "1.2.3+nativepgo1" :
                     app.id == "files" || app.id == "defragmenter" || app.id == "image-viewer" ||
-                    infiltrator_native::desktop_library(app.id) ? "1.2.3+native1" : "1.2.3";
+                    infiltrator_native::system_library(app.id) ? "1.2.3+native1" : "1.2.3";
                 save(package_tree / "DEBIAN/control", "Package: " + app.package +
                      "\nVersion: " + version + "\nArchitecture: amd64\n"
                      "Maintainer: Test <test@example.invalid>\nDescription: disposable scheduler fixture\n");
@@ -601,6 +604,43 @@ int main(int argc, char **argv) {
                 return asset;
             });
             check(failures.empty(), "independent application and library builds succeed");
+            // A reverse-order selection must be safe even when DOS resolves
+            // first. Never report an already-current DOS as healthy if its
+            // missing registry cannot be restored.
+            for (const auto mode : {0, 1, 2}) {
+                std::vector<Job> storage;
+                for (const auto id : {"dos", "expansion", "filesystem"}) {
+                    const auto dir = fixture.path / id;
+                    auto out = dir / ("ordered-" + std::to_string(mode));
+                    fs::create_directory(out);
+                    storage.push_back({application(id), {}, dir / "native.run", out, {}, true});
+                }
+                Strings installed;
+                std::map<std::string, std::string> errors;
+                build_packages(storage, logs, errors, [&](const Entry &entry) {
+                    auto result = asset;
+                    result.current = (mode == 1 && entry.id == "filesystem") ||
+                                     (mode == 2 && entry.id == "dos");
+                    return result;
+                }, [&](Job &job) {
+                    if (mode == 2 && job.entry.id == "filesystem")
+                        throw std::runtime_error("Registry installation failed");
+                    installed.push_back(job.entry.id);
+                });
+                const auto registry = std::find(installed.begin(), installed.end(), "filesystem");
+                const auto dos = std::find(installed.begin(), installed.end(), "dos");
+                check(std::find(installed.begin(), installed.end(), "expansion") != installed.end(),
+                      "Expansion remains independent of the registry");
+                if (mode == 2) {
+                    check(errors.count("filesystem") && errors.count("dos") && dos == installed.end() &&
+                          read_file(logs / "dos-install.status").find("state=failed") != std::string::npos,
+                          "Failed registry prevents a false DOS success");
+                } else {
+                    check(errors.empty() && dos != installed.end() &&
+                          (mode == 1 ? registry == installed.end() : registry < dos),
+                          "DOS waits for an installed or verified registry");
+                }
+            }
             // A current result must bypass both RUN execution and installation.
             const auto skipdir = fixture.path / "already-current";
             fs::create_directory(skipdir);

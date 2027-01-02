@@ -8,9 +8,18 @@ The installed tree has five roots. `/Programs` holds the eight desktop launchers
 | `Devices` | Device interfaces. |
 | `Installation` | `Checksums`, `Locks`, `Logs`, `Records`, `Recovery` and `Work`. |
 | `Kernel` | One folder per release and a shared `Firmware` directory. |
-| `Libraries` | 127 providers in eight families and four shared interface libraries. |
+| `Libraries` | Three storage libraries, four shared interface libraries and 127 providers in eight families. |
 | `Preferences` | Machine-wide settings. |
 | `Resources` | `Fonts`, `Icons`, `Locales`, `Manuals` and `Themes`. |
+
+## Storage
+
+| Installed path | Package | Purpose |
+|---|---|---|
+| `/System/Libraries/Expansion.so` | `expansion` | Disk and partition discovery |
+| `/System/Libraries/Filesystem.so` | `filesystem` | Registry for filesystem handlers |
+| `/System/Libraries/DOS.so` | `dos` | Volume and file access through the registry |
+| `/System/Libraries/Filesystems/*.so` | 48 individual provider packages | Format-specific handlers |
 
 ## Meaning
 

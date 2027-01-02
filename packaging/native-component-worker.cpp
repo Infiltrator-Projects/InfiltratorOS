@@ -647,7 +647,7 @@ static bool package_resource_present(const Entry &entry) {
     if (!fs::is_regular_file(entry.resource, error) || error) return false;
     const auto owned = lines(output({"/usr/bin/dpkg-query", "-L", entry.package}));
     if (std::find(owned.begin(), owned.end(), entry.resource) == owned.end()) return false;
-    if (entry.kind == "application" && infiltrator_native::desktop_library(entry.id))
+    if (entry.kind == "application" && infiltrator_native::system_library(entry.id))
         return regular(entry.resource) && fs::file_size(entry.resource, error) > 0 && !error &&
                access(entry.resource.c_str(), R_OK) == 0;
     if (entry.kind == "application" && entry.id == "image-viewer") {
@@ -1080,7 +1080,7 @@ Strings build_only_arguments(const Entry &entry, const fs::path &folder,
             throw std::runtime_error("Application has no parallel build contract");
         Strings args{"--system-package-mode"};
         if (entry.id == "system-monitor" || entry.id == "calculator" ||
-            entry.id == "image-viewer" || infiltrator_native::desktop_library(entry.id))
+            entry.id == "image-viewer" || infiltrator_native::system_library(entry.id))
             args.insert(args.end(), {"--jobs", slots});
         args.insert(args.end(), {"--build-only", "--output", folder.string()});
         return args;
@@ -1248,16 +1248,30 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
     };
     std::optional<Installation> installing;
     std::vector<std::size_t> ready;
+    // DOS depends on the installed registry. Discovery can finish in any
+    // order, including when DOS is already current but its registry is missing.
+    const auto no_job = jobs.size();
+    auto waiting_dos = no_job;
+    bool registry_ready = !install;
+    const bool registry_selected = std::any_of(jobs.begin(), jobs.end(),
+        [](const Job &job) { return job.entry.slug() == "filesystem"; });
     std::size_t next_install = 0;
     std::size_t next = 0;
     std::optional<std::chrono::steady_clock::time_point> blocked;
     std::uint64_t disk_budget = 0, memory_budget = 0;
     bool have_disk_budget = false;
     while (next < jobs.size() || !discovering.empty() || !pending.empty() ||
-           !active.empty() || installing || next_install < ready.size()) {
+           !active.empty() || installing || next_install < ready.size() || waiting_dos != no_job) {
         auto resolved = [&](std::size_t job) {
             const auto slug = jobs[job].entry.slug();
+            if (slug == "dos" && !registry_ready) {
+                waiting_dos = job;
+                Status(statuses, slug).write("queued", 5, "Waiting for Filesystem",
+                    "DOS requires an installed Filesystem.so");
+                return;
+            }
             if (jobs[job].asset.current) {
+                if (slug == "filesystem") registry_ready = true;
                 Status(statuses, slug).write("complete", 100, "Already current",
                     "Installed release " + jobs[job].asset.version + "; no action required");
                 timings << elapsed() << "ms skipped " << slug << std::endl;
@@ -1306,6 +1320,7 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
             try {
                 it->result.get();
                 if (jobs[it->job].asset.current) {
+                    if (slug == "filesystem") registry_ready = true;
                     Status(statuses, slug).write("complete", 100, "Already current",
                         "Installed release " + jobs[it->job].asset.version + "; no action required");
                     timings << elapsed() << "ms skipped " << slug << std::endl;
@@ -1328,6 +1343,7 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
             const auto slug = jobs[installing->job].entry.slug();
             try {
                 installing->result.get();
+                if (slug == "filesystem") registry_ready = true;
                 timings << elapsed() << "ms installed " << slug << std::endl;
             } catch (const std::exception &error) {
                 failures[slug] = error.what();
@@ -1335,6 +1351,18 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
                 timings << elapsed() << "ms install failed " << slug << ": " << error.what() << std::endl;
             }
             installing.reset();
+        }
+        if (waiting_dos != no_job) {
+            if (registry_ready) {
+                resolved(waiting_dos);
+                waiting_dos = no_job;
+            } else if (!registry_selected || failures.count("filesystem")) {
+                jobs[waiting_dos].asset.current = false;
+                failures["dos"] = "Filesystem.so could not be installed or verified";
+                Status(statuses, "dos").write("failed", 100, "Missing prerequisite", failures["dos"]);
+                timings << elapsed() << "ms prerequisite failed dos: filesystem" << std::endl;
+                waiting_dos = no_job;
+            }
         }
         if (!installing && next_install < ready.size()) {
             const auto job = ready[next_install++];
@@ -1444,7 +1472,7 @@ void build_packages(std::vector<Job> &jobs, const fs::path &statuses,
 Strings application_build_dependencies(const Entry &e) {
     if (e.id == "system-monitor")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "pkg-config", "libgtk-3-dev"};
-    if (infiltrator_native::desktop_library(e.id) || e.id == "image-viewer")
+    if (infiltrator_native::system_library(e.id) || e.id == "image-viewer")
         return {"build-essential", "binutils", "dpkg-dev", "git"};
     if (e.id == "calculator")
         return {"build-essential", "binutils", "dpkg-dev", "cmake", "debhelper", "libgtk-4-dev",
@@ -1567,6 +1595,9 @@ static int run_selected_builds(std::vector<Entry> chosen, const fs::path &status
     for (const auto &entry : chosen)
         if (!slugs.insert(entry.slug()).second || !infiltrator_native::queue_candidate(entry.slug()))
             throw std::runtime_error("Invalid or duplicate build selection");
+    // Also cover direct --component and hand-written --queue selections.
+    if (slugs.count("dos") && slugs.insert("filesystem").second)
+        chosen.insert(chosen.begin(), application("filesystem"));
     for (const auto &slug : slugs)
         locks.emplace_back(std::make_unique<Lock>(ROOT / "Locks" / (slug + ".lock")));
     Lock global(ROOT / "Locks" / "native-install.lock");
@@ -1720,6 +1751,7 @@ static Strings plan(const std::vector<Entry> &entries) {
                                "INFILTRATOROS_SELECTED_DATATYPES"};
     std::array<std::set<std::string>, std::size(selectors)> requests;
     for (size_t i = 0; i < requests.size(); ++i) requests[i] = selection(selectors[i]);
+    if (requests[0].count("dos")) requests[0].insert("filesystem");
     std::vector<Entry> chosen;
     for (const auto &entry : entries) {
         const auto slug = entry.slug();

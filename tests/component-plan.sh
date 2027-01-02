@@ -8,10 +8,10 @@ unset INFILTRATOROS_SELECTED_APPLICATIONS INFILTRATOROS_SELECTED_TEMPORAL INFILT
 "$worker" --catalogue > "$work/all"
 "$worker" --plan > "$work/plan"
 cmp "$work/all" "$work/plan"
-[ "$(sort -u "$work/all" | wc -l)" -eq 138 ]
-[ "$(wc -l < "$work/all")" -eq 138 ]
+[ "$(sort -u "$work/all" | wc -l)" -eq 141 ]
+[ "$(wc -l < "$work/all")" -eq 141 ]
 grep -Fxq image-viewer "$work/all"
-for library in intuition gadtools asl graphics; do grep -Fxq "$library" "$work/all"; done
+for library in intuition gadtools asl graphics expansion filesystem dos; do grep -Fxq "$library" "$work/all"; done
 grep '^filesystem-' "$work/all" > "$work/filesystems"
 [ "$(wc -l < "$work/filesystems")" -eq 48 ]
 export INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' INFILTRATOROS_SELECTED_FILESYSTEMS=''
@@ -22,6 +22,14 @@ printf '%s\n' boot image-jpeg image-png image-svg image-bmp image-avif image-gif
 "$worker" --plan | cmp - "$work/datatypes"
 export INFILTRATOROS_SELECTED_DATATYPES=''
 [ "$("$worker" --plan)" = boot ]
+INFILTRATOROS_SELECTED_APPLICATIONS=expansion "$worker" --plan > "$work/plan"
+printf '%s\n' expansion boot | cmp - "$work/plan"
+INFILTRATOROS_SELECTED_APPLICATIONS=filesystem "$worker" --plan > "$work/plan"
+printf '%s\n' filesystem boot | cmp - "$work/plan"
+INFILTRATOROS_SELECTED_APPLICATIONS=dos "$worker" --plan > "$work/plan"
+printf '%s\n' filesystem dos boot | cmp - "$work/plan"
+INFILTRATOROS_SELECTED_APPLICATIONS='DOS,filesystem,Expansion,dos' INFILTRATOROS_SELECTED_FILESYSTEMS=ntfs "$worker" --plan > "$work/plan"
+printf '%s\n' expansion filesystem dos boot filesystem-ntfs | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=asl "$worker" --plan > "$work/plan"
 printf '%s\n' asl boot | cmp - "$work/plan"
 INFILTRATOROS_SELECTED_APPLICATIONS=asl,image-viewer,intuition,gadtools "$worker" --plan > "$work/plan"
@@ -63,4 +71,4 @@ for group in APPLICATIONS TEMPORAL FILESYSTEMS DATATYPES; do
     [ ! -s "$work/plan" ]
 done
 if "$worker" --component ../files 2>/dev/null; then exit 1; fi
-echo 'All 138 native entries, 25 file providers, 48 filesystem selections and mixed subsets passed.'
+echo 'All 141 native entries, 25 file providers, 48 filesystem selections and mixed subsets passed.'

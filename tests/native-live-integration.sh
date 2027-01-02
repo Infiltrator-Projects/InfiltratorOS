@@ -18,8 +18,8 @@ test "$(printf '%s\n' "${filesystems[@]}" | sort -u | wc -l)" -eq 48
 # Exercise the default file provider selection from the actual installation plan.
 "$tools/native-component-worker" --plan > "$logs/default.list"
 cmp "$logs/inventory.list" "$logs/default.list"
-test "$(wc -l < "$logs/default.list")" -eq 138
-for lib in asl gadtools intuition graphics; do grep -Fxq "$lib" "$logs/default.list"; done
+test "$(wc -l < "$logs/default.list")" -eq 141
+for lib in asl gadtools intuition graphics expansion filesystem dos; do grep -Fxq "$lib" "$logs/default.list"; done
 grep -Fxq image-viewer "$logs/default.list"
 grep -Fxq image-bmp "$logs/default.list"
 grep -Fxq image-avif "$logs/default.list"
@@ -30,7 +30,7 @@ env INFILTRATOROS_SELECTED_APPLICATIONS='' INFILTRATOROS_SELECTED_TEMPORAL='' \
     INFILTRATOROS_SELECTED_FILESYSTEMS='' "$tools/native-component-worker" --plan > "$logs/providers.list"
 mapfile -t datatypes < <(grep -vx boot "$logs/providers.list")
 test "${#datatypes[@]}" -eq 25
-slugs=(asl gadtools intuition graphics image-viewer "${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
+slugs=(asl gadtools intuition graphics dos expansion filesystem image-viewer "${datatypes[@]}" "${filesystems[@]}" clock-binary calendar-islamic-umalqura)
 source "$(dirname "$0")/filesystem-packages.sh" "$tools"
 package_name() {
     case "$1" in
@@ -98,6 +98,14 @@ for slug in "${slugs[@]}"; do
 done
 grep -qx 'stage=Already current' "$stage/status/asl-install.status"
 sha256sum --check "$logs/requester.sha256"
+for lib in Expansion Filesystem DOS; do
+    resource="/System/Libraries/$lib.so"
+    test -s "$resource"
+    dpkg-query -L "${lib,,}" | grep -Fx "$resource"
+    readelf -d "$resource" | grep -F "Library soname: [$lib.so]"
+done
+readelf -d /System/Libraries/DOS.so | grep -F 'Shared library: [Filesystem.so]'
+dpkg-query -W -f='${Depends}\n' dos | grep -F 'filesystem (>= 0.1.0)'
 if dpkg-query -W -f='${Depends} ${Pre-Depends} ${Recommends}' image-viewer | grep -Eq 'asl|gadtools|intuition|graphics'; then
     echo 'Image Viewer must install independently of all desktop libraries' >&2
     exit 1

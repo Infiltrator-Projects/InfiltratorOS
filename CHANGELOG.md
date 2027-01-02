@@ -1,3 +1,9 @@
+## 1.0.193 — Storage libraries
+
+- Install Expansion.so, Filesystem.so and DOS.so in /System/Libraries alongside the 48 independently packaged filesystem providers in Filesystems/.
+- Include the registry when DOS is selected and verify it before starting DOS. Keep unrelated builds running if the registry fails.
+- Verify all 141 entries in the default plan, including BOOT.
+
 ## 1.0.192 — Native filesystem layout
 
 - Discover all 127 providers and four interface libraries under /System/Libraries, grouped by purpose.

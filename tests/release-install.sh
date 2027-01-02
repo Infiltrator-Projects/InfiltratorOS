@@ -42,7 +42,7 @@ if [[ $group == filesystem || $group == calendar || $group == clock || $group ==
         $(pkg-config --libs libcurl json-c openssl) -ldl
     cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
        packaging/temporal-resources.json packaging/datatype-resources.json "$stage/"
-    catalogue_count=138
+    catalogue_count=141
 else
     # Check the published worker and the package identities in its own manifests.
     catalogue_count=138

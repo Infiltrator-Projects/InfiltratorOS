@@ -8,6 +8,7 @@ on:
       - tests/native-live-integration.sh
       - tests/filesystem-packages.sh
       - tests/functional-filesystem.c
+      - tests/installed-storage.c
       - packaging/filesystem-*.json
       - packaging/temporal-resources.json
       - packaging/datatype-resources.json
@@ -45,10 +46,19 @@ jobs:
             $(pkg-config --libs libcurl json-c openssl) -ldl
           cp packaging/filesystem-resources.json packaging/filesystem-additional.json \
              packaging/temporal-resources.json packaging/datatype-resources.json "$RUNNER_TEMP/native-tools/"
-      - name: Install ASL separately, then retry it with Image Viewer, 25 file providers, 48 filesystems, a calendar and a clock
+      - name: Install system libraries, Image Viewer, providers and temporal modules
         run: |
           sudo bash tests/native-live-integration.sh --disposable-ci \
             "$RUNNER_TEMP/native-tools" "$RUNNER_TEMP/native-integration-logs"
+      - name: Load the installed storage stack and match all 48 handler IDs
+        run: |
+          set -euo pipefail
+          mapfile -t ids < <(sed -n 's/^filesystem-//p' "$RUNNER_TEMP/native-integration-logs/inventory.list")
+          cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Isrc/infiltratr-common/include \
+            tests/installed-storage.c -o "$RUNNER_TEMP/storage-check" \
+            -L/System/Libraries -Wl,-rpath,/System/Libraries,-z,now,--no-as-needed \
+            -l:Expansion.so -l:DOS.so -l:Filesystem.so
+          "$RUNNER_TEMP/storage-check" "${ids[@]}" | tee "$RUNNER_TEMP/native-integration-logs/registry.txt"
       - name: Exercise every installed filesystem on both sector sizes
         run: |
           set -euo pipefail

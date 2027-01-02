@@ -26,7 +26,8 @@ static bool valid_slug(const char *slug)
         strcmp(slug, "defragmenter") == 0 ||
         strcmp(slug, "intuition") == 0 || strcmp(slug, "gadtools") == 0 ||
         strcmp(slug, "asl") == 0 || strcmp(slug, "graphics") == 0 ||
-        strcmp(slug, "image-viewer") == 0) return true;
+        strcmp(slug, "expansion") == 0 || strcmp(slug, "filesystem") == 0 ||
+        strcmp(slug, "dos") == 0 || strcmp(slug, "image-viewer") == 0) return true;
     return starts_with(slug, "calendar-") || starts_with(slug, "clock-") ||
            starts_with(slug, "filesystem-") || native_datatype_folder(slug, strlen(slug));
 }
