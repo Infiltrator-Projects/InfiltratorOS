@@ -181,7 +181,9 @@ packages)
     while IFS=$'\t' read -r pkg res; do
         identity=$(dpkg-query -W -f='${Status}\t${Version}' "$pkg" 2>/dev/null || true)
         present=missing
-        if [[ -s "$res" || -d "$res" ]]; then present=present; fi
+        if [[ -f "$res" && -s "$res" ]] && dpkg-query -L "$pkg" 2>/dev/null | grep -Fx "$res" > /dev/null; then
+            present=present
+        fi
         printf '%s\t%s\t%s\t%s\n' "$pkg" "$identity" "$present" "$res"
     done < inventory.tsv
     ;;

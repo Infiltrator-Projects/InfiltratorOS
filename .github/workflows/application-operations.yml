@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/application-operations.yml
       - tests/release-install.sh
+      - tests/filesystem-packages.sh
       - tests/release-apps.sh
       - tests/release-calendar.js
 permissions:
@@ -38,7 +39,7 @@ jobs:
         if: matrix.app == 'defragmenter'
         with:
           repository: Infiltrator-Projects/Defragmenter
-          ref: 6f112a3410e48b1673410c5dcda941711a5103f3
+          ref: 8752e187697d37a3550819351eff98700f781716 # Defragmenter 1.8.0-320
           submodules: true
           persist-credentials: false
           path: consumer
